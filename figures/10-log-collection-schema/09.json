@@ -1,0 +1,72 @@
+{
+  "type": "tree",
+  "title": "日志采集卡顿、丢行与拒写四路分流排障决策树",
+  "subtitle": "线上遭遇业务写日志挂起、整点轮转漏采、Agent CPU 飙升或故障期检索空白时，按表征一跳定位根因",
+  "source": "来源：本文第 6 章 12 项可量化日志治理 Runbook",
+  "root": {
+    "label": "日志链路异常告警",
+    "sub": "阻塞 / 丢行 / 高 CPU / 拒写",
+    "children": [
+      {
+        "label": "应用 RPC 线程卡死",
+        "sub": "栈停在 write(fd=1)",
+        "tone": "risk",
+        "children": [
+          {
+            "label": "64 KiB 管道写满",
+            "sub": "宿主磁盘抖动反向阻塞"
+          },
+          {
+            "label": "改异步 RingBuffer",
+            "sub": "≥ 80% 水位丢 DEBUG"
+          }
+        ]
+      },
+      {
+        "label": "轮转时刻成片丢行",
+        "sub": "整点缺失数百毫秒",
+        "tone": "contrast",
+        "children": [
+          {
+            "label": "误配 copytruncate",
+            "sub": "cp 与 truncate 竞态蒸发"
+          },
+          {
+            "label": "切 rename+create",
+            "sub": "挂载宿主 checkpoint 卷"
+          }
+        ]
+      },
+      {
+        "label": "Agent CPU 跑满",
+        "sub": "单核占用 > 40%",
+        "tone": "main",
+        "children": [
+          {
+            "label": "PCRE 多行回溯灾难",
+            "sub": "超长异常栈指数级匹配"
+          },
+          {
+            "label": "改源端 JSON/OTLP",
+            "sub": "兜底换 RE2 截断 16 KiB"
+          }
+        ]
+      },
+      {
+        "label": "故障期检索空白",
+        "sub": "采集正常但入库为 0",
+        "tone": "extra",
+        "children": [
+          {
+            "label": "JSON 类型冲突 400",
+            "sub": "status 整型与字符串混写"
+          },
+          {
+            "label": "顶层 ≤ 64 列 + DLQ",
+            "sub": "畸形文档旁路 raw_body"
+          }
+        ]
+      }
+    ]
+  }
+}

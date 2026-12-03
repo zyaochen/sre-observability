@@ -1,0 +1,17 @@
+{
+  "type": "bars",
+  "title": "单 Warp 屏障自旋令 GPU-Util 虚标 100%，Tensor 仅 2.4%",
+  "subtitle": "H100 SXM5 卡在 ncclAllReduce 同步屏障空转期间，粗粒度指标与硬件剖析计数器的真实读数对比",
+  "source": "来源：NVIDIA DCGM v3.3 Profiling 计数器规范与 H100 屏障等待实测画像",
+  "unit": "%",
+  "ref": { "value": 50, "label": "健康训练算力水位线 50%" },
+  "rows": [
+    { "label": "DCGM_FI_DEV_GPU_UTIL (任一 SM 非空即判忙)", "value": 100.0, "tone": "risk" },
+    { "label": "DCGM_FI_PROF_GR_ENGINE_ACTIVE (图形/计算引擎激活)", "value": 99.2, "tone": "contrast" },
+    { "label": "DCGM_FI_PROF_SM_ACTIVE (132 个 SM 驻留轮询)", "value": 98.5, "tone": "contrast" },
+    { "label": "DCGM_FI_PROF_DRAM_ACTIVE (HBM3 显存带宽激活率)", "value": 4.2, "tone": "base" },
+    { "label": "DCGM_FI_PROF_SM_OCCUPANCY (实际驻留 Warp 占比)", "value": 3.1, "tone": "main" },
+    { "label": "DCGM_FI_PROF_PIPE_TENSOR_ACTIVE (Tensor Core 有效激活)", "value": 2.4, "tone": "good" },
+    { "label": "有效模型算力利用率 MFU (正常步 46.5% 跌落)", "value": 1.8, "tone": "good" }
+  ]
+}

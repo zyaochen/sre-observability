@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 480" width="1200" height="480">
+<rect x="0" y="0" width="1200" height="480" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">网关留足 2145.8 MiB 护栏，50 GiB 磁盘兜底 2.84 小时断网</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">100,000 spans/s 流水线从内核 RingBuf 到 OTel 内存与本地 WAL 三级缓冲</text>
+<rect x="40" y="128" width="1120" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#2EA121" font-weight="bold">WAL 磁盘层</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">buffer 2.84 h</text>
+<rect x="213.4" y="144" width="302.2" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="364.5" y="167" font-size="14" fill="#1F2329" text-anchor="middle">4:1 ZSTD 落盘</text>
+<text x="364.5" y="187" font-size="12" fill="#646A73" text-anchor="middle">20 → 5.00 MiB/s</text>
+<rect x="527.6" y="144" width="302.2" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="678.7" y="167" font-size="14" fill="#1F2329" text-anchor="middle">50 GiB 断网续航</text>
+<text x="678.7" y="187" font-size="12" fill="#646A73" text-anchor="middle">可抗 2.84 h 中断</text>
+<rect x="841.8" y="144" width="302.2" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="992.9" y="167" font-size="14" fill="#1F2329" text-anchor="middle">2.5x 速率追平</text>
+<text x="992.9" y="187" font-size="12" fill="#646A73" text-anchor="middle">恢复排空 1.90 h</text>
+<rect x="40" y="228" width="1120" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="268.8" font-size="18" fill="#245BDB" font-weight="bold">网关堆内存</text>
+<text x="60" y="290.2" font-size="12" fill="#646A73">limit 2145.8 MiB</text>
+<rect x="213.4" y="244" width="302.2" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="364.5" y="267" font-size="14" fill="#1F2329" text-anchor="middle">2 s 批处理驻留</text>
+<text x="364.5" y="287" font-size="12" fill="#646A73" text-anchor="middle">286.1 MiB</text>
+<rect x="527.6" y="244" width="302.2" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="678.7" y="267" font-size="14" fill="#1F2329" text-anchor="middle">10 s 尾采样等待</text>
+<text x="678.7" y="287" font-size="12" fill="#646A73" text-anchor="middle">1430.5 MiB</text>
+<rect x="841.8" y="244" width="302.2" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="992.9" y="267" font-size="14" fill="#1F2329" text-anchor="middle">1.25x GC 安全顶</text>
+<text x="992.9" y="287" font-size="12" fill="#646A73" text-anchor="middle">上限 ≥ 2145.8 MiB</text>
+<rect x="40" y="328" width="1120" height="88" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="368.8" font-size="18" fill="#D83931" font-weight="bold">内核环形区</text>
+<text x="60" y="390.2" font-size="12" fill="#646A73">pow2 16.00 MiB</text>
+<rect x="213.4" y="344" width="459.3" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="443" y="367" font-size="14" fill="#1F2329" text-anchor="middle">200 ms 微突发积压</text>
+<text x="443" y="387" font-size="12" fill="#646A73" text-anchor="middle">60,000 事件 (14.65 MiB)</text>
+<rect x="684.7" y="344" width="459.3" height="56" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="layer-chip"/>
+<text x="914.3" y="367" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">2 的幂页对齐容量</text>
+<text x="914.3" y="387" font-size="12" fill="#646A73" text-anchor="middle">16.00 MiB RingBuf</text>
+<text x="40" y="456" font-size="12" fill="#646A73" data-role="source">来源：tools/arith.py collector_mem / ringbuf / wal_disk 复算输出</text>
+</svg>

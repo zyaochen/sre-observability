@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 516" width="1200" height="516">
+<rect x="0" y="0" width="1200" height="516" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">精确与前缀走倒排交集，未锚定正则引爆缺页风暴</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">10,000,000 条序列、8.5 GiB 磁盘 index 文件（含 2,400,000 个 pod 值）下三类匹配器执行代价</text>
+<rect x="40" y="128" width="357.3" height="324" rx="12" fill="#F0F4FF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="52" y="127" width="333.3" height="3" rx="1.5" fill="#3370FF" data-role="colorline"/>
+<circle cx="71" cy="157" r="11" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="card-id"/>
+<text x="71" y="162" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">①</text>
+<text x="90" y="168.5" font-size="20" fill="#245BDB" font-weight="bold" data-role="card-title">✓ 精确与有限枚举</text>
+<rect x="90" y="181" width="113" height="24" rx="12" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1" data-role="pill"/>
+<text x="146.5" y="197.2" font-size="12" fill="#245BDB" text-anchor="middle" data-role="pill">推荐 · 亚毫秒级</text>
+<text x="90" y="223.6" font-size="13" fill="#646A73">{app="api", status=~"500|502|504"}</text>
+<line x1="60" y1="245" x2="377.3" y2="245" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="279" font-size="14" fill="#646A73">寻址路径</text>
+<text x="377.3" y="279" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">直查 4 条倒排链求交</text>
+<line x1="60" y1="293" x2="377.3" y2="293" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="317" font-size="14" fill="#646A73">扫描符号</text>
+<text x="377.3" y="317" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">4 个精确键</text>
+<line x1="60" y1="331" x2="377.3" y2="331" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="355" font-size="14" fill="#646A73">缺页次数</text>
+<text x="377.3" y="355" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">＜ 4 次冷页读</text>
+<line x1="60" y1="369" x2="377.3" y2="369" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="393" font-size="14" fill="#646A73">查询延迟</text>
+<text x="377.3" y="393" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">0.8 ms</text>
+<text x="60" y="430.7" font-size="12" fill="#646A73">字面枚举自动拆为精确查表</text>
+<rect x="421.3" y="128" width="357.3" height="324" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="452.3" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="452.3" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">②</text>
+<text x="471.3" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">✓ 锚定前缀正则</text>
+<rect x="471.3" y="181" width="125.7" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="534.2" y="197.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">可用 · 局部顺序读</text>
+<text x="471.3" y="223.6" font-size="13" fill="#646A73">{app="api", pod=~"api-gw-.*"}</text>
+<line x1="441.3" y1="245" x2="758.7" y2="245" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="279" font-size="14" fill="#646A73">寻址路径</text>
+<text x="758.7" y="279" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">二分定界前缀区间</text>
+<line x1="441.3" y1="293" x2="758.7" y2="293" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="317" font-size="14" fill="#646A73">扫描符号</text>
+<text x="758.7" y="317" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">约 200 个同前缀值</text>
+<line x1="441.3" y1="331" x2="758.7" y2="331" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="355" font-size="14" fill="#646A73">缺页次数</text>
+<text x="758.7" y="355" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">12–20 次预读</text>
+<line x1="441.3" y1="369" x2="758.7" y2="369" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="393" font-size="14" fill="#646A73">查询延迟</text>
+<text x="758.7" y="393" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">6.5 ms</text>
+<text x="441.3" y="430.7" font-size="12" fill="#646A73">借字典序剪枝跳过无关前缀</text>
+<rect x="802.7" y="128" width="357.3" height="324" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="833.7" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="833.7" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">③</text>
+<text x="852.7" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">✗ 未锚定通配正则</text>
+<rect x="852.7" y="181" width="113" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="909.1" y="197.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">禁用 · 缺页风暴</text>
+<text x="852.7" y="223.6" font-size="13" fill="#646A73">{pod=~".*abc.*"}</text>
+<line x1="822.7" y1="245" x2="1140" y2="245" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="279" font-size="14" fill="#646A73">寻址路径</text>
+<text x="1140" y="279" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">全扫 Symbol 字典池</text>
+<line x1="822.7" y1="293" x2="1140" y2="293" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="317" font-size="14" fill="#646A73">扫描符号</text>
+<text x="1140" y="317" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">2,400,000 个值</text>
+<line x1="822.7" y1="331" x2="1140" y2="331" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="355" font-size="14" fill="#646A73">缺页次数</text>
+<text x="1140" y="355" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">＞ 35,000 次缺页</text>
+<line x1="822.7" y1="369" x2="1140" y2="369" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="393" font-size="14" fill="#646A73">查询延迟</text>
+<text x="1140" y="393" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">14.2 s</text>
+<text x="822.7" y="430.7" font-size="12" fill="#646A73">挤爆页缓存并阻塞正常追加写</text>
+<text x="40" y="492" font-size="12" fill="#646A73" data-role="source">来源：Prometheus PostingsForMatchers 执行路径与页缓存压测算例</text>
+</svg>

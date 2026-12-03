@@ -1,0 +1,58 @@
+{
+  "type": "layers",
+  "title": "四道内存水位线协同拦截 Go 采集网关 OOMKill",
+  "subtitle": "以 4096 MiB 中心网关容器为例，从下往上依次为稳态驻留基线、软硬限流闸门、Go 软上限与内核物理红线",
+  "source": "来源：Go 1.19+ GC 规范、OTel memory_limiter 与本文 collector_mem 算例",
+  "layers": [
+    {
+      "name": "cgroup 硬顶",
+      "note": "100% 物理红线",
+      "tone": "risk",
+      "items": [
+        { "label": "memory.max", "sub": "4096 MiB 容器上限" },
+        { "label": "越界后果", "sub": "内核触发 137 OOMKill" },
+        { "label": "堆外安全带", "sub": "预留 820 MiB 栈与页表" }
+      ]
+    },
+    {
+      "name": "Go 软上限",
+      "note": "80% 激进回收",
+      "tone": "contrast",
+      "items": [
+        { "label": "GOMEMLIMIT", "sub": "3276 MiB 触发高频 GC" },
+        { "label": "GOGC=100", "sub": "常态按翻倍节奏回收" },
+        { "label": "防 GC 死螺旋", "sub": "靠下层拒收切断新分配" }
+      ]
+    },
+    {
+      "name": "限流拒收带",
+      "note": "60%–75% 闸门",
+      "tone": "main",
+      "items": [
+        { "label": "硬限 3072 MiB", "sub": "limit_mib 强制 runtime.GC" },
+        { "label": "突刺 614 MiB", "sub": "spike_limit_mib 缓冲带" },
+        { "label": "软限 2458 MiB", "sub": "回 HTTP 429 / gRPC 14" }
+      ]
+    },
+    {
+      "name": "稳态驻留层",
+      "note": "≤53% 运行基线",
+      "tone": "good",
+      "items": [
+        { "label": "攒批 286.1 MiB", "sub": "100k spans/s × 2 s" },
+        { "label": "尾采 1430.5 MiB", "sub": "10 s 路由等待状态池" },
+        { "label": "总计 2145.8 MiB", "sub": "含 1.25 倍 GC 浮动余量" }
+      ]
+    }
+  ],
+  "side": {
+    "title": "水位对齐铁律",
+    "tone": "main",
+    "items": [
+      "软限高于稳态基线",
+      "硬限低于 GOMEMLIMIT",
+      "预留 20% 堆外空间",
+      "轮询间隔设 1 s"
+    ]
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "type": "tree",
+  "title": "面板归零或全绿时按心跳、网段与本机探针分流",
+  "subtitle": "收到用户投诉但中心大盘无告警，或收到异构云 Watchdog 断流寻呼后的 180 s 破窗排障路径",
+  "source": "来源：本文第 3 章带外逃生架构与第 5 章 12 项量化 Runbook",
+  "root": {
+    "label": "可疑静默或面板失联",
+    "sub": "严禁凭 0 条告警宣布正常",
+    "tone": "risk",
+    "children": [
+      {
+        "label": "先核异构云 Watchdog",
+        "sub": "查 180 s 心跳与 5 点拨测",
+        "tone": "main",
+        "children": [
+          { "label": "心跳断且 ≥3/5 POP 超时", "sub": "判定全区出口或主干网故障", "emph": true },
+          { "label": "心跳活但业务告警 = 0", "sub": "查抓取 up==0 或规则评估卡死" }
+        ]
+      },
+      {
+        "label": "切换带外 OOB 接入网",
+        "sub": "绕开企业 SSO 与集群 DNS",
+        "tone": "base",
+        "children": [
+          { "label": "FIDO2 直登管理 ASN 跳板", "sub": "按静态 IP 表直连核心节点" },
+          { "label": "蜂窝网推送静态状态页", "sub": "60 s 内向外部同步调查状态" }
+        ]
+      },
+      {
+        "label": "本机黑匣子就地定界",
+        "sub": "不依赖中心 TSDB 与日志库",
+        "tone": "good",
+        "children": [
+          { "label": "直抓 :9100 与本地 WAL", "sub": "核实节点 CPU/网卡/重传水位" },
+          { "label": "恢复后 2.5x 限速排空", "sub": "防 2.84 h 积压冲垮中心集群" }
+        ]
+      }
+    ]
+  }
+}

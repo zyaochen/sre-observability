@@ -1,0 +1,75 @@
+{
+  "type": "layers",
+  "title": "OTel GenAI 语义约定将多步 Agent 调用收敛为四层标准树",
+  "subtitle": "自顶向下按 ParentSpanId 嵌套；Baggage 贯穿租户身份与单轮美元预算上限",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "会话入口层",
+      "tone": "main",
+      "items": [
+        {
+          "label": "invoke_agent 根 Span",
+          "sub": "gen_ai.operation.name=invoke_agent / conversation.id",
+          "emph": true
+        },
+        {
+          "label": "W3C Baggage 预算信封",
+          "sub": "tenant.id / feature.id / max_turn_usd=0.80"
+        }
+      ]
+    },
+    {
+      "name": "规划反思层",
+      "tone": "base",
+      "items": [
+        {
+          "label": "Plan / Reflection 迭代步",
+          "sub": "agent.step_index=1..8 / finish_reasons"
+        },
+        {
+          "label": "Sub-Agent 委派子树",
+          "sub": "共享父级剩余 Token 额度且锁 max_depth=3"
+        }
+      ]
+    },
+    {
+      "name": "工具检索层",
+      "tone": "contrast",
+      "items": [
+        {
+          "label": "execute_tool 外部动作",
+          "sub": "gen_ai.tool.name / tool.call.id / args_hash"
+        },
+        {
+          "label": "RAG 向量检索与重排",
+          "sub": "db.system / top_k=8 / rerank_score_p50"
+        }
+      ]
+    },
+    {
+      "name": "模型推理层",
+      "tone": "good",
+      "items": [
+        {
+          "label": "chat 流式生成 Span",
+          "sub": "usage.input_tokens / output_tokens / cache_read"
+        },
+        {
+          "label": "推理引擎内核指标",
+          "sub": "server.time_to_first_token / time_per_output_token"
+        }
+      ]
+    }
+  ],
+  "side": {
+    "title": "跨层守恒护栏",
+    "items": [
+      "W3C traceparent",
+      "SHA-256 指纹去重",
+      "累计成本硬熔断"
+    ],
+    "tone": "main"
+  },
+  "source": "来源：OpenTelemetry Semantic Conventions for GenAI Spans & Agentic Systems (v1.29+)"
+}

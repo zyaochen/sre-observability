@@ -1,0 +1,46 @@
+{
+  "type": "table",
+  "title": "五类 TSDB 存储故障的量化阈值与根治参数对照",
+  "subtitle": "将线上时序引擎 CPU、页缓存与堆内存故障映射回 Gorilla 块、倒排索引、WAL 与乱序窗口四层内核",
+  "source": "来源：Prometheus TSDB 运维指标体系与本文 tools/arith.py 算例",
+  "columns": ["故障模式", "核心观测现象", "危险阈值 / 放大倍数", "内核根因", "工程根治动作"],
+  "highlight_row": 3,
+  "tone": "risk",
+  "rows": [
+    [
+      "压缩率崩塌",
+      "单块平均样本跌至 < 40",
+      { "text": "9.125 B/点 (6.68x)", "tone": "risk", "bold": true },
+      "抖动时间戳 + 高熵浮点破功",
+      "对齐抓取周期 · 剔除微秒随机噪声"
+    ],
+    [
+      "Head 序列膨胀",
+      "head_series 远超瞬时活跃数",
+      { "text": "4.00x (5.72 GiB)", "tone": "contrast", "bold": true },
+      "150%/h 轮转死序列滞留 2h 窗",
+      "Relabel 剥离临时 ID · 控滚动残留"
+    ],
+    [
+      "慢查缺页风暴",
+      "磁盘读 IOPS 打满且查询超时",
+      { "text": "14.2 s (> 35,000 缺页)", "tone": "risk", "bold": true },
+      "{pod=~\".*abc.*\"} 全扫 240 万符号",
+      "强制加精确过滤标签或改锚定前缀"
+    ],
+    [
+      "重启回放 OOM",
+      "CrashLoopBackOff 无法拉起",
+      { "text": "118 GiB (稳态 1.84x)", "tone": "risk", "bold": true },
+      "12 min 重放 2h WAL 短命对象堆积",
+      { "text": "开启 memory-snapshot-on-shutdown", "tone": "good", "bold": true }
+    ],
+    [
+      "跨区补发丢点",
+      "out_of_order_samples 持续增长",
+      { "text": "默认 > 0 s 乱序即丢弃", "tone": "contrast", "bold": true },
+      "XOR 尾块禁止时间戳回退改写",
+      "设 out_of_order_time_window: 30m"
+    ]
+  ]
+}

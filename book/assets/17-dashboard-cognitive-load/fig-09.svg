@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 606" width="1200" height="606">
+<rect x="0" y="0" width="1200" height="606" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">战情看板失真排障与认知减负门禁决策树</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">当线上遭遇「监控全绿但用户白屏」或首屏卡死时，按平滑失真、坐标视错觉与分层越界三路收敛</text>
+<rect x="119.2" y="305.5" width="200" height="59" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="219.2" y="330.4" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">看板失真或定界卡顿</text>
+<text x="219.2" y="350.2" font-size="12" fill="#646A73" text-anchor="middle">三路排查视觉与查询缺陷</text>
+<polyline points="319.2,335 399.2,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="399.2,193 399.2,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="399.2,193 479.2,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="479.2" y="163.5" width="211.9" height="59" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="585.2" y="188.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">用户报错但曲线平稳?</text>
+<text x="585.2" y="208.2" font-size="12" fill="#646A73" text-anchor="middle">排查窗口平滑与堆叠掩盖</text>
+<polyline points="691.2,193 771.2,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="771.2,157.5 771.2,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="771.2,157.5 851.2,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="851.2" y="128" width="229.6" height="59" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="node"/>
+<text x="966" y="152.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">rate 窗口 ＞ 4x 抓取周期</text>
+<text x="966" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">收窄至 1m~5m 暴露断服尖峰</text>
+<polyline points="771.2,228.5 851.2,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="851.2" y="199" width="229.6" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="966" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">堆叠面积或均值聚合</text>
+<text x="966" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">拆为按 AZ 分位数独立折线</text>
+<polyline points="399.2,335 479.2,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="479.2" y="305.5" width="211.9" height="59" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="585.2" y="330.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">微抖动看似断崖下跌?</text>
+<text x="585.2" y="350.2" font-size="12" fill="#646A73" text-anchor="middle">排查坐标缩放与双轴耦合</text>
+<polyline points="691.2,335 771.2,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="771.2,299.5 771.2,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="771.2,299.5 851.2,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="851.2" y="270" width="229.6" height="59" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="966" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">Y 轴 min 随极值浮动</text>
+<text x="966" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">锁死 min=0 或增设 SLO 红线</text>
+<polyline points="771.2,370.5 851.2,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="851.2" y="341" width="229.6" height="59" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="966" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">双 Y 轴强行同屏拟合</text>
+<text x="966" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">拆成上下对齐独立单轴面板</text>
+<polyline points="399.2,477 479.2,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="479.2" y="447.5" width="211.9" height="59" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="585.2" y="472.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">首屏超 15 s 仍难定界?</text>
+<text x="585.2" y="492.2" font-size="12" fill="#646A73" text-anchor="middle">排查面板膨胀与扇出慢查</text>
+<polyline points="691.2,477 771.2,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="771.2,441.5 771.2,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="771.2,441.5 851.2,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="851.2" y="412" width="229.6" height="59" rx="8" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="node"/>
+<text x="966" y="436.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">首屏 ＞ 6 张 L0 面板</text>
+<text x="966" y="456.7" font-size="12" fill="#646A73" text-anchor="middle">下沉内核细节至 L1/L2 链接</text>
+<polyline points="771.2,512.5 851.2,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="851.2" y="483" width="229.6" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="966" y="507.9" font-size="14" fill="#1F2329" text-anchor="middle">直扫 ＞ 10,000 原始序列</text>
+<text x="966" y="527.7" font-size="12" fill="#646A73" text-anchor="middle">切换 slo:* 预聚合规则加速</text>
+<text x="40" y="582" font-size="12" fill="#646A73" data-role="source">来源：本文第 2–5 章看板工程契约与第 6 章排障 Runbook</text>
+</svg>

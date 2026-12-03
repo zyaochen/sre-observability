@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 681" width="1200" height="681">
+<rect x="0" y="0" width="1200" height="681" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">在加密库边界暂存缓冲区指针即可免私钥捕获 TLS 明文</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">出向在加密前直接读明文；入向在入口按 pid_tgid 存缓冲地址，待解密返回后按实际字节数读取</text>
+<line x1="180" y1="186" x2="180" y2="617" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="80" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="180" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">业务线程</text>
+<text x="180" y="172" font-size="12" fill="#646A73" text-anchor="middle">发起 HTTPS 读写</text>
+<line x1="460" y1="186" x2="460" y2="617" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="360" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="460" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">libssl.so</text>
+<text x="460" y="172" font-size="12" fill="#646A73" text-anchor="middle">TLS 加解密层</text>
+<line x1="740" y1="186" x2="740" y2="617" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="640" y="128" width="200" height="58" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="actor"/>
+<text x="740" y="153" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">uprobe 探针</text>
+<text x="740" y="172" font-size="12" fill="#646A73" text-anchor="middle">BPF 挂载程序</text>
+<line x1="1020" y1="186" x2="1020" y2="617" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="920" y="128" width="200" height="58" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="actor"/>
+<text x="1020" y="153" font-size="14" fill="#D46B08" font-weight="bold" text-anchor="middle">内核套接字</text>
+<text x="1020" y="172" font-size="12" fill="#646A73" text-anchor="middle">TCP 密文收发</text>
+<rect x="40" y="204" width="324.8" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="202.4" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">出向写路径：SSL_write 入口直接截取前 256 B 明文</text>
+<line x1="372.8" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="254.6" font-size="13" fill="#1F2329">调用 SSL_write(ssl, buf, num)</text>
+<polyline points="180,263 448,263" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,257 458,263 448,269" fill="#8F959E"/>
+<text x="470" y="295.6" font-size="13" fill="#1F2329">入口断点读取 buf 前 256 B 明文写入</text>
+<text x="470" y="315.6" font-size="13" fill="#1F2329">RingBuf</text>
+<polyline points="460,324 728,324" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,318 738,324 728,330" fill="#8F959E"/>
+<text x="470" y="356.6" font-size="13" fill="#1F2329">AES-GCM 加密后经 sendmsg 发送密文</text>
+<polyline points="460,365 1008,365" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,359 1018,365 1008,371" fill="#8F959E"/>
+<rect x="40" y="381" width="355.1" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="217.6" y="397.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">入向读路径：入口暂存 buf 指针，uretprobe 返回拷出明文</text>
+<line x1="403.1" y1="393" x2="1160" y2="393" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="431.6" font-size="13" fill="#1F2329">调用 SSL_read(ssl, buf, num)</text>
+<polyline points="180,440 448,440" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,434 458,440 448,446" fill="#8F959E"/>
+<text x="470" y="472.6" font-size="13" fill="#1F2329">入口以 pid_tgid 为键向 Map 暂存 buf</text>
+<text x="470" y="492.6" font-size="13" fill="#1F2329">地址</text>
+<polyline points="460,501 728,501" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,495 738,501 728,507" fill="#8F959E"/>
+<text x="1010" y="533.5" font-size="13" fill="#1F2329" text-anchor="end">recvmsg 收密文并解密填充至 buf</text>
+<polyline points="1020,542 472,542" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="472,536 462,542 472,548" fill="#8F959E"/>
+<text x="470" y="574.5" font-size="13" fill="#1F2329">uretprobe 按返回值 ret ＞ 0 拷出解密</text>
+<text x="470" y="594.5" font-size="13" fill="#1F2329">明文</text>
+<polyline points="460,603 728,603" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="728,597 738,603 728,609" fill="#8F959E"/>
+<text x="40" y="657" font-size="12" fill="#646A73" data-role="source">来源：OpenSSL libssl.so SSL_write / SSL_read uprobe 挂载机制</text>
+</svg>

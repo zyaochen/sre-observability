@@ -1,0 +1,27 @@
+{
+  "type": "sequence",
+  "title": "查询前端按 24 h 切分并配合三级缓存阻断 S3 风暴",
+  "subtitle": "Grafana 发起 30 d 大范围查询时，历史窗口命中缓存，剩余缺口经哈希分片与 100,000 序列熔断安全执行",
+  "source": "来源：Grafana Mimir / Thanos Query Frontend 与 Store Gateway 执行链路",
+  "actors": [
+    { "name": "Grafana", "sub": "30 d 看板查询", "tone": "base" },
+    { "name": "Query Frontend", "sub": "24 h 切分与结果缓存", "tone": "main" },
+    { "name": "Scheduler", "sub": "租户公平队列", "tone": "base" },
+    { "name": "Querier 池", "sub": "16 路哈希子查询", "tone": "main" },
+    { "name": "Store + Redis", "sub": "索引头与块缓存", "tone": "good" }
+  ],
+  "sections": [
+    { "at": 0, "label": "阶段一：时间窗口对齐与结果缓存短路" },
+    { "at": 3, "label": "阶段二：子查询分片调度与序列熔断" }
+  ],
+  "messages": [
+    { "from": "Grafana", "to": "Query Frontend", "text": "查询 30 d 范围 (step=5m)" },
+    { "from": "Query Frontend", "to": "Query Frontend", "text": "步长对齐 + 命中 29 d 历史结果缓存" },
+    { "from": "Query Frontend", "to": "Scheduler", "text": "仅将近 24 h 缺口拆为 16 个哈希子查询" },
+    { "from": "Scheduler", "to": "Querier 池", "text": "按租户活跃并发上限公平派发" },
+    { "from": "Querier 池", "to": "Store + Redis", "text": "Postings 匹配并校验 ≤100,000 序列上限" },
+    { "from": "Store + Redis", "to": "Querier 池", "text": "命中 Redis 索引与块缓存，免 S3 GET", "reply": true },
+    { "from": "Querier 池", "to": "Query Frontend", "text": "流式返回 16 路局部聚合向量", "reply": true },
+    { "from": "Query Frontend", "to": "Grafana", "text": "拼接 30 d 曲线并回填已完成时间片", "reply": true }
+  ]
+}

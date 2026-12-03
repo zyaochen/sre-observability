@@ -1,0 +1,57 @@
+{
+  "type": "compare",
+  "title": "列式排序压缩兼具 12 倍体积缩减与亚秒级任意字段聚合",
+  "subtitle": "100 TB/day、30 d 留存（3,000 TB 裸量）下三代日志存储引擎的索引粒度、压缩比与检索边界对比",
+  "source": "来源：Grafana Loki、ClickHouse 架构文档与 Uber / Cloudflare 公开迁移实践",
+  "cards": [
+    {
+      "id": "①",
+      "icon": "✗",
+      "title": "全文倒排索引",
+      "subtitle": "Elasticsearch / OpenSearch",
+      "tone": "base",
+      "verdict": "重索引 · 写与内存昂贵",
+      "rows": [
+        ["索引粒度", "全字段 FST + Postings"],
+        ["体积倍率", "1.2x–2.0x 膨胀"],
+        ["单份容量", "4,500 TB (按 1.5x)"],
+        ["单点定位", "50–200 ms 查词典"],
+        ["亿行聚合", "易触发 Fielddata 熔断"]
+      ],
+      "foot": "百 TB 级写放大与堆内存成本失控"
+    },
+    {
+      "id": "②",
+      "icon": "✓",
+      "title": "仅索引标签流",
+      "subtitle": "Grafana Loki + S3 Chunks",
+      "tone": "base",
+      "verdict": "极轻写 · 全扫受限带宽",
+      "rows": [
+        ["索引粒度", "仅低基数流标签"],
+        ["体积倍率", "5x–8x 流块压缩"],
+        ["单份容量", "375.00 TB (按 8x)"],
+        ["单点定位", "无标签过滤需暴力解压"],
+        ["亿行聚合", "靠分片并发流式全扫"]
+      ],
+      "foot": "严禁 trace_id 入标签，靠流裁剪加速"
+    },
+    {
+      "id": "③",
+      "icon": "✓",
+      "title": "排序列存 + 跳数索引",
+      "subtitle": "ClickHouse / VictoriaLogs",
+      "primary": true,
+      "tone": "main",
+      "verdict": "推荐 · 高压缩兼顾快查",
+      "rows": [
+        ["索引粒度", "8,192 行稀疏键 + Bloom"],
+        ["体积倍率", "10x–20x 同构列压"],
+        ["单份容量", "250.00 TB (按 12x)"],
+        ["单点定位", "200–800 ms 跳 99.18%"],
+        ["亿行聚合", "SIMD 扫单列亚秒返回"]
+      ],
+      "foot": "Uber / Cloudflare 百 TB 级演进方向"
+    }
+  ]
+}

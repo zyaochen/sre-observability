@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 628" width="1200" height="628">
+<rect x="0" y="0" width="1200" height="628" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">eBPF 探针跨用户态函数与内核套接字两层捕获遥测</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">从上往下依次为用户态导出代理、加密库 uprobe 挂载点、系统调用追踪点与内核共享状态层</text>
+<rect x="40" y="128" width="921.5" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#245BDB" font-weight="bold">导出代理</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">DaemonSet</text>
+<rect x="174.4" y="144" width="249" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="298.9" y="167" font-size="14" fill="#1F2329" text-anchor="middle">RingBuf 轮询</text>
+<text x="298.9" y="187" font-size="12" fill="#646A73" text-anchor="middle">epoll 批量零拷贝消费</text>
+<rect x="435.4" y="144" width="249" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="559.9" y="167" font-size="14" fill="#1F2329" text-anchor="middle">L7 状态机重组</text>
+<text x="559.9" y="187" font-size="12" fill="#646A73" text-anchor="middle">关联请求与响应算时延</text>
+<rect x="696.4" y="144" width="249" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="820.9" y="167" font-size="14" fill="#1F2329" text-anchor="middle">OTLP 导出器</text>
+<text x="820.9" y="187" font-size="12" fill="#646A73" text-anchor="middle">gRPC 4317 汇总上报</text>
+<polyline points="500.7,219 500.7,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="494.7,231 500.7,241 506.7,231" fill="#8F959E"/>
+<rect x="40" y="244" width="921.5" height="88" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="284.8" font-size="18" fill="#D46B08" font-weight="bold">用户态层</text>
+<text x="60" y="306.2" font-size="12" fill="#646A73">明文边界</text>
+<rect x="174.4" y="260" width="249" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="298.9" y="283" font-size="14" fill="#1F2329" text-anchor="middle">OpenSSL 探针</text>
+<text x="298.9" y="303" font-size="12" fill="#646A73" text-anchor="middle">SSL_read / SSL_write</text>
+<rect x="435.4" y="260" width="249" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="559.9" y="283" font-size="14" fill="#1F2329" text-anchor="middle">Go TLS 探针</text>
+<text x="559.9" y="303" font-size="12" fill="#646A73" text-anchor="middle">寄存器 ABI 与协程栈</text>
+<rect x="696.4" y="260" width="249" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="820.9" y="283" font-size="14" fill="#1F2329" text-anchor="middle">软中断开销</text>
+<text x="820.9" y="303" font-size="12" fill="#646A73" text-anchor="middle">单次触发约 1–3 μs</text>
+<polyline points="500.7,335 500.7,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="494.7,347 500.7,357 506.7,347" fill="#8F959E"/>
+<rect x="40" y="360" width="921.5" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="400.8" font-size="18" fill="#2EA121" font-weight="bold">套接字层</text>
+<text x="60" y="422.2" font-size="12" fill="#646A73">明文协议</text>
+<rect x="174.4" y="376" width="249" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="298.9" y="399" font-size="14" fill="#1F2329" text-anchor="middle">Syscall 追踪点</text>
+<text x="298.9" y="419" font-size="12" fill="#646A73" text-anchor="middle">sendto / recvfrom</text>
+<rect x="435.4" y="376" width="249" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="559.9" y="399" font-size="14" fill="#1F2329" text-anchor="middle">Socket Filter</text>
+<text x="559.9" y="419" font-size="12" fill="#646A73" text-anchor="middle">sk_buff 协议首部嗅探</text>
+<rect x="696.4" y="376" width="249" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="820.9" y="399" font-size="14" fill="#1F2329" text-anchor="middle">函数直调开销</text>
+<text x="820.9" y="419" font-size="12" fill="#646A73" text-anchor="middle">无额外陷入约 50–100 ns</text>
+<polyline points="500.7,451 500.7,463" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="494.7,463 500.7,473 506.7,463" fill="#8F959E"/>
+<rect x="40" y="476" width="921.5" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="516.8" font-size="18" fill="#646A73" font-weight="bold">内核存储</text>
+<text x="60" y="538.2" font-size="12" fill="#646A73">状态与通道</text>
+<rect x="174.4" y="492" width="249" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="298.9" y="515" font-size="14" fill="#1F2329" text-anchor="middle">BPF Hash Map</text>
+<text x="298.9" y="535" font-size="12" fill="#646A73" text-anchor="middle">按连接五元组存时间戳</text>
+<rect x="435.4" y="492" width="249" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="559.9" y="515" font-size="14" fill="#1F2329" text-anchor="middle">共享 RingBuf</text>
+<text x="559.9" y="535" font-size="12" fill="#646A73" text-anchor="middle">单环 16 MiB 严格保序</text>
+<rect x="696.4" y="492" width="249" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="820.9" y="515" font-size="14" fill="#1F2329" text-anchor="middle">Verifier + JIT</text>
+<text x="820.9" y="535" font-size="12" fill="#646A73" text-anchor="middle">静态边界校验编译机器码</text>
+<rect x="973.5" y="128" width="186.5" height="436" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="side"/>
+<text x="1066.7" y="162" font-size="18" fill="#245BDB" font-weight="bold" text-anchor="middle">零侵入四边界</text>
+<rect x="989.5" y="184" width="154.5" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1066.7" y="211" font-size="14" fill="#1F2329" text-anchor="middle">业务免改一行代码</text>
+<rect x="989.5" y="238" width="154.5" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1066.7" y="265" font-size="14" fill="#1F2329" text-anchor="middle">明文协议走套接字</text>
+<rect x="989.5" y="292" width="154.5" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1066.7" y="319" font-size="14" fill="#1F2329" text-anchor="middle">加密流量走库函数</text>
+<rect x="989.5" y="346" width="154.5" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1066.7" y="373" font-size="14" fill="#1F2329" text-anchor="middle">开销严格锁在 2% 内</text>
+<text x="40" y="604" font-size="12" fill="#646A73" data-role="source">来源：OpenTelemetry eBPF Instrumentation（OBI / Grafana Beyla）与 Linux 6.x 内核架构</text>
+</svg>

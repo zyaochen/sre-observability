@@ -1,0 +1,40 @@
+{
+  "type": "tree",
+  "title": "万卡训练吞吐跌落（MFU 骤降或通信超时）自动定界决策树",
+  "subtitle": "先凭入障偏斜 Δt_enter 剥离计算慢卡与网络慢边，再联查 DCGM 与 mlx5 计数器定位物理故障",
+  "source": "来源：本文第 1–4 章硬件/通信关联模型与第 5 章排障 Runbook",
+  "root": {
+    "label": "单步耗时从 180 涨至 >220 ms",
+    "sub": "或触发 NCCL Watchdog 告警",
+    "tone": "main",
+    "children": [
+      {
+        "label": "入障极差 Δt_enter > 20 ms?",
+        "sub": "少数 Rank 迟到拖慢全员",
+        "tone": "risk",
+        "children": [
+          { "label": "SM 频率跌至 1125 MHz", "sub": "查散热/供电降频并切热备机", "tone": "risk", "emph": true },
+          { "label": "GPU 空转且无内核发射", "sub": "查宿主机 CPU 抢占或磁盘卡顿", "tone": "contrast" }
+        ]
+      },
+      {
+        "label": "Δt_enter < 5 ms 同步入障?",
+        "sub": "全员准时但归约耗时 > 80 ms",
+        "tone": "main",
+        "children": [
+          { "label": "cnp_handled 与 pause 激增", "sub": "查 ToR ECN/PFC 微突发拥塞", "tone": "contrast" },
+          { "label": "packet_seq_err 伴 BER>1e-5", "sub": "隔离脏污/衰耗 800G 光模块", "tone": "risk", "emph": true }
+        ]
+      },
+      {
+        "label": "通信完全卡死达 600 s?",
+        "sub": "解析 Flight Recorder 环存",
+        "tone": "contrast",
+        "children": [
+          { "label": "某 Rank 缺失最新 seq_num", "sub": "查 Xid 79/119 掉卡或进程僵死", "tone": "risk" },
+          { "label": "全员已入障卡在 STARTED", "sub": "查跨轨交换机断链或 PFC 死锁", "tone": "main" }
+        ]
+      }
+    ]
+  }
+}

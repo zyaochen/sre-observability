@@ -1,0 +1,40 @@
+{
+  "type": "tree",
+  "title": "采集网关丢数与延迟升高四步分流排障决策树",
+  "subtitle": "依据 Collector 自监控 8888 端口拒绝计数、发送失败计数与实例间 CPU 偏斜率快速收敛根因",
+  "source": "来源：OpenTelemetry Collector Internal Telemetry 排障指南",
+  "root": {
+    "label": "网关丢数或内存告警",
+    "sub": "查 :8888/metrics 自监控",
+    "tone": "main",
+    "children": [
+      {
+        "label": "refused 拒收 > 0",
+        "sub": "receiver_refused 激增",
+        "tone": "risk",
+        "children": [
+          { "label": "处理器顺序错位", "sub": "memory_limiter 置第 1 位", "tone": "main", "emph": true },
+          { "label": "稳态逼近软限", "sub": "按 collector_mem 扩副本", "tone": "good" }
+        ]
+      },
+      {
+        "label": "send_failed > 0",
+        "sub": "exporter 发送报错",
+        "tone": "contrast",
+        "children": [
+          { "label": "单批超 4 MiB 拒收", "sub": "限制 max_size 为 8192", "tone": "good" },
+          { "label": "后端断连溢满", "sub": "挂 50 GiB file_storage", "tone": "main", "emph": true }
+        ]
+      },
+      {
+        "label": "单 Pod CPU 跑满",
+        "sub": "实例间流量偏斜 > 2 倍",
+        "tone": "base",
+        "children": [
+          { "label": "gRPC 长连接钉死", "sub": "设 max_connection_age 300 s", "tone": "good" },
+          { "label": "ClusterIP 盲转失衡", "sub": "切 Headless + 一致性哈希", "tone": "main" }
+        ]
+      }
+    ]
+  }
+}

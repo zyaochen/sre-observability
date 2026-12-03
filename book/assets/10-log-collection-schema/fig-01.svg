@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 430" width="1200" height="430">
+<rect x="0" y="0" width="1200" height="430" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">容器同步写 stdout 经 64 KiB 管道传递磁盘反压</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">业务线程若持全局日志锁同步调用 write(fd=1)，宿主机磁盘抖动会在毫秒内打满内核管道并冻结全部 RPC</text>
+<rect x="40" y="128" width="1120" height="46" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="callout"/>
+<rect x="40" y="128" width="4" height="46" rx="2" fill="#BBBFC4"/>
+<text x="60" y="155.9" font-size="14" fill="#646A73" font-weight="bold">结论：</text>
+<text x="114.4" y="155.9" font-size="14" fill="#1F2329">致命传导链：宿主机脏页回写一旦卡顿 500 ms，64 KiB 管道在 64 MiB/s 报错洪峰下仅 1 ms 即被塞满，拖垮全部持锁业务线程</text>
+<rect x="40" y="198" width="179.2" height="168" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="step"/>
+<circle cx="195.2" cy="224" r="13" fill="#FEF1F1" stroke="#F54A45" stroke-width="2"/>
+<text x="195.2" y="228.5" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">1</text>
+<text x="60" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">业务工作</text>
+<text x="60" y="266.3" font-size="18" fill="#1F2329" font-weight="bold">线程</text>
+<text x="60" y="295.9" font-size="14" fill="#646A73">持全局 Mutex 锁</text>
+<text x="60" y="317.9" font-size="14" fill="#646A73">同步 write(fd=1)</text>
+<rect x="275.2" y="198" width="179.2" height="168" rx="12" fill="#FFF1E0" stroke="#FF8800" stroke-width="2" data-role="step"/>
+<circle cx="430.4" cy="224" r="13" fill="#FFF1E0" stroke="#FF8800" stroke-width="2"/>
+<text x="430.4" y="228.5" font-size="13" fill="#D46B08" font-weight="bold" text-anchor="middle">2</text>
+<text x="295.2" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">内核匿名</text>
+<text x="295.2" y="266.3" font-size="18" fill="#1F2329" font-weight="bold">管道</text>
+<text x="295.2" y="295.9" font-size="14" fill="#646A73">默认容量 64 KiB</text>
+<text x="295.2" y="317.9" font-size="14" fill="#646A73">写满陷入休眠阻塞</text>
+<rect x="510.4" y="198" width="179.2" height="168" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="665.6" cy="224" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="665.6" y="228.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">3</text>
+<text x="530.4" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">containe</text>
+<text x="530.4" y="266.3" font-size="18" fill="#1F2329" font-weight="bold">rd-shim</text>
+<text x="530.4" y="295.9" font-size="14" fill="#646A73">单协程搬运字节流</text>
+<text x="530.4" y="317.9" font-size="14" fill="#646A73">封装 CRI 时间戳</text>
+<rect x="745.6" y="198" width="179.2" height="168" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="900.8" cy="224" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="900.8" y="228.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">4</text>
+<text x="765.6" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">宿主日志</text>
+<text x="765.6" y="266.3" font-size="18" fill="#1F2329" font-weight="bold">文件</text>
+<text x="765.6" y="295.9" font-size="14" fill="#646A73">落盘 /var/log/pods</text>
+<text x="765.6" y="317.9" font-size="14" fill="#646A73">单文件轮转 10 MiB</text>
+<rect x="980.8" y="198" width="179.2" height="168" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="step"/>
+<circle cx="1136" cy="224" r="13" fill="#FEF1F1" stroke="#F54A45" stroke-width="2"/>
+<text x="1136" y="228.5" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">5</text>
+<text x="1000.8" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">磁盘脏页</text>
+<text x="1000.8" y="266.3" font-size="18" fill="#1F2329" font-weight="bold">阻塞</text>
+<text x="1000.8" y="295.9" font-size="14" fill="#646A73">I/O 抖动 500 ms</text>
+<text x="1000.8" y="317.9" font-size="14" fill="#646A73">反压锁死</text>
+<text x="1000.8" y="339.9" font-size="14" fill="#646A73">100% RPC</text>
+<polyline points="225.2,282 259.2,282" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="259.2,276 269.2,282 259.2,288" fill="#8F959E"/>
+<polyline points="460.4,282 494.4,282" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="494.4,276 504.4,282 494.4,288" fill="#8F959E"/>
+<polyline points="695.6,282 729.6,282" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="729.6,276 739.6,282 729.6,288" fill="#8F959E"/>
+<polyline points="930.8,282 964.8,282" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="964.8,276 974.8,282 964.8,288" fill="#8F959E"/>
+<text x="40" y="406" font-size="12" fill="#646A73" data-role="source">来源：Linux pipe(7) 内核手册与 containerd CRI 日志转发链路源码</text>
+</svg>

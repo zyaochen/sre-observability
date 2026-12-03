@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 464" width="1200" height="464">
+<rect x="0" y="0" width="1200" height="464" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">多语言运行时需分别消除 Safepoint 偏差与解释器栈盲区</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">原生栈回溯直接覆盖 Go 与 C/Rust，而 JVM JIT 与 Python/V8 必须结合异步探针或运行时结构解析</text>
+<rect x="40" y="128" width="1120" height="272" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="41" y="276" width="1118" height="62" fill="#F0FBEF"/>
+<line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="234" x2="1159" y2="234" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="276" x2="1159" y2="276" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="338" x2="1159" y2="338" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="276" x2="1159" y2="276" stroke="#8EE085" stroke-width="1"/>
+<line x1="41" y1="338" x2="1159" y2="338" stroke="#8EE085" stroke-width="1"/>
+<rect x="40" y="128" width="1120" height="272" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">语言运行时</text>
+<text x="208.8" y="155" font-size="14" fill="#1F2329" font-weight="bold">默认栈帧形态</text>
+<text x="412.8" y="155" font-size="14" fill="#1F2329" font-weight="bold">传统剖析失真陷阱</text>
+<text x="697.2" y="155" font-size="14" fill="#1F2329" font-weight="bold">生产无偏采集方案</text>
+<text x="967" y="155" font-size="14" fill="#1F2329" font-weight="bold">符号映射数据源</text>
+<text x="58" y="196.9" font-size="14" fill="#1F2329">C / C++ /</text>
+<text x="58" y="218.9" font-size="14" fill="#1F2329">Rust</text>
+<text x="208.8" y="207.9" font-size="14" fill="#1F2329">编译器常省略 rbp</text>
+<text x="412.8" y="207.9" font-size="14" fill="#1F2329">栈回溯在首层库函数截断</text>
+<text x="697.2" y="196.9" font-size="14" fill="#1F2329">eBPF 查 .eh_frame 或</text>
+<text x="697.2" y="218.9" font-size="14" fill="#1F2329">开 FP</text>
+<text x="967" y="196.9" font-size="14" fill="#1F2329">20 B BuildID +</text>
+<text x="967" y="218.9" font-size="14" fill="#1F2329">DWARF</text>
+<text x="58" y="259.9" font-size="14" fill="#1F2329">Go (1.7+)</text>
+<text x="208.8" y="259.9" font-size="14" fill="#1F2329">编译器默认维护 FP</text>
+<text x="412.8" y="259.9" font-size="14" fill="#1F2329">cgo 跨界调用栈偶发断链</text>
+<text x="697.2" y="259.9" font-size="14" fill="#1F2329">硬件 FP 直读零侵入采集</text>
+<text x="967" y="259.9" font-size="14" fill="#1F2329">ELF .gopclntab 表</text>
+<text x="58" y="300.9" font-size="14" fill="#2EA121" font-weight="bold">JVM</text>
+<text x="58" y="322.9" font-size="14" fill="#2EA121" font-weight="bold">(HotSpot)</text>
+<text x="208.8" y="300.9" font-size="14" fill="#2EA121" font-weight="bold">JIT 将 rbp 作通用寄</text>
+<text x="208.8" y="322.9" font-size="14" fill="#2EA121" font-weight="bold">存器</text>
+<text x="412.8" y="311.9" font-size="14" fill="#2EA121" font-weight="bold">Safepoint 采样漏掉纯计算热点</text>
+<text x="697.2" y="300.9" font-size="14" fill="#2EA121" font-weight="bold">AsyncGetCallTrace 或</text>
+<text x="697.2" y="322.9" font-size="14" fill="#2EA121" font-weight="bold">开 FP</text>
+<text x="967" y="300.9" font-size="14" fill="#2EA121" font-weight="bold">/tmp/perf-＜pid＞.</text>
+<text x="967" y="322.9" font-size="14" fill="#2EA121" font-weight="bold">map</text>
+<text x="58" y="373.9" font-size="14" fill="#1F2329">Python / V8</text>
+<text x="208.8" y="362.9" font-size="14" fill="#1F2329">C 解释器循环驱动字</text>
+<text x="208.8" y="384.9" font-size="14" fill="#1F2329">节码</text>
+<text x="412.8" y="362.9" font-size="14" fill="#1F2329">火焰图全挤在</text>
+<text x="412.8" y="384.9" font-size="14" fill="#1F2329">_PyEval_EvalFrame</text>
+<text x="697.2" y="362.9" font-size="14" fill="#1F2329">eBPF 直读</text>
+<text x="697.2" y="384.9" font-size="14" fill="#1F2329">PyFrameObject 内存</text>
+<text x="967" y="362.9" font-size="14" fill="#1F2329">进程内</text>
+<text x="967" y="384.9" font-size="14" fill="#1F2329">PyCodeObject 表</text>
+<text x="40" y="440" font-size="12" fill="#646A73" data-role="source">来源：async-profiler、OpenJDK HotSpot 与 OTel eBPF Profiler 多语言展开器文档</text>
+</svg>

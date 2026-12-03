@@ -1,0 +1,49 @@
+{
+  "type": "layers",
+  "title": "L0–L2 三层下钻架构把战情首屏控制在 6 张图内，3 跳锁定饱和源",
+  "subtitle": "从上往下按排障问题分流：L0 判影响面、L1 分清本服务与下游依赖、L2 定位单实例与内核瓶颈",
+  "source": "来源：Google SRE Workbook 监控分层原则与认知系统工程（CSE）实践",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "L0 指挥视图",
+      "note": "≤ 6 张面板",
+      "tone": "good",
+      "items": [
+        { "label": "用户旅程与拨测", "sub": "多数派 3/5 POP 判据" },
+        { "label": "SLO 烧钱率", "sub": "14.4x / 6x 双窗告警" },
+        { "label": "区域爆炸半径", "sub": "15 s 回答谁受损" }
+      ]
+    },
+    {
+      "name": "L1 服务边界层",
+      "note": "≤ 12 张面板",
+      "tone": "main",
+      "items": [
+        { "label": "入站 RED 黄金信号", "sub": "QPS / 5xx% / P99" },
+        { "label": "出站依赖拆分", "sub": "区分自身与下游超时" },
+        { "label": "5 s 变更竖线标注", "sub": "发布 / 配置 / 开关" }
+      ]
+    },
+    {
+      "name": "L2 实例内核层",
+      "note": "≤ 18 张面板",
+      "tone": "contrast",
+      "items": [
+        { "label": "USE 饱和度矩阵", "sub": "CPU / 内存 / 队列深度" },
+        { "label": "Exemplar 慢链路", "sub": "P99 毛刺一跳进 Trace" },
+        { "label": "eBPF 持续火焰图", "sub": "99 Hz 栈回溯抓锁竞争" }
+      ]
+    }
+  ],
+  "side": {
+    "title": "认知负荷四条护栏",
+    "tone": "main",
+    "items": [
+      "首屏 ≤ 6 张面板防过载",
+      "严禁跨层混排内核指标",
+      "URL 变量无损传递上下文",
+      "面板扇出预聚合 < 500 ms"
+    ]
+  }
+}

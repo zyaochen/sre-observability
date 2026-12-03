@@ -1,0 +1,59 @@
+{
+  "type": "layers",
+  "title": "四层带外逃生平面剥离生产网络与身份认证耦合",
+  "subtitle": "中心化可观测底座瘫痪时，值班员顺着独立状态页、独立管理 AS、本机 WAL 与物理串口逐层接管现场",
+  "source": "来源：RFC 6241 / Redfish 带外管理规范与 tools/arith.py wal_disk 算例",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "通告层",
+      "note": "异构静态域",
+      "tone": "good",
+      "items": [
+        { "label": "独立注册商域名", "sub": "脱离生产权威 DNS" },
+        { "label": "异构云对象托管", "sub": "零后端 DB 纯静态页" },
+        { "label": "离线 Git 推送", "sub": "硬件密钥签名直发" }
+      ]
+    },
+    {
+      "name": "接入层",
+      "note": "独立管理网",
+      "tone": "main",
+      "items": [
+        { "label": "独立管理 ASN", "sub": "物理隔离生产 BGP" },
+        { "label": "FIDO2 应急跳板", "sub": "绕开企业 OIDC/SSO" },
+        { "label": "静态 hosts 锚点", "sub": "无视 CoreDNS 挂死" }
+      ]
+    },
+    {
+      "name": "节点层",
+      "note": "本机黑匣子",
+      "tone": "base",
+      "items": [
+        { "label": "50 GiB 本地 WAL", "sub": "4:1 压缩撑 2.84 h" },
+        { "label": "本机 :9100 直抓", "sub": "curl/promtool 诊断" },
+        { "label": "回放 2.5x 限速", "sub": "1.90 h 平滑排空积压" }
+      ]
+    },
+    {
+      "name": "硬件层",
+      "note": "最后逃生门",
+      "tone": "contrast",
+      "items": [
+        { "label": "BMC / Redfish", "sub": "独立网口读电源串口" },
+        { "label": "LTE / 卫星备线", "sub": "光纤全断带外拨入" },
+        { "label": "机械门禁钥匙", "sub": "防联网门禁断联锁人" }
+      ]
+    }
+  ],
+  "side": {
+    "title": "零共享四铁律",
+    "tone": "main",
+    "items": [
+      "不共用生产 AS 路由",
+      "不绑定企业统一 SSO",
+      "不依赖集群内部 DNS",
+      "断网不断本机落盘"
+    ]
+  }
+}

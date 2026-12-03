@@ -1,0 +1,54 @@
+{
+  "type": "timeline",
+  "title": "三可用区 Gossip 阶梯等待消解并发重复寻呼",
+  "subtitle": "Prometheus 双副本同时向 3 个可用区 Alertmanager 推告警，靠 9094 端口 SWIM 广播与 5 s 阶梯延迟去重",
+  "source": "来源：Prometheus Alertmanager v0.27 cluster/nflog 源码默认参数",
+  "axis": {
+    "min": 0,
+    "max": 16,
+    "ticks": [0, 1, 2, 5, 10, 15, 16],
+    "unit": "s"
+  },
+  "lanes": [
+    {
+      "label": "Prometheus 双活",
+      "spans": [
+        { "start": 0, "end": 1, "text": "prom-a / prom-b 并行全量推向 3 个 AZ", "tone": "base" }
+      ]
+    },
+    {
+      "label": "am-az1 (序号 k=0)",
+      "spans": [
+        { "start": 0, "end": 1, "text": "wait=0 s 立即发 Pager 1 次并写 nflog", "tone": "main", "emph": true }
+      ]
+    },
+    {
+      "label": "SWIM Gossip 9094",
+      "spans": [
+        { "start": 1, "end": 2, "text": "200 ms 周期扩散 nflog（60 s 全量同步）", "tone": "good" }
+      ]
+    },
+    {
+      "label": "am-az2 (序号 k=1)",
+      "spans": [
+        { "start": 0, "end": 5, "text": "wait=5 s 到期命中 nflog → 静默抑制", "tone": "base", "dashed": true }
+      ]
+    },
+    {
+      "label": "am-az3 (序号 k=2)",
+      "spans": [
+        { "start": 0, "end": 10, "text": "wait=10 s 兜底；前两区失联 15 s 后接管", "tone": "contrast", "dashed": true }
+      ]
+    }
+  ],
+  "markers": [
+    { "at": 1, "label": "首节点外发", "tone": "main" },
+    { "at": 5, "label": "5 s 去重核验", "tone": "good" },
+    { "at": 15, "label": "15 s 失联超时", "tone": "contrast" }
+  ],
+  "legend": [
+    { "label": "主外发链路", "tone": "main" },
+    { "label": "Gossip 状态复制", "tone": "good" },
+    { "label": "阶梯等待兜底", "tone": "contrast", "style": "dashed" }
+  ]
+}

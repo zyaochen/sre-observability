@@ -1,0 +1,47 @@
+{
+  "type": "table",
+  "title": "99.9% 月度 SLO 三档多窗口燃烧率告警参数与响应矩阵",
+  "subtitle": "30 d 总错误预算 43.2 min（0.1%）：长窗口锚定预算消耗比例，短窗口（1/12 长窗）控故障止血后的复位延迟",
+  "source": "来源：Google SRE Workbook 第 5 章与 tools/arith.py burn_alert 复算",
+  "columns": [
+    "告警档位",
+    "长窗 + 短窗",
+    "燃烧率阈值",
+    "触发错误率",
+    "单次耗尽预算",
+    "突发触发 / 止血复位"
+  ],
+  "highlight_row": 0,
+  "tone": "main",
+  "rows": [
+    [
+      "Tier 1 紧急呼起 (Page)",
+      "1 h + 5 m",
+      { "text": "14.4x", "tone": "risk", "bold": true },
+      "1.44%",
+      "2.00%",
+      "100x 下 8.64 min 报 / 4.28 min 复"
+    ],
+    [
+      "Tier 2 严重呼起 (Page)",
+      "6 h + 30 m",
+      { "text": "6x", "tone": "contrast", "bold": true },
+      "0.60%",
+      "5.00%",
+      "10x 下 216.00 min 报 / 12.00 min 复"
+    ],
+    [
+      "Tier 3 工单跟进 (Ticket)",
+      "3 d + 6 h",
+      { "text": "1x", "tone": "main", "bold": true },
+      "0.10%",
+      "10.00%",
+      "2x 下 2160.00 min 报 / 180.00 min 复"
+    ]
+  ],
+  "callout": {
+    "label": "双窗与门",
+    "text": "仅当长窗口与短窗口燃烧率同时越界（AND）才触发告警，兼顾抗瞬时毛刺抖动与分钟级快速复位",
+    "tone": "main"
+  }
+}

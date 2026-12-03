@@ -1,0 +1,48 @@
+{
+  "type": "graph",
+  "title": "RoCEv2 拥塞与物理误码沿四层传导，拖垮集体通信吞吐",
+  "subtitle": "从光模块误码与交换机微突发，到接收端 CNP/PFC 反压，最终令发送端限速并卡住 AllReduce",
+  "source": "来源：NVIDIA Mellanox mlx5 计数器手册、IEEE 802.1Qbb PFC 与 DCQCN 协议规范",
+  "stages": [
+    {
+      "name": "物理与交换层",
+      "nodes": [
+        { "id": "opt", "title": "800G 光模块 DOM", "sub": "Rx < -8.5 dBm · BER > 1e-5", "tone": "risk" },
+        { "id": "mmu", "title": "ToR 交换机 MMU", "sub": "ECN 200 KiB · PFC 600 KiB", "tone": "contrast" }
+      ]
+    },
+    {
+      "name": "接收端网卡 (NP)",
+      "nodes": [
+        { "id": "cnp", "title": "np_cnp_sent", "sub": "检出 CE 标记回发 CNP", "tone": "main" },
+        { "id": "rxp", "title": "rx_prio_pause", "sub": "主机 PCIe 拥塞发 PFC 帧", "tone": "contrast" },
+        { "id": "oob", "title": "out_of_buffer", "sub": "WQ 耗尽丢包触发重传", "tone": "risk", "emph": true }
+      ]
+    },
+    {
+      "name": "发送端网卡 (RP)",
+      "nodes": [
+        { "id": "rpcnp", "title": "rp_cnp_handled", "sub": "DCQCN 乘法削减发送速率", "tone": "main" },
+        { "id": "txp", "title": "tx_prio_pause", "sub": "收到 XOFF 暂停队列发包", "tone": "contrast" },
+        { "id": "seq", "title": "packet_seq_err", "sub": "乱序或丢包致 Go-Back-N", "tone": "risk" }
+      ]
+    },
+    {
+      "name": "训练通信层",
+      "nodes": [
+        { "id": "nccl", "title": "NCCL AllReduce", "sub": "带宽 45.0 跌至 6.2 GB/s", "tone": "risk", "emph": true }
+      ]
+    }
+  ],
+  "edges": [
+    { "from": "opt", "to": "seq" },
+    { "from": "mmu", "to": "cnp" },
+    { "from": "mmu", "to": "txp" },
+    { "from": "cnp", "to": "rpcnp" },
+    { "from": "rxp", "to": "mmu" },
+    { "from": "oob", "to": "seq" },
+    { "from": "rpcnp", "to": "nccl" },
+    { "from": "txp", "to": "nccl" },
+    { "from": "seq", "to": "nccl" }
+  ]
+}

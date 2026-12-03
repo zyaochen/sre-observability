@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">区域运营商黑洞瞬间，服务端错误率躺平而流量骤跌 40%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">t=00:10 某区域 ASN 发生路由黑洞：源站健康率维持 99.95% 绿灯，唯靠周同比流量跌落与恢复后客户端补报显形</text>
+<text x="40" y="140" font-size="12" fill="#646A73">占基线或队列比例（%）</text>
+<line x1="79.6" y1="452" x2="832.1" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="79.6" y1="392" x2="832.1" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="396" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<line x1="79.6" y1="332" x2="832.1" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="336" font-size="12" fill="#646A73" text-anchor="end">40</text>
+<line x1="79.6" y1="272" x2="832.1" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="276" font-size="12" fill="#646A73" text-anchor="end">60</text>
+<line x1="79.6" y1="212" x2="832.1" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="216" font-size="12" fill="#646A73" text-anchor="end">80</text>
+<line x1="79.6" y1="152" x2="832.1" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="156" font-size="12" fill="#646A73" text-anchor="end">100</text>
+<text x="79.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">00:00</text>
+<text x="205" y="474" font-size="12" fill="#646A73" text-anchor="middle">00:05</text>
+<text x="330.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">00:10</text>
+<text x="455.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">00:15</text>
+<text x="581.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">00:20</text>
+<text x="706.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">00:25</text>
+<text x="832.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">00:30</text>
+<text x="455.9" y="498" font-size="12" fill="#646A73" text-anchor="middle">故障演进时间 (UTC)</text>
+<polyline points="79.6,152.1 205,152.1 330.4,152.1 455.9,152.1 581.3,152.1 706.7,152.1 832.1,152.1" fill="none" stroke="#34C724" stroke-width="2.5"/>
+<circle cx="79.6" cy="152.1" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="205" cy="152.1" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="330.4" cy="152.1" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="455.9" cy="152.1" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="581.3" cy="152.1" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="706.7" cy="152.1" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="832.1" cy="152.1" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,152 205,155 330.4,272 455.9,278 581.3,275 706.7,272 832.1,155" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="79.6" cy="152" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="87.6" y="172" font-size="12" fill="#D83931" font-weight="bold">100%</text>
+<circle cx="205" cy="155" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="197" y="175" font-size="12" fill="#D83931" font-weight="bold" text-anchor="end">99%</text>
+<circle cx="330.4" cy="272" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="330.4" y="294" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">60%</text>
+<circle cx="455.9" cy="278" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="455.9" y="266" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">58%</text>
+<circle cx="581.3" cy="275" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="581.3" y="263" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">59%</text>
+<circle cx="706.7" cy="272" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="706.7" y="294" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">60%</text>
+<circle cx="832.1" cy="155" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,449 205,449 330.4,449 455.9,446 581.3,443 706.7,443 832.1,326" fill="none" stroke="#FF8800" stroke-width="2.5"/>
+<circle cx="79.6" cy="449" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="87.6" y="439" font-size="12" fill="#D46B08" font-weight="bold">1%</text>
+<circle cx="205" cy="449" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="205" y="437" font-size="12" fill="#D46B08" font-weight="bold" text-anchor="middle">1%</text>
+<circle cx="330.4" cy="449" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="330.4" y="437" font-size="12" fill="#D46B08" font-weight="bold" text-anchor="middle">1%</text>
+<circle cx="455.9" cy="446" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="455.9" y="434" font-size="12" fill="#D46B08" font-weight="bold" text-anchor="middle">2%</text>
+<circle cx="581.3" cy="443" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="581.3" y="431" font-size="12" fill="#D46B08" font-weight="bold" text-anchor="middle">3%</text>
+<circle cx="706.7" cy="443" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="698.7" y="433" font-size="12" fill="#D46B08" font-weight="bold" text-anchor="end">3%</text>
+<circle cx="832.1" cy="326" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="844.1" y="156.6" font-size="13" fill="#2EA121" font-weight="bold">源站到达请求健康率 (1 - 5xx%)</text>
+<text x="844.1" y="187.1" font-size="13" fill="#D83931" font-weight="bold">该区域实到 QPS 占周同比基线</text>
+<text x="844.1" y="203.1" font-size="12" fill="#D83931">99%</text>
+<text x="844.1" y="327" font-size="13" fill="#D46B08" font-weight="bold">移动端恢复后离线错误补报占比</text>
+<text x="844.1" y="343" font-size="12" fill="#D46B08">42%</text>
+<text x="455.9" y="174.1" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">5xx 仅 0.04% 假绿灯</text>
+<text x="824.1" y="316" font-size="13" fill="#D46B08" font-weight="bold" text-anchor="end">通网后补报冲至 42%</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：区域 ISP 路由黑洞特征与季节性 QPS 跌落检测算例</text>
+</svg>

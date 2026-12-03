@@ -1,0 +1,45 @@
+{
+  "type": "graph",
+  "title": "沿调用拓扑向叶子节点收敛，把 50 条级联超时折叠为 1 个根因",
+  "subtitle": "底层 Redis 配置变更触发慢阻塞后，沿依赖边顺流定位末端异常汇点并抑制上游 49 条症状告警",
+  "source": "来源：OpenTelemetry Service Graph Connector 与拓扑根因收敛算法",
+  "stages": [
+    {
+      "name": "入口网关层",
+      "nodes": [
+        { "id": "gw", "title": "API Gateway", "sub": "连带报 18 条 504 告警", "tone": "contrast" }
+      ]
+    },
+    {
+      "name": "编排服务层",
+      "nodes": [
+        { "id": "chk", "title": "checkout-svc", "sub": "连带报 14 条超时告警", "tone": "contrast" },
+        { "id": "ord", "title": "order-svc", "sub": "连带报 10 条队列满告警", "tone": "contrast" }
+      ]
+    },
+    {
+      "name": "领域服务层",
+      "nodes": [
+        { "id": "cart", "title": "cart-svc", "sub": "连带报 7 条重试风暴告警", "tone": "contrast" },
+        { "id": "inv", "title": "inventory-svc", "sub": "p99 = 8 ms · 探针全绿", "tone": "good" }
+      ]
+    },
+    {
+      "name": "末端存储叶子",
+      "nodes": [
+        { "id": "redis", "title": "redis-cart 主库", "sub": "根因 #50 · maxmemory 变更", "tone": "risk", "emph": true },
+        { "id": "pg", "title": "postgres-inv", "sub": "p99 = 3 ms · 负载平稳", "tone": "good" }
+      ]
+    }
+  ],
+  "edges": [
+    { "from": "gw", "to": "chk" },
+    { "from": "gw", "to": "ord" },
+    { "from": "chk", "to": "cart" },
+    { "from": "chk", "to": "inv" },
+    { "from": "ord", "to": "cart" },
+    { "from": "ord", "to": "inv" },
+    { "from": "cart", "to": "redis" },
+    { "from": "inv", "to": "pg" }
+  ]
+}

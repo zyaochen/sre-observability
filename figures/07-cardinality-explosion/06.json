@@ -1,0 +1,39 @@
+{
+  "type": "graph",
+  "title": "抓取端先由 Relabel 削峰，再靠 sample_limit 兜底熔断",
+  "subtitle": "metric_relabel_configs 在限额校验前执行：常规冗余直接剥离，仍超 15,000 样本的毒丸目标整批原子回滚",
+  "source": "来源：Prometheus scrape/scrape.go 抓取事务提交流程",
+  "stages": [
+    {
+      "name": "业务目标暴露",
+      "nodes": [
+        { "id": "exp", "title": "/metrics 端点", "sub": "异常吐出 200,000 样本", "tone": "risk" }
+      ]
+    },
+    {
+      "name": "抓取内重写",
+      "nodes": [
+        { "id": "rel", "title": "metric_relabel", "sub": "drop 调试项 · labeldrop", "tone": "main", "emph": true }
+      ]
+    },
+    {
+      "name": "原子限额门禁",
+      "nodes": [
+        { "id": "ok", "title": "达标提交事务", "sub": "裁剪后 ≤15,000 样本", "tone": "good" },
+        { "id": "rej", "title": "超限整批回滚", "sub": "仍 >15,000 · 置 up=0", "tone": "contrast" }
+      ]
+    },
+    {
+      "name": "时序存储引擎",
+      "nodes": [
+        { "id": "tsdb", "title": "TSDB Head", "sub": "免遭单 Pod 毒丸冲垮", "tone": "main" }
+      ]
+    }
+  ],
+  "edges": [
+    { "from": "exp", "to": "rel" },
+    { "from": "rel", "to": "ok" },
+    { "from": "rel", "to": "rej", "dashed": true },
+    { "from": "ok", "to": "tsdb" }
+  ]
+}

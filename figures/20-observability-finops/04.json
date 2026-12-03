@@ -1,0 +1,52 @@
+{
+  "type": "flow",
+  "title": "节点边缘四步预处理在出网卡前削减 91.9% 传输字节",
+  "subtitle": "宿主机 OTel DaemonSet 从原始 10.00 TB/day 遥测流到 ZSTD 批次的网络字节压降流水线",
+  "source": "来源：OpenTelemetry Collector v0.114 filter / batch / zstd 生产流水线实测",
+  "direction": "right",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "原始遥测涌入",
+      "metric": "10.00 TB/day",
+      "lines": [
+        "容器 JSON 日志与全量指标",
+        "混杂健康检查与冗余 K8s 标签"
+      ],
+      "tone": "base"
+    },
+    {
+      "title": "探针与空键过滤",
+      "metric": "6.50 TB/day",
+      "lines": [
+        "丢弃 /healthz 与 /readyz 200 日志",
+        "剥离空值属性与超长环境变量 (-35%)"
+      ],
+      "tone": "main"
+    },
+    {
+      "title": "内存攒批对齐",
+      "metric": "8,192 条/批",
+      "lines": [
+        "timeout: 5s 聚合同构字典前缀",
+        "单批凑满 4–8 MiB 喂饱压缩窗口"
+      ],
+      "tone": "main"
+    },
+    {
+      "title": "边缘 ZSTD(3) 压缩",
+      "metric": "0.81 TB/day",
+      "lines": [
+        "8:1 压缩比共削减 91.9% 出网字节",
+        "单核吞吐 > 350 MB/s 开销 < 2%"
+      ],
+      "tone": "good",
+      "emph": true
+    }
+  ],
+  "callout": {
+    "label": "边缘压缩铁律",
+    "text": "逐条小请求开启压缩因字典窗口不足仅获 2x–3x 收益；必须在节点侧攒满 4–8 MiB 同构批次再调 ZSTD(3) 才能稳定突破 8:1",
+    "tone": "main"
+  }
+}

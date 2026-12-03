@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 536" width="1200" height="536">
+<rect x="0" y="0" width="1200" height="536" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">默认关停明文上报并用哈希加按需脱敏，日志体积直降 96.3%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">按 100 calls/s、单步均值 32 KiB (32768 B) 上下文核算日增存储与隐私合规边界</text>
+<rect x="40" y="128" width="357.3" height="344" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="71" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="71" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">①</text>
+<text x="90" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">✗ 全量明文塞入 Span</text>
+<text x="90" y="199.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">属性</text>
+<rect x="90" y="212" width="138.4" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="159.2" y="228.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">合规高危 · 撑爆网关</text>
+<line x1="60" y1="256" x2="377.3" y2="256" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="290" font-size="14" fill="#646A73">采集策略</text>
+<text x="377.3" y="290" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">常开 capture_content</text>
+<line x1="60" y1="304" x2="377.3" y2="304" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="328" font-size="14" fill="#646A73">单步体积</text>
+<text x="377.3" y="328" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">32768 B 明文 JSON</text>
+<line x1="60" y1="342" x2="377.3" y2="342" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="366" font-size="14" fill="#646A73">日增体积</text>
+<text x="377.3" y="366" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">283.12 GB/day</text>
+<line x1="60" y1="380" x2="377.3" y2="380" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="404" font-size="14" fill="#646A73">PII 风险</text>
+<text x="377.3" y="404" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">密钥/证件号裸奔落盘</text>
+<line x1="60" y1="418" x2="377.3" y2="418" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="442" font-size="14" fill="#646A73">排障复现</text>
+<text x="377.3" y="442" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">全量可查但网关易 OOM</text>
+<rect x="421.3" y="128" width="357.3" height="344" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="452.3" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="452.3" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">②</text>
+<text x="471.3" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">✓ 纯数值元数据零文本</text>
+<text x="471.3" y="199.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">模式</text>
+<rect x="471.3" y="212" width="151.1" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="546.9" y="228.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">安全基线 · 缺排障现场</text>
+<line x1="441.3" y1="256" x2="758.7" y2="256" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="290" font-size="14" fill="#646A73">采集策略</text>
+<text x="758.7" y="290" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">默认关停明文上报</text>
+<line x1="441.3" y1="304" x2="758.7" y2="304" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="328" font-size="14" fill="#646A73">单步体积</text>
+<text x="758.7" y="328" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">800 B 纯计数与耗时</text>
+<line x1="441.3" y1="342" x2="758.7" y2="342" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="366" font-size="14" fill="#646A73">日增体积</text>
+<text x="758.7" y="366" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">6.91 GB/day</text>
+<line x1="441.3" y1="380" x2="758.7" y2="380" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="404" font-size="14" fill="#646A73">PII 风险</text>
+<text x="758.7" y="404" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">零业务文本落盘</text>
+<line x1="441.3" y1="418" x2="758.7" y2="418" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="442" font-size="14" fill="#646A73">排障复现</text>
+<text x="758.7" y="442" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">知超支却盲视循环成因</text>
+<rect x="802.7" y="128" width="357.3" height="344" rx="12" fill="#F0F4FF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="814.7" y="127" width="333.3" height="3" rx="1.5" fill="#3370FF" data-role="colorline"/>
+<circle cx="833.7" cy="157" r="11" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="card-id"/>
+<text x="833.7" y="162" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">③</text>
+<text x="852.7" y="168.5" font-size="20" fill="#245BDB" font-weight="bold" data-role="card-title">✓ 常态哈希指纹 + 异常脱</text>
+<text x="852.7" y="199.5" font-size="20" fill="#245BDB" font-weight="bold" data-role="card-title">敏外置</text>
+<rect x="852.7" y="212" width="141.2" height="24" rx="12" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1" data-role="pill"/>
+<text x="923.2" y="228.2" font-size="12" fill="#245BDB" text-anchor="middle" data-role="pill">生产推荐 · 省 96.3%</text>
+<line x1="822.7" y1="256" x2="1140" y2="256" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="290" font-size="14" fill="#646A73">采集策略</text>
+<text x="1140" y="290" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">SHA-256 + 慢错脱敏</text>
+<line x1="822.7" y1="304" x2="1140" y2="304" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="328" font-size="14" fill="#646A73">单步体积</text>
+<text x="1140" y="328" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">均值 1200 B 指针</text>
+<line x1="822.7" y1="342" x2="1140" y2="342" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="366" font-size="14" fill="#646A73">日增体积</text>
+<text x="1140" y="366" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">10.37 GB/day</text>
+<line x1="822.7" y1="380" x2="1140" y2="380" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="404" font-size="14" fill="#646A73">PII 风险</text>
+<text x="1140" y="404" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">NER 掩码 + 独立 TTL</text>
+<line x1="822.7" y1="418" x2="1140" y2="418" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="442" font-size="14" fill="#646A73">排障复现</text>
+<text x="1140" y="442" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">100% 捕获死循环现场</text>
+<text x="40" y="512" font-size="12" fill="#646A73" data-role="source">来源：OTel GenAI Events 隐私规范与本文 100 calls/s 容量算例</text>
+</svg>

@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 525" width="1200" height="525">
+<rect x="0" y="0" width="1200" height="525" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">同区状态页随主区失声，异构双栈静态页独立发声</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">对外 Status Page 的本质是极端灾难广播台，架构评审只看主云全灭瞬间能否在 60 s 内更新公告</text>
+<rect x="40" y="128" width="357.3" height="333" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="71" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="71" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">①</text>
+<text x="90" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">同区动态状态页</text>
+<rect x="90" y="181" width="138.4" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="159.2" y="197.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">主区一挂 · 绿灯锁死</text>
+<text x="90" y="223.6" font-size="13" fill="#646A73">与生产同云同可用区</text>
+<line x1="60" y1="245" x2="377.3" y2="245" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="279" font-size="14" fill="#646A73">域名解析</text>
+<text x="377.3" y="279" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">共用生产权威 DNS</text>
+<line x1="60" y1="293" x2="377.3" y2="293" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="317" font-size="14" fill="#646A73">渲染存储</text>
+<text x="377.3" y="317" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">写 us-east-1 S3 桶</text>
+<line x1="60" y1="331" x2="377.3" y2="331" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="355" font-size="14" fill="#646A73">发布鉴权</text>
+<text x="377.3" y="355" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">绑定企业统一 SSO</text>
+<line x1="60" y1="369" x2="377.3" y2="369" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="393" font-size="14" fill="#646A73">全灭表现</text>
+<text x="377.3" y="393" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">504 或旧绿灯卡死</text>
+<line x1="60" y1="407" x2="377.3" y2="407" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="431" font-size="14" fill="#646A73">典型先例</text>
+<text x="377.3" y="431" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">2017 AWS S3 事故</text>
+<rect x="421.3" y="128" width="357.3" height="333" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="452.3" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="452.3" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">②</text>
+<text x="471.3" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">同云跨区托管</text>
+<rect x="471.3" y="181" width="138.4" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="540.5" y="197.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">防单区挂 · 惧全局网</text>
+<text x="471.3" y="223.6" font-size="13" fill="#646A73">备用 Region 跑后端</text>
+<line x1="441.3" y1="245" x2="758.7" y2="245" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="279" font-size="14" fill="#646A73">域名解析</text>
+<text x="758.7" y="279" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">同云全局 Anycast</text>
+<line x1="441.3" y1="293" x2="758.7" y2="293" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="317" font-size="14" fill="#646A73">渲染存储</text>
+<text x="758.7" y="317" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">备区容器配跨区库</text>
+<line x1="441.3" y1="331" x2="758.7" y2="331" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="355" font-size="14" fill="#646A73">发布鉴权</text>
+<text x="758.7" y="355" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">依赖同云全局 IAM</text>
+<line x1="441.3" y1="369" x2="758.7" y2="369" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="393" font-size="14" fill="#646A73">全灭表现</text>
+<text x="758.7" y="393" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">全局控制面挂拒写</text>
+<line x1="441.3" y1="407" x2="758.7" y2="407" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="431" font-size="14" fill="#646A73">典型先例</text>
+<text x="758.7" y="431" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">2021 us-east-1 事故</text>
+<rect x="802.7" y="128" width="357.3" height="333" rx="12" fill="#F0F4FF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="814.7" y="127" width="333.3" height="3" rx="1.5" fill="#3370FF" data-role="colorline"/>
+<circle cx="833.7" cy="157" r="11" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="card-id"/>
+<text x="833.7" y="162" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">③</text>
+<text x="852.7" y="168.5" font-size="20" fill="#245BDB" font-weight="bold" data-role="card-title">异构云双栈静态页</text>
+<rect x="852.7" y="181" width="141.3" height="24" rx="12" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1" data-role="pill"/>
+<text x="923.3" y="197.2" font-size="12" fill="#245BDB" text-anchor="middle" data-role="pill">零共享死点 · 60 s 达</text>
+<text x="852.7" y="223.6" font-size="13" fill="#646A73">独立域名 + 异构 CDN</text>
+<line x1="822.7" y1="245" x2="1140" y2="245" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="279" font-size="14" fill="#646A73">域名解析</text>
+<text x="1140" y="279" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">独立后缀配双 NS</text>
+<line x1="822.7" y1="293" x2="1140" y2="293" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="317" font-size="14" fill="#646A73">渲染存储</text>
+<text x="1140" y="317" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">纯静态 HTML 推异构云</text>
+<line x1="822.7" y1="331" x2="1140" y2="331" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="355" font-size="14" fill="#646A73">发布鉴权</text>
+<text x="1140" y="355" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">硬件密钥走蜂窝网</text>
+<line x1="822.7" y1="369" x2="1140" y2="369" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="393" font-size="14" fill="#646A73">全灭表现</text>
+<text x="1140" y="393" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">100% 可写 · 60 s 发</text>
+<line x1="822.7" y1="407" x2="1140" y2="407" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="431" font-size="14" fill="#646A73">验收判据</text>
+<text x="1140" y="431" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">封禁主云仍能发公告</text>
+<text x="40" y="501" font-size="12" fill="#646A73" data-role="source">来源：AWS S3 2017 状态台故障复盘与多云容灾通告最佳实践</text>
+</svg>

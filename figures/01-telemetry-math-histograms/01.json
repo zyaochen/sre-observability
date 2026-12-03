@@ -1,0 +1,51 @@
+{
+  "type": "flow",
+  "title": "从采样外推到宽桶插值，四道算术失真吞掉毛刺",
+  "subtitle": "生产请求进入监控看板前经过四次有损变换，任一环节选错原语都会制造假绿灯或误告警",
+  "source": "来源：Prometheus / OpenTelemetry 规范与 tools/arith.py 算例",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "周期采样与压测",
+      "metric": "96.67% 漏采",
+      "lines": [
+        "15 s 抓取遇 0.5 s 微突发",
+        "闭环压测协同漏记排队请求"
+      ],
+      "tone": "base"
+    },
+    {
+      "title": "计数器边界外推",
+      "metric": "1.33x 外推",
+      "lines": [
+        "rate(x[1m]) 仅覆 45 s 跨度",
+        "单窗 ≥2 次重置漏算 2.65%"
+      ],
+      "tone": "base"
+    },
+    {
+      "title": "均值与分位误聚",
+      "metric": "avg = 12 ms",
+      "lines": [
+        "98% 快请求掩盖 2% 半秒卡顿",
+        "跨 Pod 算 avg(p99) 数学非法"
+      ],
+      "tone": "contrast"
+    },
+    {
+      "title": "宽桶线性插值",
+      "metric": "955 ms 虚报",
+      "lines": [
+        "(100, 1000] ms 宽桶均匀假设",
+        "真实 P99 = 120 ms 放大近 8 倍"
+      ],
+      "tone": "risk",
+      "emph": true
+    }
+  ],
+  "callout": {
+    "label": "校准方向",
+    "text": "高频或事件驱动计数器 + 开环拨测 + 指数相对误差直方图（DDSketch / Native Histogram）跨实例按桶合并",
+    "tone": "main"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "type": "graph",
+  "title": "按列拆解同构类型并经排序字典编码达成 10 至 20 倍压缩",
+  "subtitle": "OTel 日志模型拆入 ClickHouse MergeTree 独立列文件后，针对时间戳、枚举标签与消息体施用专用编码",
+  "source": "来源：OpenTelemetry Log Data Model 与 ClickHouse MergeTree 列编码流水线",
+  "stages": [
+    {
+      "name": "结构化行输入",
+      "nodes": [
+        { "id": "in", "title": "OTLP 日志行", "sub": "混合时间戳、标签与文本", "tone": "base" }
+      ]
+    },
+    {
+      "name": "按列物理拆分",
+      "nodes": [
+        { "id": "c_ts", "title": "Timestamp", "sub": "DateTime64(9) 纳秒列", "tone": "base" },
+        { "id": "c_lbl", "title": "Service 等", "sub": "低基数服务与级别列", "tone": "base" },
+        { "id": "c_body", "title": "Body 与属性", "sub": "消息体与 TraceId 列", "tone": "base" }
+      ]
+    },
+    {
+      "name": "类型专用编码",
+      "nodes": [
+        { "id": "e_ts", "title": "DoubleDelta", "sub": "二阶差压至 < 2 B/行", "tone": "main" },
+        { "id": "e_lbl", "title": "字典 + RLE", "sub": "LowCardinality 游程压实", "tone": "main", "emph": true },
+        { "id": "e_body", "title": "ZSTD(1) 块", "sub": "跨行共享长堆栈前缀", "tone": "contrast" }
+      ]
+    },
+    {
+      "name": "不可变列块",
+      "nodes": [
+        { "id": "part", "title": "10x–20x 列块", "sub": "查询仅解压目标 .bin 列", "tone": "good", "emph": true }
+      ]
+    }
+  ],
+  "edges": [
+    { "from": "in", "to": "c_ts" },
+    { "from": "in", "to": "c_lbl" },
+    { "from": "in", "to": "c_body" },
+    { "from": "c_ts", "to": "e_ts" },
+    { "from": "c_lbl", "to": "e_lbl" },
+    { "from": "c_body", "to": "e_body" },
+    { "from": "e_ts", "to": "part" },
+    { "from": "e_lbl", "to": "part" },
+    { "from": "e_body", "to": "part" }
+  ],
+  "callout": {
+    "label": "压缩本质",
+    "text": "行式 JSON 把时间戳、键名与自由文本混在同一滑动窗口；列存让相同类型的相邻 8,192 个值连续排列，信息熵骤降",
+    "tone": "main"
+  }
+}

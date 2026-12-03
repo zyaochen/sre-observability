@@ -1,0 +1,52 @@
+{
+  "type": "flow",
+  "title": "双重增量与 XOR 位打包把 16 B 样本压至 1.366 B",
+  "subtitle": "利用监控抓取周期恒定与相邻数值高局部性，将 128 bit 原始元组压至平均 10.93 bit",
+  "source": "来源：Pelkonen et al. Gorilla (VLDB 2015) 与 tools/arith.py gorilla",
+  "direction": "right",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "原始样本元组",
+      "metric": "16.000 B",
+      "lines": [
+        "int64 时间戳 (64 bit)",
+        "float64 数值 (64 bit)"
+      ],
+      "tone": "base"
+    },
+    {
+      "title": "二阶时间差分",
+      "metric": "1.32 bit",
+      "lines": [
+        "96% 样本 D=0 写 1 bit",
+        "4% 微漂移占 9 bit"
+      ],
+      "tone": "main"
+    },
+    {
+      "title": "浮点 XOR 编码",
+      "metric": "9.61 bit",
+      "lines": [
+        "59% 值不变写 1 bit 0",
+        "41% 变化值均摊 22 bit"
+      ],
+      "tone": "main"
+    },
+    {
+      "title": "120 点封块",
+      "metric": "1.366 B",
+      "lines": [
+        "合计 10.93 bit (11.71x)",
+        "千万序列日增 78.70 GB"
+      ],
+      "tone": "good",
+      "emph": true
+    }
+  ],
+  "callout": {
+    "label": "核心前提",
+    "text": "15 s 固定间隔拉取令二阶时间差 D 恒近 0；IEEE-754 相邻浮点异或产生大量前导零与尾随零",
+    "tone": "main"
+  }
+}

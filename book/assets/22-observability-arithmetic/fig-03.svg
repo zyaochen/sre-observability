@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1300 420" width="1300" height="420">
+<rect x="0" y="0" width="1300" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">150%/h 序列抖动令 2 小时 Head 驻留膨胀 4.00 倍至 5.72 GiB</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">500,000 活跃序列在容器滚动重建下的 TSDB Head 块内存传导链</text>
+<rect x="40" y="164.8" width="235.2" height="136" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="251.2" cy="190.8" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="251.2" y="195.3" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">1</text>
+<text x="60" y="205.1" font-size="18" fill="#1F2329" font-weight="bold">瞬时活跃序列</text>
+<text x="60" y="241.9" font-size="26" fill="#646A73" font-weight="bold">500,000</text>
+<text x="60" y="274.7" font-size="14" fill="#646A73">单时刻抓取集合</text>
+<rect x="368.3" y="164.8" width="235.2" height="136" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="step"/>
+<circle cx="579.4" cy="190.8" r="13" fill="#FFF1E0" stroke="#FF8800" stroke-width="2"/>
+<text x="579.4" y="195.3" font-size="13" fill="#D46B08" font-weight="bold" text-anchor="middle">2</text>
+<text x="388.3" y="205.1" font-size="18" fill="#1F2329" font-weight="bold">2.0 h 抖动倍率</text>
+<text x="388.3" y="241.9" font-size="26" fill="#D46B08" font-weight="bold">4.00x</text>
+<text x="388.3" y="274.7" font-size="14" fill="#646A73">1 + 1.5/h × 2.0 h</text>
+<rect x="696.6" y="164.8" width="235.2" height="136" rx="12" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="step"/>
+<circle cx="907.7" cy="190.8" r="13" fill="#FEF1F1" stroke="#F54A45" stroke-width="2"/>
+<text x="907.7" y="195.3" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">3</text>
+<text x="716.6" y="205.1" font-size="18" fill="#1F2329" font-weight="bold">Head 驻留序列</text>
+<text x="716.6" y="241.9" font-size="26" fill="#D83931" font-weight="bold">2,000,000</text>
+<text x="716.6" y="274.7" font-size="14" fill="#646A73">含已停更待落盘序列</text>
+<rect x="1024.8" y="164.8" width="235.2" height="136" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="step"/>
+<circle cx="1236" cy="190.8" r="13" fill="#FEF1F1" stroke="#F54A45" stroke-width="2"/>
+<text x="1236" y="195.3" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">4</text>
+<text x="1044.8" y="205.1" font-size="18" fill="#1F2329" font-weight="bold">Head 内存占用</text>
+<text x="1044.8" y="241.9" font-size="26" fill="#D83931" font-weight="bold">5.72 GiB</text>
+<text x="1044.8" y="274.7" font-size="14" fill="#646A73">按 3072 B/series 计</text>
+<polyline points="281.2,232.8 352.3,232.8" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="352.3,226.8 362.3,232.8 352.3,238.8" fill="#8F959E"/>
+<text x="321.7" y="223.8" font-size="12" fill="#646A73" text-anchor="middle">× 4.00</text>
+<polyline points="609.4,232.8 680.6,232.8" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="680.6,226.8 690.6,232.8 680.6,238.8" fill="#8F959E"/>
+<text x="650" y="223.8" font-size="12" fill="#646A73" text-anchor="middle">= 2,000,000</text>
+<polyline points="937.7,232.8 1008.8,232.8" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008.8,226.8 1018.8,232.8 1008.8,238.8" fill="#8F959E"/>
+<text x="978.3" y="223.8" font-size="12" fill="#646A73" text-anchor="middle">× 3072 B</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Prometheus TSDB Head 源码与 tools/arith.py churn 复算输出</text>
+</svg>

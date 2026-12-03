@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">沿调用拓扑向叶子节点收敛，把 50 条级联超时折叠为 1 个根因</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">底层 Redis 配置变更触发慢阻塞后，沿依赖边顺流定位末端异常汇点并抑制上游 49 条症状告警</text>
+<text x="144" y="162.2" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">入口网关层</text>
+<text x="448" y="162.2" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">编排服务层</text>
+<text x="752" y="162.2" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">领域服务层</text>
+<text x="1056" y="162.2" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">末端存储叶子</text>
+<polyline points="252,252.2 293,252.2 293,209.7 330,209.7" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,203.7 340,209.7 330,215.7" fill="#8F959E"/>
+<polyline points="252,252.2 293,252.2 293,294.7 330,294.7" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,288.7 340,294.7 330,300.7" fill="#8F959E"/>
+<polyline points="556,209.7 634,209.7" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,203.7 644,209.7 634,215.7" fill="#8F959E"/>
+<polyline points="556,209.7 601.5,209.7 601.5,294.7 634,294.7" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,288.7 644,294.7 634,300.7" fill="#8F959E"/>
+<polyline points="556,294.7 592.5,294.7 592.5,209.7 634,209.7" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,203.7 644,209.7 634,215.7" fill="#8F959E"/>
+<polyline points="556,294.7 634,294.7" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,288.7 644,294.7 634,300.7" fill="#8F959E"/>
+<polyline points="860,209.7 938,209.7" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,203.7 948,209.7 938,215.7" fill="#8F959E"/>
+<polyline points="860,294.7 938,294.7" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,288.7 948,294.7 938,300.7" fill="#8F959E"/>
+<rect x="40" y="219.7" width="208" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="144" y="247.6" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">API Gateway</text>
+<text x="144" y="267.4" font-size="12" fill="#646A73" text-anchor="middle">连带报 18 条 504 告警</text>
+<rect x="344" y="177.2" width="208" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="448" y="205.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">checkout-svc</text>
+<text x="448" y="224.9" font-size="12" fill="#646A73" text-anchor="middle">连带报 14 条超时告警</text>
+<rect x="344" y="262.2" width="208" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="448" y="290.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">order-svc</text>
+<text x="448" y="309.9" font-size="12" fill="#646A73" text-anchor="middle">连带报 10 条队列满告警</text>
+<rect x="648" y="177.2" width="208" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="752" y="205.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">cart-svc</text>
+<text x="752" y="224.9" font-size="12" fill="#646A73" text-anchor="middle">连带报 7 条重试风暴告警</text>
+<rect x="648" y="262.2" width="208" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="752" y="290.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">inventory-svc</text>
+<text x="752" y="309.9" font-size="12" fill="#646A73" text-anchor="middle">p99 = 8 ms · 探针全绿</text>
+<rect x="952" y="177.2" width="208" height="65" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="node"/>
+<text x="1056" y="205.1" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">redis-cart 主库</text>
+<text x="1056" y="224.9" font-size="12" fill="#646A73" text-anchor="middle">根因 #50 · maxmemory 变更</text>
+<rect x="952" y="262.2" width="208" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="1056" y="290.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">postgres-inv</text>
+<text x="1056" y="309.9" font-size="12" fill="#646A73" text-anchor="middle">p99 = 3 ms · 负载平稳</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：OpenTelemetry Service Graph Connector 与拓扑根因收敛算法</text>
+</svg>

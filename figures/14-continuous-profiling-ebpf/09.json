@@ -1,0 +1,40 @@
+{
+  "type": "tree",
+  "title": "全维度剖析按在核、离核与内存分配三条路径分流定界",
+  "subtitle": "单看 On-CPU 火焰图无法抓出锁等待与内存泄漏，须按症状切换 sched_switch 与 512 KiB 堆抽样",
+  "source": "来源：Parca / Pyroscope 多信号剖析模型与生产探针 <1.0% CPU 门禁规范",
+  "root": {
+    "label": "持续剖析排障树",
+    "sub": "探针总预算 <1.0% CPU",
+    "tone": "main",
+    "children": [
+      {
+        "label": "CPU 冲高吞吐跌",
+        "sub": "On-CPU 99 Hz 采样",
+        "tone": "risk",
+        "children": [
+          { "label": "宽平顶用户态帧", "sub": "查正则回溯与序列化循环" },
+          { "label": "内核态栈顶占比高", "sub": "凭 ORC 表查锁争用与软中断" }
+        ]
+      },
+      {
+        "label": "时延飙升 CPU 空闲",
+        "sub": "Off-CPU sched_switch",
+        "tone": "contrast",
+        "children": [
+          { "label": "互斥锁与条件变量", "sub": "累加阻塞微秒定位持锁栈" },
+          { "label": "同步磁盘与远程 I/O", "sub": "过滤空闲池防睡眠帧刷屏" }
+        ]
+      },
+      {
+        "label": "RSS 爬升或 GC 频繁",
+        "sub": "512 KiB 步长堆抽样",
+        "tone": "good",
+        "children": [
+          { "label": "inuse_space 查泄漏", "sub": "追踪存活未释放引用根因" },
+          { "label": "alloc_space 压 GC", "sub": "削减短命临时对象分配率", "tone": "main", "emph": true }
+        ]
+      }
+    ]
+  }
+}

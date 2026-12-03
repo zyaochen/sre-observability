@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 576" width="1200" height="576">
+<rect x="0" y="0" width="1200" height="576" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">跳数索引仅加速跨块稀疏词，查高频公共词会退化为全盘空转</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">按目标词在 8,192 行颗粒中的真实覆盖率（横轴）与谓词形态（纵轴）划分四类 Bloom Filter 行为象限</text>
+<rect x="170.2" y="152" width="488.9" height="150" rx="12" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="quadrant"/>
+<text x="190.2" y="192.3" font-size="18" fill="#2EA121" font-weight="bold">黄金甜点：tokenbf_v1 亚秒命中</text>
+<circle cx="194.2" cy="221" r="3" fill="#34C724"/>
+<text x="206.2" y="225.9" font-size="14" fill="#1F2329">典型词：trace_id / order_id / req_id</text>
+<circle cx="194.2" cy="243" r="3" fill="#34C724"/>
+<text x="206.2" y="247.9" font-size="14" fill="#1F2329">99.18% 无关颗粒被位图一步跳过</text>
+<circle cx="194.2" cy="265" r="3" fill="#34C724"/>
+<text x="206.2" y="269.9" font-size="14" fill="#1F2329">配合 GRANULARITY 1–2 极速大海捞针</text>
+<rect x="671.1" y="152" width="488.9" height="150" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="quadrant"/>
+<text x="691.1" y="192.3" font-size="18" fill="#D83931" font-weight="bold">高频词失效：提炼入 ORDER BY 主键</text>
+<circle cx="695.1" cy="221" r="3" fill="#F54A45"/>
+<text x="707.1" y="225.9" font-size="14" fill="#1F2329">典型词："ERROR" / "timeout" / "POST"</text>
+<circle cx="695.1" cy="243" r="3" fill="#F54A45"/>
+<text x="707.1" y="247.9" font-size="14" fill="#1F2329">8,192 行内必现 ≥1 次致 100% 颗粒真命中</text>
+<circle cx="695.1" cy="265" r="3" fill="#F54A45"/>
+<text x="707.1" y="269.9" font-size="14" fill="#1F2329">读位图沦为纯负收益，须拆成独立低基数列</text>
+<rect x="170.2" y="314" width="488.9" height="150" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="quadrant"/>
+<text x="190.2" y="354.3" font-size="18" fill="#D46B08" font-weight="bold">受限加速：ngrambf_v1 定长长子串</text>
+<circle cx="194.2" cy="383" r="3" fill="#FF8800"/>
+<text x="206.2" y="387.9" font-size="14" fill="#1F2329">典型词：接口路径片段 '/v2/checkout/pay'</text>
+<circle cx="194.2" cy="405" r="3" fill="#FF8800"/>
+<text x="206.2" y="409.9" font-size="14" fill="#1F2329">4-gram 词项多，位图须扩至 32–64 KiB</text>
+<circle cx="194.2" cy="427" r="3" fill="#FF8800"/>
+<text x="206.2" y="431.9" font-size="14" fill="#1F2329">查询串短于 4 字符时索引自动旁路失效</text>
+<rect x="671.1" y="314" width="488.9" height="150" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="quadrant"/>
+<text x="691.1" y="354.3" font-size="18" fill="#D83931" font-weight="bold">性能黑洞：位图全 1 饱和 + 全表解压</text>
+<circle cx="695.1" cy="383" r="3" fill="#F54A45"/>
+<text x="707.1" y="387.9" font-size="14" fill="#1F2329">典型词：LIKE '%err%' / '%200%' 短词</text>
+<circle cx="695.1" cy="405" r="3" fill="#F54A45"/>
+<text x="707.1" y="409.9" font-size="14" fill="#1F2329">高频短 n-gram 填满位图致假阳性近 100%</text>
+<circle cx="695.1" cy="427" r="3" fill="#F54A45"/>
+<text x="707.1" y="431.9" font-size="14" fill="#1F2329">依赖 max_bytes_to_read 熔断防打满 I/O</text>
+<polyline points="148.2,464 148.2,162" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="142.2,162 148.2,152 154.2,162" fill="#8F959E"/>
+<text x="148.2" y="142" font-size="13" fill="#1F2329" font-weight="bold" text-anchor="middle">查询谓词匹配粒度</text>
+<text x="138.2" y="176" font-size="13" fill="#646A73" text-anchor="end">分词精确匹配</text>
+<text x="138.2" y="456" font-size="13" fill="#646A73" text-anchor="end">子串模糊匹配</text>
+<polyline points="170.2,484 1150,484" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1150,478 1160,484 1150,490" fill="#8F959E"/>
+<text x="170.2" y="506" font-size="13" fill="#646A73">稀疏 (＜ 0.1% 颗粒)</text>
+<text x="1160" y="506" font-size="13" fill="#646A73" text-anchor="end">高频 (＞ 95% 颗粒)</text>
+<text x="665.1" y="506" font-size="13" fill="#1F2329" font-weight="bold" text-anchor="middle">目标词在单个 8,192 行颗粒中的出现覆盖率</text>
+<text x="40" y="552" font-size="12" fill="#646A73" data-role="source">来源：ClickHouse tokenbf_v1 / ngrambf_v1 块级位图选择率分析</text>
+</svg>

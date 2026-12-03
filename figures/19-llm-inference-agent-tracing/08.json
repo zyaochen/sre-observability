@@ -1,0 +1,43 @@
+{
+  "type": "bars",
+  "title": "功能维度的重试与缓存失配，主导同模型 8.6 倍单轮成本差",
+  "subtitle": "同一推理集群按 feature.id 拆分的每千轮对话真实成本（美元 / 1000 turns）",
+  "unit": " 美元",
+  "ref": {
+    "value": 12.0,
+    "label": "平台千轮成本基线 12.0 美元"
+  },
+  "rows": [
+    {
+      "label": "代码补全 (Prefix 命中 88%)",
+      "value": 4.2,
+      "tone": "good",
+      "note": "缓存省 88% 输入开销"
+    },
+    {
+      "label": "工单摘要 (均值 1.02 步/轮)",
+      "value": 6.8,
+      "tone": "main",
+      "note": "单步直出零重试"
+    },
+    {
+      "label": "知识库问答 (RAG top_k=8)",
+      "value": 11.5,
+      "tone": "main",
+      "note": "检索块占输入 65%"
+    },
+    {
+      "label": "报表助手 (JSON 重试 2.4x)",
+      "value": 24.6,
+      "tone": "contrast",
+      "note": "格式校验失败反复重发"
+    },
+    {
+      "label": "自主排障 Agent (无护栏)",
+      "value": 36.2,
+      "tone": "risk",
+      "note": "3.2% 死循环拉高均值 8.6 倍"
+    }
+  ],
+  "source": "来源：按 Baggage (tenant.id, feature.id) 聚合的 GenAI Token 归因示意数据"
+}

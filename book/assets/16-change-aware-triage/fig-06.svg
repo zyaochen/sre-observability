@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 576" width="1200" height="576">
+<rect x="0" y="0" width="1200" height="576" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">联合 Welch t 显著性与 Cohen d 效应量，根除 0.2 ms 假阳性回滚</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">横轴衡量统计显著性（受样本量放大），纵轴衡量实质退化幅度（与样本量解耦）</text>
+<rect x="201.7" y="152" width="473.1" height="150" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="quadrant"/>
+<text x="221.7" y="192.3" font-size="18" fill="#D46B08" font-weight="bold">欠采样待观察 (延长窗口)</text>
+<circle cx="225.7" cy="221" r="3" fill="#FF8800"/>
+<text x="237.7" y="225.9" font-size="14" fill="#1F2329">冷灰度仅 n=15 样本</text>
+<circle cx="225.7" cy="243" r="3" fill="#FF8800"/>
+<text x="237.7" y="247.9" font-size="14" fill="#1F2329">恶化 +3.0 ms (d=+0.352, t=+0.96)</text>
+<circle cx="225.7" cy="265" r="3" fill="#FF8800"/>
+<text x="237.7" y="269.9" font-size="14" fill="#1F2329">继续采样跨过 n_min=331 门限</text>
+<rect x="686.9" y="152" width="473.1" height="150" rx="12" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="quadrant"/>
+<text x="706.9" y="192.3" font-size="18" fill="#D83931" font-weight="bold">真回归立即熔断回滚</text>
+<circle cx="710.9" cy="221" r="3" fill="#F54A45"/>
+<text x="722.9" y="225.9" font-size="14" fill="#1F2329">均值 20.0 ms 恶化至 24.5 ms</text>
+<circle cx="710.9" cy="243" r="3" fill="#F54A45"/>
+<text x="722.9" y="247.9" font-size="14" fill="#1F2329">d=+0.863 且 Welch t=+15.48</text>
+<circle cx="710.9" cy="265" r="3" fill="#F54A45"/>
+<text x="722.9" y="269.9" font-size="14" fill="#1F2329">Argo Rollouts 秒级自动中止</text>
+<rect x="201.7" y="314" width="473.1" height="150" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="quadrant"/>
+<text x="221.7" y="354.3" font-size="18" fill="#2EA121" font-weight="bold">无差异平稳推进灰度</text>
+<circle cx="225.7" cy="383" r="3" fill="#34C724"/>
+<text x="237.7" y="387.9" font-size="14" fill="#1F2329">双组波动处于随机噪声带</text>
+<circle cx="225.7" cy="405" r="3" fill="#34C724"/>
+<text x="237.7" y="409.9" font-size="14" fill="#1F2329">p ≥ 0.01 且 |d| ＜ 0.20</text>
+<circle cx="225.7" cy="427" r="3" fill="#34C724"/>
+<text x="237.7" y="431.9" font-size="14" fill="#1F2329">按计划晋升下一档流量权重</text>
+<rect x="686.9" y="314" width="473.1" height="150" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="quadrant"/>
+<text x="706.9" y="354.3" font-size="18" fill="#245BDB" font-weight="bold">大样本微漂移豁免放行</text>
+<circle cx="710.9" cy="383" r="3" fill="#3370FF"/>
+<text x="722.9" y="387.9" font-size="14" fill="#1F2329">n=50,000 下仅偏移 +0.2 ms</text>
+<circle cx="710.9" cy="405" r="3" fill="#3370FF"/>
+<text x="722.9" y="409.9" font-size="14" fill="#1F2329">t=+6.32 显著但 d=+0.040</text>
+<circle cx="710.9" cy="427" r="3" fill="#3370FF"/>
+<text x="722.9" y="431.9" font-size="14" fill="#1F2329">效应量门禁拦截无效假回滚</text>
+<polyline points="179.7,464 179.7,162" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="173.7,162 179.7,152 185.7,162" fill="#8F959E"/>
+<text x="179.7" y="142" font-size="13" fill="#1F2329" font-weight="bold" text-anchor="middle">实质效应量 |Cohen's d|</text>
+<text x="169.7" y="176" font-size="13" fill="#646A73" text-anchor="end">实质退化 (|d| ≥ 0.20)</text>
+<text x="169.7" y="456" font-size="13" fill="#646A73" text-anchor="end">微弱 (|d| ＜ 0.20)</text>
+<polyline points="201.7,484 1150,484" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1150,478 1160,484 1150,490" fill="#8F959E"/>
+<text x="201.7" y="506" font-size="13" fill="#646A73">不显著 (p ≥ 0.01)</text>
+<text x="1160" y="506" font-size="13" fill="#646A73" text-anchor="end">极显著 (p ＜ 0.01)</text>
+<text x="680.9" y="506" font-size="13" fill="#1F2329" font-weight="bold" text-anchor="middle">统计显著性 |Welch t| (p 值门禁)</text>
+<text x="40" y="552" font-size="12" fill="#646A73" data-role="source">来源：tools/arith.py cohen_d 三组对照算例与 Kayenta 判定矩阵</text>
+</svg>

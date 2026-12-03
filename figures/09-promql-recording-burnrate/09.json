@@ -1,0 +1,43 @@
+{
+  "type": "tree",
+  "title": "PromQL 空向量漏报、慢查询 OOM 与规则延迟三路定界树",
+  "subtitle": "线上遭遇告警失明、Querier 崩溃或晚报数分钟时，按查询算术、样本扫描与评估队列逐层收敛",
+  "source": "来源：Prometheus Query Log / ActiveQueryTracker 与第 5 章排障手册",
+  "root": {
+    "label": "时序查询与规则异常",
+    "sub": "先定线上表征分支",
+    "tone": "main",
+    "children": [
+      {
+        "label": "曲线断崖或漏报",
+        "sub": "表达式返回空向量",
+        "tone": "contrast",
+        "children": [
+          { "label": "窗口 < 4x 间隔", "sub": "30 s 抓取配 [1m] 丢包空集" },
+          { "label": "irate 抹平尖峰", "sub": "仅取末 2 点漏检微突发" },
+          { "label": "回溯窗 5 m 断链", "sub": "长间隔丢包超 lookback" }
+        ]
+      },
+      {
+        "label": "Querier 超时或 OOM",
+        "sub": "内存冲顶或 50M 熔断",
+        "tone": "risk",
+        "children": [
+          { "label": "查 queries.active", "sub": "定位崩溃前未完结重查询", "emph": true },
+          { "label": "子查询 [1h:10s]", "sub": "360 次求值扫 360M 样本" },
+          { "label": "无界正则 =~.*", "sub": "全表拉取超 200k 原始序列" }
+        ]
+      },
+      {
+        "label": "故障告警晚报数分钟",
+        "sub": "真实故障已发未呼起",
+        "tone": "good",
+        "children": [
+          { "label": "评估超周期漏轮", "sub": "last_duration > 60 s" },
+          { "label": "单窗恢复拖尾", "sub": "缺 5 m 短窗卡死 51.36 m" },
+          { "label": "写入延迟偏移", "sub": "缺 rule_query_offset 漏点" }
+        ]
+      }
+    ]
+  }
+}

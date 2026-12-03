@@ -1,0 +1,65 @@
+{
+  "type": "layers",
+  "title": "全书 22 篇 264 项检查按五层技术栈收敛至四个核心维度",
+  "subtitle": "正文 20 篇 240 项加索引双卷 24 项，每维均摊 66 项工程硬门禁",
+  "source": "来源：SRE-Observability 全书 OBS-01 至 OBS-22 Runbook 矩阵汇总",
+  "layers": [
+    {
+      "name": "索引复算",
+      "note": "OBS-21~22",
+      "tone": "main",
+      "items": [
+        {"label": "OBS-21 排障总表", "sub": "18 案例 · 12 审计", "tone": "main", "emph": true},
+        {"label": "OBS-22 算术速查", "sub": "7 组公式 · 12 复算"}
+      ]
+    },
+    {
+      "name": "AI 与成本",
+      "note": "OBS-18~20",
+      "items": [
+        {"label": "OBS-18 万卡遥测", "sub": "DCGM · 100 ms"},
+        {"label": "OBS-19 推理链路", "sub": "TTFT · TPOT"},
+        {"label": "OBS-20 价值治理", "sub": "零查询 < 20%"}
+      ]
+    },
+    {
+      "name": "剖析关联",
+      "note": "OBS-14~17",
+      "items": [
+        {"label": "OBS-14 持续剖析", "sub": "99 Hz · < 1.0%"},
+        {"label": "OBS-15 一跳闭环", "sub": "Exemplar · 45 s"},
+        {"label": "OBS-16 变更定界", "sub": "Cohen d ≥ 0.20"},
+        {"label": "OBS-17 认知负荷", "sub": "L0-L2 · ≤ 7 图"}
+      ]
+    },
+    {
+      "name": "日志链路",
+      "note": "OBS-10~13",
+      "items": [
+        {"label": "OBS-10 日志采集", "sub": "8192 槽 · RE2"},
+        {"label": "OBS-11 列式引擎", "sub": "10x-20x · Bloom"},
+        {"label": "OBS-12 尾部采样", "sub": "15 s · 80% 内存"},
+        {"label": "OBS-13 黑盒 RUM", "sub": "3-of-5 · CORS"}
+      ]
+    },
+    {
+      "name": "信号时序",
+      "note": "OBS-01~09",
+      "items": [
+        {"label": "OBS-01~02 埋点", "sub": "DDSketch · 55 B"},
+        {"label": "OBS-03~05 采集", "sub": "50 GiB WAL · eBPF"},
+        {"label": "OBS-06~09 时序", "sub": "Gorilla · 14.4x"}
+      ]
+    }
+  ],
+  "side": {
+    "title": "四个核心维度",
+    "items": [
+      "信号保真与口径 (66)",
+      "采集背压与隔离 (66)",
+      "高基数与存储引擎 (66)",
+      "信噪比与单位成本 (66)"
+    ],
+    "tone": "main"
+  }
+}

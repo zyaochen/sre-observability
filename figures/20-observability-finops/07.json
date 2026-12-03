@@ -1,0 +1,26 @@
+{
+  "type": "sequence",
+  "title": "SLO 燃烧率越界 3 秒内自动拉起 10 分钟 DEBUG 详细遥测",
+  "subtitle": "稳态 99.5% 时间仅采 INFO 与 1% 采样省成本，战时经 OpAMP 下发 600 s TTL 靶向升维策略",
+  "source": "来源：OpenTelemetry OpAMP 远程控制协议规范与错误预算触发式动态降噪架构",
+  "actors": [
+    { "name": "Prometheus", "sub": "Burn Rate 监控", "tone": "base" },
+    { "name": "治理控制面", "sub": "OpAMP Server", "tone": "main" },
+    { "name": "OTel Agent", "sub": "节点守护进程", "tone": "main" },
+    { "name": "故障服务 Pod", "sub": "动态日志/SDK", "tone": "contrast" },
+    { "name": "列式存储底座", "sub": "配额保护网关", "tone": "good" }
+  ],
+  "sections": [
+    { "at": 0, "label": "阶段一：稳态低噪巡航（仅上报 INFO/WARN/ERROR 与 1% 基准采样）" },
+    { "at": 1, "label": "阶段二：燃烧率 > 14.4x 战时触发 600 s (10 min) 靶向 DEBUG 升维" },
+    { "at": 5, "label": "阶段三：TTL 租约到期强制回退稳态（杜绝人工忘关烧穿预算）" }
+  ],
+  "messages": [
+    { "from": "故障服务 Pod", "to": "OTel Agent", "text": "稳态输出 INFO/ERROR 日志与 1% 采样 Span" },
+    { "from": "Prometheus", "to": "治理控制面", "text": "推送告警：checkout 5m/1h 燃烧率 > 14.4x" },
+    { "from": "治理控制面", "to": "OTel Agent", "text": "OpAMP 推送 DEBUG 覆写 (TTL=600 s, 限速 50 MB/s)" },
+    { "from": "OTel Agent", "to": "故障服务 Pod", "text": "3 s 内热切换 checkout 至 DEBUG 并开 100% 链路采样" },
+    { "from": "OTel Agent", "to": "列式存储底座", "text": "上报完整请求入参、锁等待与全量 Span 现场" },
+    { "from": "治理控制面", "to": "OTel Agent", "text": "600 s 租约到期自动撤销覆写，恢复 INFO 稳态", "reply": true }
+  ]
+}

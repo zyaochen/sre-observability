@@ -1,0 +1,37 @@
+{
+  "type": "compare",
+  "title": "Frame Pointer 链式追指针与 eBPF 查表免重编互补共存",
+  "subtitle": "现代发行版默认恢复硬件帧指针降低回溯成本，而 eBPF .eh_frame 二分查表解决了存量剥离二进制免重编难题",
+  "source": "来源：Fedora 38 / Ubuntu 24.04 编译规范与 OpenTelemetry eBPF Profiler 实现",
+  "cards": [
+    {
+      "id": "①",
+      "title": "Frame Pointer 链式回溯",
+      "subtitle": "-fno-omit-frame-pointer · rbp / x29",
+      "tone": "base",
+      "verdict": "1.8 μs 极速 · 依赖全链路编译选项",
+      "rows": [
+        ["锚定寄存器", "x86_64 rbp / ARM64 x29"],
+        ["回溯执行者", "内核 bpf_get_stackid 原生遍历"],
+        ["单次采样耗时", "约 1.8 μs（最大 127 层栈深）"],
+        ["发行版现状", "Fedora 38+ / Ubuntu 24.04 默认开"],
+        ["工程局限", "任一动态库省去 FP 即在此处断链"]
+      ]
+    },
+    {
+      "id": "②",
+      "title": "eBPF DWARF 查表回溯",
+      "subtitle": ".eh_frame 二分查表 · 零侵入免重编",
+      "primary": true,
+      "tone": "main",
+      "verdict": "4.5 μs 免重编 · 通吃存量 C++/Rust",
+      "rows": [
+        ["核心元数据", "ELF 常驻只读段 .eh_frame"],
+        ["回溯执行者", "BPF 程序二分查 PC 算 CFA 偏移"],
+        ["单次采样耗时", "约 4.5 μs（尾调用分片遍历）"],
+        ["发行版现状", "通吃 -fomit-frame-pointer 产物"],
+        ["内核栈配对", "Linux 内核栈由精简 ORC 表负责"]
+      ]
+    }
+  ]
+}

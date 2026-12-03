@@ -1,0 +1,40 @@
+{
+  "type": "tree",
+  "title": "探针开销或丢包越界时按三级熔断降级保业务稳定",
+  "subtitle": "守护进程每 15 s 采集 bpf_stats 与 RingBuf 丢包计数，越过硬门禁自动逐级收缩采集粒度",
+  "source": "来源：生产环境 eBPF 探针分级熔断与 Kill-Switch 运维规范",
+  "root": {
+    "label": "eBPF 探针门禁",
+    "sub": "CPU <2.0% · 丢包 <0.1%",
+    "tone": "main",
+    "children": [
+      {
+        "label": "CPU 突破 2.0%",
+        "sub": "bpf_stats 耗时超标",
+        "tone": "risk",
+        "children": [
+          { "label": "收缩 uprobe 范围", "sub": "按目标 PID 替代全局挂载" },
+          { "label": "连接级头部采样", "sub": "仅抽样 10% 新建五元组" }
+        ]
+      },
+      {
+        "label": "RingBuf 丢包 >0.1%",
+        "sub": "突发超出 16 MiB 缓冲",
+        "tone": "contrast",
+        "children": [
+          { "label": "裁剪载荷至 256 B", "sub": "丢弃响应体仅留状态码" },
+          { "label": "降级内核态聚合", "sub": "停发逐包事件仅更新直方图" }
+        ]
+      },
+      {
+        "label": "目标异常或高危变更",
+        "sub": "扩栈崩溃或内核升级",
+        "tone": "base",
+        "children": [
+          { "label": "切回 RET 偏移探针", "sub": "严禁对 Go 挂 uretprobe" },
+          { "label": "一键 Kill-Switch", "sub": "清理 bpffs 立即卸载探针", "tone": "good", "emph": true }
+        ]
+      }
+    ]
+  }
+}

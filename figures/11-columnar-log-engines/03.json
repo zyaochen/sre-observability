@@ -1,0 +1,44 @@
+{
+  "type": "bars",
+  "title": "列式 ZSTD 将月度存储与跨区传输总成本压降两个数量级",
+  "subtitle": "10 TB/day、30 d 留存（300 TB 裸量，对数坐标轴）下不同存储底座的月度存储与跨可用区复制总成本",
+  "source": "来源：AWS GP3 ($80/TB-mo)、S3 ($23/TB-mo)、跨 AZ ($0.01/GB) 与 tools/arith.py log_cost 复算",
+  "unit": " USD/mo",
+  "log": true,
+  "rows": [
+    {
+      "label": "ES 全文双副本热盘 (1.5x × 2 = 900 TB GP3)",
+      "value": 75000.0,
+      "tone": "risk",
+      "note": "存储 $72,000 + 跨区 $3,000"
+    },
+    {
+      "label": "未压缩裸存 S3 + 原始跨区复制 (300 TB)",
+      "value": 9900.0,
+      "tone": "contrast",
+      "note": "存储 $6,900 + 跨区 $3,000"
+    },
+    {
+      "label": "Loki 对象存储流块 (8:1 ZSTD, 37.50 TB)",
+      "value": 1237.5,
+      "tone": "main",
+      "note": "存储 $862.50 + 跨区 $375.00"
+    },
+    {
+      "label": "ClickHouse 排序列存 (12:1 ZSTD, 25.00 TB)",
+      "value": 825.0,
+      "tone": "good",
+      "note": "存储 $575.00 + 跨区 $250.00"
+    },
+    {
+      "label": "ClickHouse 高同构列存 (15:1 ZSTD, 20.00 TB)",
+      "value": 660.0,
+      "tone": "good",
+      "note": "存储 $460.00 + 跨区 $200.00"
+    }
+  ],
+  "ref": {
+    "value": 825.0,
+    "label": "12:1 列式基线 $825.00/mo"
+  }
+}

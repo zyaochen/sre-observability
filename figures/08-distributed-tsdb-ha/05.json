@@ -1,0 +1,38 @@
+{
+  "type": "line",
+  "title": "64 分片扇出将单点 1% 长尾放大为 47.44% 慢查询",
+  "subtitle": "根查询须等最慢分片返回：P_slow = 1 - (1 - p)^K，随 Store Gateway / vmstorage 分片数 K 指数恶化",
+  "source": "来源：Dean & Barroso《The Tail at Scale》与 tools/arith.py fanout K 1.0 / 5.0 0.99",
+  "x": {
+    "labels": ["1", "8", "16", "32", "64", "128", "256"],
+    "title": "Scatter-Gather 扇出存储分片数 K"
+  },
+  "y": {
+    "title": "根查询撞上慢分片概率",
+    "min": 0,
+    "max": 100,
+    "unit": "%"
+  },
+  "series": [
+    {
+      "name": "单分片 1% 慢尾 (p99)",
+      "values": [1.0, 7.73, 14.85, 27.5, 47.44, 72.37, 92.37],
+      "tone": "main",
+      "labels": true
+    },
+    {
+      "name": "单分片 5% 慢尾 (p95)",
+      "values": [5.0, 33.66, 55.99, 80.63, 96.25, 99.86, 100.0],
+      "tone": "risk",
+      "labels": false
+    }
+  ],
+  "notes": [
+    { "series": 0, "index": 4, "text": "K=64 命中率 47.44%" }
+  ],
+  "callout": {
+    "label": "分位反推",
+    "text": "若要求 64 分片汇聚后根查询仍守住 P99 达标，单分片必须在 q = 0.999843（近 P99.99）分位内返回",
+    "tone": "contrast"
+  }
+}

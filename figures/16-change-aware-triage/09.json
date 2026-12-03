@@ -1,0 +1,40 @@
+{
+  "type": "tree",
+  "title": "生产告警触发后的变更感知自动定界与止血决策树",
+  "subtitle": "先在 5 s 内检索变更窗口，再并行运行双门禁统计检验、高维切片下钻与依赖图收敛",
+  "source": "来源：本文第 2–5 章自动分诊流水线与第 6 章排障 Runbook",
+  "root": {
+    "label": "SLO 烧钱告警触发",
+    "sub": "5 s 内启动三路定界",
+    "tone": "main",
+    "children": [
+      {
+        "label": "命中窗口内变更?",
+        "sub": "[-30 min, +2 min] 交集",
+        "tone": "main",
+        "children": [
+          { "label": "p<0.01 且 |d|≥0.20", "sub": "立即回滚发布或开关", "tone": "risk", "emph": true },
+          { "label": "p<0.01 但 |d|<0.20", "sub": "豁免大样本微漂移", "tone": "good" }
+        ]
+      },
+      {
+        "label": "高维切片偏斜?",
+        "sub": "RR≥10x 且覆盖≥10%",
+        "tone": "contrast",
+        "children": [
+          { "label": "集中于单 AZ 或版本", "sub": "切走故障 AZ 流量止血", "tone": "risk" },
+          { "label": "全维度均匀恶化", "sub": "转查全局证书或容量冲击", "tone": "base" }
+        ]
+      },
+      {
+        "label": "多服务告警风暴?",
+        "sub": "沿依赖图向叶子深搜",
+        "tone": "main",
+        "children": [
+          { "label": "收敛至单一存储叶子", "sub": "折叠 98% 级联告警", "tone": "good", "emph": true },
+          { "label": "多叶子无变更同挂", "sub": "排查底层网络或云底座", "tone": "contrast" }
+        ]
+      }
+    ]
+  }
+}

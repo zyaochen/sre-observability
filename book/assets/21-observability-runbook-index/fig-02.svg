@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 680" width="1200" height="680">
+<rect x="0" y="0" width="1200" height="680" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">全书 22 篇 264 项检查按五层技术栈收敛至四个核心维度</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">正文 20 篇 240 项加索引双卷 24 项，每维均摊 66 项工程硬门禁</text>
+<rect x="40" y="128" width="907.3" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#245BDB" font-weight="bold">索引复算</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">OBS-21~22</text>
+<rect x="182.5" y="144" width="368.4" height="56" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="layer-chip"/>
+<text x="366.7" y="167" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">OBS-21 排障总表</text>
+<text x="366.7" y="187" font-size="12" fill="#646A73" text-anchor="middle">18 案例 · 12 审计</text>
+<rect x="562.9" y="144" width="368.4" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="747.1" y="167" font-size="14" fill="#1F2329" text-anchor="middle">OBS-22 算术速查</text>
+<text x="747.1" y="187" font-size="12" fill="#646A73" text-anchor="middle">7 组公式 · 12 复算</text>
+<rect x="40" y="228" width="907.3" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="268.8" font-size="18" fill="#646A73" font-weight="bold">AI 与成本</text>
+<text x="60" y="290.2" font-size="12" fill="#646A73">OBS-18~20</text>
+<rect x="182.5" y="244" width="241.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="303.3" y="267" font-size="14" fill="#1F2329" text-anchor="middle">OBS-18 万卡遥测</text>
+<text x="303.3" y="287" font-size="12" fill="#646A73" text-anchor="middle">DCGM · 100 ms</text>
+<rect x="436.1" y="244" width="241.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="556.9" y="267" font-size="14" fill="#1F2329" text-anchor="middle">OBS-19 推理链路</text>
+<text x="556.9" y="287" font-size="12" fill="#646A73" text-anchor="middle">TTFT · TPOT</text>
+<rect x="689.7" y="244" width="241.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="810.5" y="267" font-size="14" fill="#1F2329" text-anchor="middle">OBS-20 价值治理</text>
+<text x="810.5" y="287" font-size="12" fill="#646A73" text-anchor="middle">零查询 ＜ 20%</text>
+<rect x="40" y="328" width="907.3" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="368.8" font-size="18" fill="#646A73" font-weight="bold">剖析关联</text>
+<text x="60" y="390.2" font-size="12" fill="#646A73">OBS-14~17</text>
+<rect x="182.5" y="344" width="178.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="271.6" y="367" font-size="14" fill="#1F2329" text-anchor="middle">OBS-14 持续剖析</text>
+<text x="271.6" y="387" font-size="12" fill="#646A73" text-anchor="middle">99 Hz · ＜ 1.0%</text>
+<rect x="372.7" y="344" width="178.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="461.8" y="367" font-size="14" fill="#1F2329" text-anchor="middle">OBS-15 一跳闭环</text>
+<text x="461.8" y="387" font-size="12" fill="#646A73" text-anchor="middle">Exemplar · 45 s</text>
+<rect x="562.9" y="344" width="178.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="652" y="367" font-size="14" fill="#1F2329" text-anchor="middle">OBS-16 变更定界</text>
+<text x="652" y="387" font-size="12" fill="#646A73" text-anchor="middle">Cohen d ≥ 0.20</text>
+<rect x="753.1" y="344" width="178.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="842.2" y="367" font-size="14" fill="#1F2329" text-anchor="middle">OBS-17 认知负荷</text>
+<text x="842.2" y="387" font-size="12" fill="#646A73" text-anchor="middle">L0-L2 · ≤ 7 图</text>
+<rect x="40" y="428" width="907.3" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="468.8" font-size="18" fill="#646A73" font-weight="bold">日志链路</text>
+<text x="60" y="490.2" font-size="12" fill="#646A73">OBS-10~13</text>
+<rect x="182.5" y="444" width="178.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="271.6" y="467" font-size="14" fill="#1F2329" text-anchor="middle">OBS-10 日志采集</text>
+<text x="271.6" y="487" font-size="12" fill="#646A73" text-anchor="middle">8192 槽 · RE2</text>
+<rect x="372.7" y="444" width="178.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="461.8" y="467" font-size="14" fill="#1F2329" text-anchor="middle">OBS-11 列式引擎</text>
+<text x="461.8" y="487" font-size="12" fill="#646A73" text-anchor="middle">10x-20x · Bloom</text>
+<rect x="562.9" y="444" width="178.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="652" y="467" font-size="14" fill="#1F2329" text-anchor="middle">OBS-12 尾部采样</text>
+<text x="652" y="487" font-size="12" fill="#646A73" text-anchor="middle">15 s · 80% 内存</text>
+<rect x="753.1" y="444" width="178.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="842.2" y="467" font-size="14" fill="#1F2329" text-anchor="middle">OBS-13 黑盒 RUM</text>
+<text x="842.2" y="487" font-size="12" fill="#646A73" text-anchor="middle">3-of-5 · CORS</text>
+<rect x="40" y="528" width="907.3" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="568.8" font-size="18" fill="#646A73" font-weight="bold">信号时序</text>
+<text x="60" y="590.2" font-size="12" fill="#646A73">OBS-01~09</text>
+<rect x="182.5" y="544" width="241.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="303.3" y="567" font-size="14" fill="#1F2329" text-anchor="middle">OBS-01~02 埋点</text>
+<text x="303.3" y="587" font-size="12" fill="#646A73" text-anchor="middle">DDSketch · 55 B</text>
+<rect x="436.1" y="544" width="241.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="556.9" y="567" font-size="14" fill="#1F2329" text-anchor="middle">OBS-03~05 采集</text>
+<text x="556.9" y="587" font-size="12" fill="#646A73" text-anchor="middle">50 GiB WAL · eBPF</text>
+<rect x="689.7" y="544" width="241.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="810.5" y="567" font-size="14" fill="#1F2329" text-anchor="middle">OBS-06~09 时序</text>
+<text x="810.5" y="587" font-size="12" fill="#646A73" text-anchor="middle">Gorilla · 14.4x</text>
+<rect x="959.3" y="128" width="200.7" height="488" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="side"/>
+<text x="1059.7" y="162" font-size="18" fill="#245BDB" font-weight="bold" text-anchor="middle">四个核心维度</text>
+<rect x="975.3" y="184" width="168.7" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1059.7" y="211" font-size="14" fill="#1F2329" text-anchor="middle">信号保真与口径 (66)</text>
+<rect x="975.3" y="238" width="168.7" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1059.7" y="265" font-size="14" fill="#1F2329" text-anchor="middle">采集背压与隔离 (66)</text>
+<rect x="975.3" y="292" width="168.7" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1059.7" y="319" font-size="14" fill="#1F2329" text-anchor="middle">高基数与存储引擎 (66)</text>
+<rect x="975.3" y="346" width="168.7" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1059.7" y="373" font-size="14" fill="#1F2329" text-anchor="middle">信噪比与单位成本 (66)</text>
+<text x="40" y="656" font-size="12" fill="#646A73" data-role="source">来源：SRE-Observability 全书 OBS-01 至 OBS-22 Runbook 矩阵汇总</text>
+</svg>

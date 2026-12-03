@@ -1,0 +1,56 @@
+{
+  "type": "timeline",
+  "title": "Span Profiles 按活跃 span_id 切出 800 ms 慢调用专属火焰图",
+  "subtitle": "将 64 bit span_id 写入线程本地槽位与 BPF task_storage，精确剥离锁等待、CPU 热点与网络阻塞",
+  "source": "来源：OpenTelemetry eBPF Profiler 线程本地标签协议与本文 99 Hz 采样算例",
+  "axis": {
+    "min": 0,
+    "max": 1000,
+    "ticks": [0, 100, 340, 860, 900, 1000],
+    "unit": " ms"
+  },
+  "lanes": [
+    {
+      "label": "HTTP 根调用",
+      "spans": [
+        { "start": 50, "end": 950, "text": "POST /checkout (900 ms)", "tone": "base" }
+      ]
+    },
+    {
+      "label": "慢子 Span",
+      "spans": [
+        { "start": 100, "end": 900, "text": "OrderPricing (800 ms · span_id=7f3a)", "tone": "main", "emph": true }
+      ]
+    },
+    {
+      "label": "线程标签槽",
+      "spans": [
+        { "start": 100, "end": 900, "text": "TLS / BPF 槽位绑定 24 B 上下文标识", "tone": "good" }
+      ]
+    },
+    {
+      "label": "Off-CPU 阻塞",
+      "spans": [
+        { "start": 100, "end": 340, "text": "sched_switch 互斥锁等待 240 ms", "tone": "contrast" }
+      ]
+    },
+    {
+      "label": "On-CPU 99 Hz",
+      "spans": [
+        { "start": 340, "end": 860, "text": "51 次 PMU 采样命中 JSON 序列化 (520 ms)", "tone": "risk", "emph": true }
+      ]
+    },
+    {
+      "label": "下游网络等待",
+      "spans": [
+        { "start": 860, "end": 900, "text": "epoll 套接字等待 40 ms", "tone": "base" }
+      ]
+    }
+  ],
+  "legend": [
+    { "label": "目标慢 Span", "tone": "main" },
+    { "label": "上下文激活期", "tone": "good" },
+    { "label": "锁阻塞 (Off-CPU)", "tone": "contrast" },
+    { "label": "算力热点 (On-CPU)", "tone": "risk" }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "type": "timeline",
+  "title": "50 GiB 压缩磁盘队列兜住 30 分钟后端断连零丢数",
+  "subtitle": "20 MiB/s 原始流经 4:1 ZSTD 压缩以 5.00 MiB/s 落盘，最久可扛 2.84 h；30 min 积压在恢复后 20.0 min 排空",
+  "source": "来源：OTel file_storage WAL 队列机制与本文 wal_disk 算例",
+  "axis": {
+    "min": 0,
+    "max": 60,
+    "ticks": [0, 10, 20, 30, 40, 50, 60],
+    "unit": "min"
+  },
+  "lanes": [
+    {
+      "label": "上游实时写入流",
+      "spans": [
+        { "start": 0, "end": 60, "text": "20 MiB/s 原始流 (ZSTD 4:1 落盘 5.00 MiB/s)", "tone": "main" }
+      ]
+    },
+    {
+      "label": "后端存储集群",
+      "spans": [
+        { "start": 0, "end": 30, "text": "ClickHouse / TSDB 断连 30 min", "tone": "risk", "emph": true },
+        { "start": 30, "end": 60, "text": "恢复写入 · 按 2.5 倍吞吐回放", "tone": "good" }
+      ]
+    },
+    {
+      "label": "纯内存队列反例",
+      "spans": [
+        { "start": 0, "end": 2, "text": "98 s 溢满", "tone": "contrast" },
+        { "start": 2, "end": 30, "text": "5000 槽满载 · 持续丢弃故障期遥测", "tone": "risk" }
+      ]
+    },
+    {
+      "label": "50 GiB 磁盘队列",
+      "spans": [
+        { "start": 0, "end": 30, "text": "顺序写入 8.79 GiB (容量上限 2.84 h)", "tone": "main", "emph": true },
+        { "start": 30, "end": 50, "text": "追赶排空积压 (20.0 min)", "tone": "good" },
+        { "start": 50, "end": 60, "text": "队列归零", "tone": "base", "dashed": true }
+      ]
+    }
+  ],
+  "markers": [
+    { "at": 30, "label": "30 min 存储恢复", "tone": "contrast" },
+    { "at": 50, "label": "50 min 追平水位", "tone": "good" }
+  ],
+  "legend": [
+    { "label": "实时写入与落盘缓冲", "tone": "main" },
+    { "label": "断连拒收与溢满丢数", "tone": "risk" },
+    { "label": "恢复回放与追赶排空", "tone": "good" }
+  ]
+}

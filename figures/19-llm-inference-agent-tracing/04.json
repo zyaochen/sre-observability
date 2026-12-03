@@ -1,0 +1,50 @@
+{
+  "type": "table",
+  "title": "前缀缓存命中率提升至 75% 可砍掉 3840 MiB 重复显存分配",
+  "subtitle": "基于 16384 输入 Token（320 KiB/tok 共 5120.0 MiB KV）与 201 输出 Token 复算",
+  "columns": [
+    "推理运行工况",
+    "Prefix 命中率",
+    "节省 KV 显存",
+    "首字 TTFT",
+    "吐字 TPOT",
+    "端到端耗时 (有效吞吐)"
+  ],
+  "rows": [
+    [
+      "冷启动全量 Prefill",
+      "0%",
+      "0.0 MiB",
+      "1400.0 ms",
+      "18.0 ms",
+      "5000.0 ms (40.20 tok/s)"
+    ],
+    [
+      "共享系统提示词基线",
+      "50%",
+      "2560.0 MiB",
+      "720.0 ms",
+      "18.0 ms",
+      "4320.0 ms (46.53 tok/s)"
+    ],
+    [
+      { "text": "前缀亲和路由推荐态", "bold": true },
+      { "text": "75%", "tone": "good", "bold": true },
+      { "text": "3840.0 MiB", "tone": "good", "bold": true },
+      { "text": "350.0 ms", "tone": "good", "bold": true },
+      { "text": "18.0 ms", "tone": "good", "bold": true },
+      { "text": "3950.0 ms (50.89 tok/s)", "tone": "good", "bold": true }
+    ],
+    [
+      "显存 98% 驱逐重算雪崩",
+      "25%",
+      "1280.0 MiB",
+      { "text": "1850.0 ms", "tone": "risk" },
+      { "text": "65.0 ms", "tone": "risk" },
+      { "text": "14850.0 ms (13.54 tok/s)", "tone": "risk", "bold": true }
+    ]
+  ],
+  "highlight_row": 2,
+  "tone": "good",
+  "source": "来源：SGLang RadixAttention (2024) 与 tools/arith.py llm_stream 精确复算"
+}

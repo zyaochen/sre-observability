@@ -1,0 +1,55 @@
+{
+  "type": "flow",
+  "title": "memory_limiter 必须排在处理器首位拦截洪峰",
+  "subtitle": "OTel Collector 严格按 processors 数组声明顺序串行执行；前置缓冲或正则处理器会使背压闸门彻底失效",
+  "source": "来源：OpenTelemetry Collector memorylimiterprocessor 源码契约",
+  "direction": "right",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "OTLP Receiver",
+      "lines": [
+        "监听 4317 / 4318",
+        "反序列化 Protobuf"
+      ],
+      "tone": "base"
+    },
+    {
+      "title": "memory_limiter",
+      "lines": [
+        "首位闸门 · 1 s 轮询",
+        "超 2458 MiB 拒收"
+      ],
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "元数据与脱敏",
+      "lines": [
+        "k8sattributes 富化",
+        "transform 正则裁剪"
+      ],
+      "tone": "base"
+    },
+    {
+      "title": "batch 攒批",
+      "lines": [
+        "满 8192 条或 200 ms",
+        "窗口驻留 286.1 MiB"
+      ],
+      "tone": "contrast"
+    },
+    {
+      "title": "OTLP Exporter",
+      "lines": [
+        "挂 50 GiB 磁盘队列",
+        "gRPC 并发写出"
+      ],
+      "tone": "good"
+    }
+  ],
+  "callout": {
+    "text": "错序陷阱：若把 batch 或 transform 排在 memory_limiter 之前，拒收错误无法阻断前置驻留膨胀，直致 137 OOMKill",
+    "tone": "base"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "type": "table",
+  "title": "Batch 攒批规模在网络压缩效率与内存驻留间权衡",
+  "subtitle": "按单条 Span 内存态 1500 B 核算不同 send_batch_size 与 timeout 组合下的 ZSTD 压缩收益与单批开销",
+  "source": "来源：OpenTelemetry batchprocessor 规范与 ZSTD 流压缩实测算例",
+  "highlight_row": 2,
+  "tone": "main",
+  "columns": ["攒批档位", "send_batch_size", "timeout 窗口", "ZSTD 压缩比", "单批内存体积", "适用节点与约束"],
+  "rows": [
+    ["极低延迟档", "512 条", "50 ms", "1.8 : 1", "0.73 MiB", "高敏实时告警快道"],
+    ["节点代理档", "2048 条", "200 ms", "3.2 : 1", "2.93 MiB", "DaemonSet 本机轻量转发"],
+    ["中心网关档", "8192 条", "200 ms", "4.0 : 1", "11.72 MiB", "Deployment 汇聚甜点档"],
+    ["超大吞吐档", "32768 条", "2000 ms", "4.6 : 1", "46.88 MiB", "超默认 4 MiB gRPC 上限"]
+  ]
+}

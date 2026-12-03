@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 628" width="1200" height="628">
+<rect x="0" y="0" width="1200" height="628" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">四层带外逃生平面剥离生产网络与身份认证耦合</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">中心化可观测底座瘫痪时，值班员顺着独立状态页、独立管理 AS、本机 WAL 与物理串口逐层接管现场</text>
+<rect x="40" y="128" width="919.4" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#2EA121" font-weight="bold">通告层</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">异构静态域</text>
+<rect x="172" y="144" width="249.1" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="296.6" y="167" font-size="14" fill="#1F2329" text-anchor="middle">独立注册商域名</text>
+<text x="296.6" y="187" font-size="12" fill="#646A73" text-anchor="middle">脱离生产权威 DNS</text>
+<rect x="433.1" y="144" width="249.1" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="557.7" y="167" font-size="14" fill="#1F2329" text-anchor="middle">异构云对象托管</text>
+<text x="557.7" y="187" font-size="12" fill="#646A73" text-anchor="middle">零后端 DB 纯静态页</text>
+<rect x="694.2" y="144" width="249.1" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="818.8" y="167" font-size="14" fill="#1F2329" text-anchor="middle">离线 Git 推送</text>
+<text x="818.8" y="187" font-size="12" fill="#646A73" text-anchor="middle">硬件密钥签名直发</text>
+<polyline points="499.7,219 499.7,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="493.7,231 499.7,241 505.7,231" fill="#8F959E"/>
+<rect x="40" y="244" width="919.4" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="284.8" font-size="18" fill="#245BDB" font-weight="bold">接入层</text>
+<text x="60" y="306.2" font-size="12" fill="#646A73">独立管理网</text>
+<rect x="172" y="260" width="249.1" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="296.6" y="283" font-size="14" fill="#1F2329" text-anchor="middle">独立管理 ASN</text>
+<text x="296.6" y="303" font-size="12" fill="#646A73" text-anchor="middle">物理隔离生产 BGP</text>
+<rect x="433.1" y="260" width="249.1" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="557.7" y="283" font-size="14" fill="#1F2329" text-anchor="middle">FIDO2 应急跳板</text>
+<text x="557.7" y="303" font-size="12" fill="#646A73" text-anchor="middle">绕开企业 OIDC/SSO</text>
+<rect x="694.2" y="260" width="249.1" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="818.8" y="283" font-size="14" fill="#1F2329" text-anchor="middle">静态 hosts 锚点</text>
+<text x="818.8" y="303" font-size="12" fill="#646A73" text-anchor="middle">无视 CoreDNS 挂死</text>
+<polyline points="499.7,335 499.7,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="493.7,347 499.7,357 505.7,347" fill="#8F959E"/>
+<rect x="40" y="360" width="919.4" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="400.8" font-size="18" fill="#646A73" font-weight="bold">节点层</text>
+<text x="60" y="422.2" font-size="12" fill="#646A73">本机黑匣子</text>
+<rect x="172" y="376" width="249.1" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="296.6" y="399" font-size="14" fill="#1F2329" text-anchor="middle">50 GiB 本地 WAL</text>
+<text x="296.6" y="419" font-size="12" fill="#646A73" text-anchor="middle">4:1 压缩撑 2.84 h</text>
+<rect x="433.1" y="376" width="249.1" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="557.7" y="399" font-size="14" fill="#1F2329" text-anchor="middle">本机 :9100 直抓</text>
+<text x="557.7" y="419" font-size="12" fill="#646A73" text-anchor="middle">curl/promtool 诊断</text>
+<rect x="694.2" y="376" width="249.1" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="818.8" y="399" font-size="14" fill="#1F2329" text-anchor="middle">回放 2.5x 限速</text>
+<text x="818.8" y="419" font-size="12" fill="#646A73" text-anchor="middle">1.90 h 平滑排空积压</text>
+<polyline points="499.7,451 499.7,463" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="493.7,463 499.7,473 505.7,463" fill="#8F959E"/>
+<rect x="40" y="476" width="919.4" height="88" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="516.8" font-size="18" fill="#D46B08" font-weight="bold">硬件层</text>
+<text x="60" y="538.2" font-size="12" fill="#646A73">最后逃生门</text>
+<rect x="172" y="492" width="249.1" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="296.6" y="515" font-size="14" fill="#1F2329" text-anchor="middle">BMC / Redfish</text>
+<text x="296.6" y="535" font-size="12" fill="#646A73" text-anchor="middle">独立网口读电源串口</text>
+<rect x="433.1" y="492" width="249.1" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="557.7" y="515" font-size="14" fill="#1F2329" text-anchor="middle">LTE / 卫星备线</text>
+<text x="557.7" y="535" font-size="12" fill="#646A73" text-anchor="middle">光纤全断带外拨入</text>
+<rect x="694.2" y="492" width="249.1" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="818.8" y="515" font-size="14" fill="#1F2329" text-anchor="middle">机械门禁钥匙</text>
+<text x="818.8" y="535" font-size="12" fill="#646A73" text-anchor="middle">防联网门禁断联锁人</text>
+<rect x="971.4" y="128" width="188.6" height="436" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="side"/>
+<text x="1065.7" y="162" font-size="18" fill="#245BDB" font-weight="bold" text-anchor="middle">零共享四铁律</text>
+<rect x="987.4" y="184" width="156.6" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1065.7" y="211" font-size="14" fill="#1F2329" text-anchor="middle">不共用生产 AS 路由</text>
+<rect x="987.4" y="238" width="156.6" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1065.7" y="265" font-size="14" fill="#1F2329" text-anchor="middle">不绑定企业统一 SSO</text>
+<rect x="987.4" y="292" width="156.6" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1065.7" y="319" font-size="14" fill="#1F2329" text-anchor="middle">不依赖集群内部 DNS</text>
+<rect x="987.4" y="346" width="156.6" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1065.7" y="373" font-size="14" fill="#1F2329" text-anchor="middle">断网不断本机落盘</text>
+<text x="40" y="604" font-size="12" fill="#646A73" data-role="source">来源：RFC 6241 / Redfish 带外管理规范与 tools/arith.py wal_disk 算例</text>
+</svg>

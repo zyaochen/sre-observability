@@ -1,0 +1,56 @@
+{
+  "type": "matrix",
+  "title": "单看分位数会漏判 16% 违约，Goodput 要求首字与吐字双达标",
+  "subtitle": "当 TTFT 达标率 92% 且 TPOT 达标率 91%（交集双违约 1%）时，真实联合达标率仅 84%",
+  "x": {
+    "label": "首字时延 TTFT（SLO 门限 ≤ 500 ms）",
+    "low": "首字达标 ≤ 500 ms（占 92%）",
+    "high": "首字超时 > 500 ms（占 8%）"
+  },
+  "y": {
+    "label": "单步吐字 TPOT（SLO 门限 ≤ 25 ms）",
+    "low": "吐字顿挫 > 25 ms（占 9%）",
+    "high": "吐字流畅 ≤ 25 ms（占 91%）"
+  },
+  "quadrants": [
+    {
+      "title": "有效吞吐 Goodput（84%）",
+      "items": [
+        "TTFT ≤ 500 ms 且 TPOT ≤ 25 ms 同时成立",
+        "唯一计入流式 SLO 分子的健康交互请求"
+      ],
+      "tone": "good",
+      "highlight": true
+    },
+    {
+      "title": "首字排队/Prefill 超时（7%）",
+      "items": [
+        "16K 长上下文未命中 Prefix Cache",
+        "用户盯白屏超 500 ms，后续吐字正常"
+      ],
+      "tone": "contrast"
+    },
+    {
+      "title": "抢占与插队吐字顿挫（8%）",
+      "items": [
+        "首字秒出，中途被大块 Prefill 插队卡壳",
+        "阅读节奏中断，单看 TTFT 指标完全绿灯"
+      ],
+      "tone": "contrast"
+    },
+    {
+      "title": "KV 显存打满双崩（1%）",
+      "items": [
+        "gpu_cache_usage > 95% 触发频繁驱逐重算",
+        "排队积压与 Decode 停顿同时雪崩"
+      ],
+      "tone": "risk"
+    }
+  ],
+  "callout": {
+    "label": "联合判据",
+    "text": "Goodput = P(TTFT ≤ 500 ms ∩ TPOT ≤ 25 ms) = 1 - (8% + 9% - 1%) = 84%",
+    "tone": "main"
+  },
+  "source": "来源：DistServe (OSDI '24) Goodput 定义与本文联合分布算例"
+}

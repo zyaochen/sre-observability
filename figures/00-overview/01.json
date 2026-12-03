@@ -1,0 +1,73 @@
+{
+  "type": "layers",
+  "title": "可观测底座换了五轮，SRE 始终死守四个工程维度",
+  "subtitle": "从下往上是从单机信号采集到 AI 遥测与 FinOps 的五层演进；右侧是贯穿全书的四个工程维度",
+  "source": "来源：SRE-Observability 全书 22 篇结构整理",
+  "layers": [
+    {
+      "name": "AI 遥测成本",
+      "note": "18–20 · 3 篇",
+      "tone": "main",
+      "items": [
+        { "label": "万卡硬件遥测", "sub": "DCGM / PFC / 慢节点" },
+        { "label": "大模型与链路", "sub": "TTFT / KV / GenAI" },
+        { "label": "可观测 FinOps", "sub": "僵尸清退 / ROI 核算" }
+      ]
+    },
+    {
+      "name": "剖析与关联",
+      "note": "14–17 · 4 篇",
+      "tone": "base",
+      "items": [
+        { "label": "持续性能剖析", "sub": "PMU / eBPF 栈回溯" },
+        { "label": "信号一跳闭环", "sub": "Exemplar / 火焰图" },
+        { "label": "变更自动定界", "sub": "统计检验 / 拓扑收敛" },
+        { "label": "战情看板设计", "sub": "L0–L2 / 防平滑假象" }
+      ]
+    },
+    {
+      "name": "日志与链路",
+      "note": "10–13 · 4 篇",
+      "tone": "base",
+      "items": [
+        { "label": "高吞吐日志", "sub": "防阻塞 / 字段门禁" },
+        { "label": "列式日志引擎", "sub": "稀疏索引 / 冷热分层" },
+        { "label": "尾部采样链路", "sub": "哈希汇聚 / 慢错留存" },
+        { "label": "黑盒拨测 RUM", "sub": "多数派判据 / 白屏" }
+      ]
+    },
+    {
+      "name": "时序高基数",
+      "note": "06–09 · 4 篇",
+      "tone": "base",
+      "items": [
+        { "label": "Gorilla 引擎", "sub": "XOR 压缩 / Postings" },
+        { "label": "高基数护栏", "sub": "序列抖动 / 配额拦截" },
+        { "label": "分布式 TSDB", "sub": "读写分片 / 块去重" },
+        { "label": "PromQL 治理", "sub": "窗口盲区 / 预聚合" }
+      ]
+    },
+    {
+      "name": "信号与采集",
+      "note": "01–05 · 5 篇",
+      "tone": "base",
+      "items": [
+        { "label": "遥测数学底座", "sub": "DDSketch / 桶插值" },
+        { "label": "OTel 上下文", "sub": "W3C / 防异步断链" },
+        { "label": "采集网关背压", "sub": "内存限制 / 磁盘队列" },
+        { "label": "eBPF 零侵入", "sub": "RingBuf / 开销门禁" },
+        { "label": "元监控独立面", "sub": "心跳告警 / 逃生通道" }
+      ]
+    }
+  ],
+  "side": {
+    "title": "四个核心维度",
+    "tone": "contrast",
+    "items": [
+      "信号保真与口径",
+      "采集背压与隔离",
+      "高基数与存储引擎",
+      "信噪比与单位成本"
+    ]
+  }
+}

@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 628" width="1200" height="628">
+<rect x="0" y="0" width="1200" height="628" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">统一变更事件流打通四层孤岛，告警触发 5 秒内完成变更对齐</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">从下往上依次汇聚五大变更源、标准信封总线、ClickHouse 时空索引与告警自动分诊入口</text>
+<rect x="40" y="128" width="907.6" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#2EA121" font-weight="bold">告警分诊层</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">5 s 定界</text>
+<rect x="196" y="144" width="237.2" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="314.6" y="167" font-size="14" fill="#1F2329" text-anchor="middle">Alertmanager 钩子</text>
+<text x="314.6" y="187" font-size="12" fill="#646A73" text-anchor="middle">触发 5 s 内发起反查</text>
+<rect x="445.2" y="144" width="237.2" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="563.8" y="167" font-size="14" fill="#1F2329" text-anchor="middle">嫌疑度排序卡片</text>
+<text x="563.8" y="187" font-size="12" fill="#646A73" text-anchor="middle">输出 Top-3 候选变更</text>
+<rect x="694.4" y="144" width="237.2" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="813" y="167" font-size="14" fill="#1F2329" text-anchor="middle">一键止血动作</text>
+<text x="813" y="187" font-size="12" fill="#646A73" text-anchor="middle">联动 Argo 或开关回滚</text>
+<polyline points="493.8,219 493.8,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="487.8,231 493.8,241 499.8,231" fill="#8F959E"/>
+<rect x="40" y="244" width="907.6" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="284.8" font-size="18" fill="#245BDB" font-weight="bold">时空索引层</text>
+<text x="60" y="306.2" font-size="12" fill="#646A73">毫秒级反查</text>
+<rect x="196" y="260" width="237.2" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="314.6" y="283" font-size="14" fill="#1F2329" text-anchor="middle">ClickHouse 事件表</text>
+<text x="314.6" y="303" font-size="12" fill="#646A73" text-anchor="middle">按 service/region/cell 排序</text>
+<rect x="445.2" y="260" width="237.2" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="563.8" y="283" font-size="14" fill="#1F2329" text-anchor="middle">时间窗交集匹配</text>
+<text x="563.8" y="303" font-size="12" fill="#646A73" text-anchor="middle">覆盖 [-30 min, +2 min]</text>
+<rect x="694.4" y="260" width="237.2" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="813" y="283" font-size="14" fill="#1F2329" text-anchor="middle">拓扑上游扩展</text>
+<text x="813" y="303" font-size="12" fill="#646A73" text-anchor="middle">联查直接被调依赖变更</text>
+<polyline points="493.8,335 493.8,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="487.8,347 493.8,357 499.8,347" fill="#8F959E"/>
+<rect x="40" y="360" width="907.6" height="88" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="400.8" font-size="18" fill="#D46B08" font-weight="bold">标准信封层</text>
+<text x="60" y="422.2" font-size="12" fill="#646A73">协议归一</text>
+<rect x="196" y="376" width="237.2" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="314.6" y="399" font-size="14" fill="#1F2329" text-anchor="middle">CloudEvents v1.0</text>
+<text x="314.6" y="419" font-size="12" fill="#646A73" text-anchor="middle">统一 source/type/subject</text>
+<rect x="445.2" y="376" width="237.2" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="563.8" y="399" font-size="14" fill="#1F2329" text-anchor="middle">CDEvents v0.4</text>
+<text x="563.8" y="419" font-size="12" fill="#646A73" text-anchor="middle">service.deployed 标准载荷</text>
+<rect x="694.4" y="376" width="237.2" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="813" y="399" font-size="14" fill="#1F2329" text-anchor="middle">OpenFeature 遥测</text>
+<text x="813" y="419" font-size="12" fill="#646A73" text-anchor="middle">feature_flag 评估事件</text>
+<polyline points="493.8,451 493.8,463" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="487.8,463 493.8,473 499.8,463" fill="#8F959E"/>
+<rect x="40" y="476" width="907.6" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="516.8" font-size="18" fill="#646A73" font-weight="bold">五大变更源</text>
+<text x="60" y="538.2" font-size="12" fill="#646A73">覆盖 ＞70% 事故</text>
+<rect x="196" y="492" width="237.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="314.6" y="515" font-size="14" fill="#1F2329" text-anchor="middle">渐进式代码发布</text>
+<text x="314.6" y="535" font-size="12" fill="#646A73" text-anchor="middle">Argo Rollouts 金丝雀</text>
+<rect x="445.2" y="492" width="237.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="563.8" y="515" font-size="14" fill="#1F2329" text-anchor="middle">动态配置与开关</text>
+<text x="563.8" y="535" font-size="12" fill="#646A73" text-anchor="middle">Consul / Unleash 推送</text>
+<rect x="694.4" y="492" width="237.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="813" y="515" font-size="14" fill="#1F2329" text-anchor="middle">流量与弹性扩缩</text>
+<text x="813" y="535" font-size="12" fill="#646A73" text-anchor="middle">DNS/BGP 切重与 HPA</text>
+<rect x="959.6" y="128" width="200.4" height="436" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="side"/>
+<text x="1059.8" y="162" font-size="18" fill="#245BDB" font-weight="bold" text-anchor="middle">四大定界铁律</text>
+<rect x="975.6" y="184" width="168.4" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1059.8" y="211" font-size="14" fill="#1F2329" text-anchor="middle">变更即一等遥测信号</text>
+<rect x="975.6" y="238" width="168.4" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1059.8" y="265" font-size="14" fill="#1F2329" text-anchor="middle">强制打齐 cell 坐标</text>
+<rect x="975.6" y="292" width="168.4" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1059.8" y="319" font-size="14" fill="#1F2329" text-anchor="middle">先查 5 s 变更再翻日志</text>
+<rect x="975.6" y="346" width="168.4" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1059.8" y="373" font-size="14" fill="#1F2329" text-anchor="middle">疑似坏变更先回滚止血</text>
+<text x="40" y="604" font-size="12" fill="#646A73" data-role="source">来源：CloudEvents v1.0、CDEvents v0.4 与 OpenTelemetry 语义约定架构</text>
+</svg>

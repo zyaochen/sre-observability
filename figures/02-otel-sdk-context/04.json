@@ -1,0 +1,24 @@
+{
+  "type": "sequence",
+  "title": "出向客户端未按域名白名单剥离，Baggage 直泄三方 SaaS",
+  "subtitle": "上方为全局 Propagator 默认外发导致敏感标签越界；下方为出向 Egress 白名单拦截闭环",
+  "source": "来源：W3C Baggage Security & Privacy Considerations",
+  "actors": [
+    { "name": "API 网关", "sub": "注入租户染色标", "tone": "main" },
+    { "name": "订单服务", "sub": "透传 Context", "tone": "base" },
+    { "name": "出向拦截器", "sub": "域名白名单校验", "tone": "good" },
+    { "name": "外部支付 SaaS", "sub": "不可信公网域", "tone": "risk" }
+  ],
+  "sections": [
+    { "at": 0, "label": "反例：全局默认 Propagator 无差别向公网注入" },
+    { "at": 3, "label": "正例：出向 Egress 仅对信任域后缀保留传播头" }
+  ],
+  "messages": [
+    { "from": "API 网关", "to": "订单服务", "text": "RPC 携 traceparent + baggage(uid,tenant)" },
+    { "from": "订单服务", "to": "外部支付 SaaS", "text": "HTTPS 请求原样泄出 uid 与内部拓扑" },
+    { "from": "外部支付 SaaS", "to": "订单服务", "text": "三方网关日志明文落盘敏感字段", "reply": true },
+    { "from": "API 网关", "to": "订单服务", "text": "RPC 携受控 baggage (≤180 B 配额)" },
+    { "from": "订单服务", "to": "出向拦截器", "text": "匹配公网域名非信任域白名单" },
+    { "from": "出向拦截器", "to": "外部支付 SaaS", "text": "剥离 baggage 与 tracestate 后外发" }
+  ]
+}

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 422" width="1200" height="422">
+<rect x="0" y="0" width="1200" height="422" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">带上下文变量的三跳确定性下钻，90 秒内从烧钱告警收敛到阻塞锁</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">每次点击自动透传 region、cell、service 与锁定时间窗 [from, to]，杜绝手工抄写时间戳</text>
+<rect x="40" y="128" width="183.5" height="230" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="step"/>
+<circle cx="199.5" cy="154" r="13" fill="#E1EAFF" stroke="#3370FF" stroke-width="2"/>
+<text x="199.5" y="158.5" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">1</text>
+<text x="60" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">L0 全局指</text>
+<text x="60" y="196.3" font-size="18" fill="#1F2329" font-weight="bold">挥盘</text>
+<text x="60" y="233.1" font-size="26" fill="#245BDB" font-weight="bold">0 ~ 15 s</text>
+<text x="60" y="265.9" font-size="14" fill="#646A73">checkout 14.4x 烧钱</text>
+<text x="60" y="287.9" font-size="14" fill="#646A73">锁定 cell=use1-az2</text>
+<rect x="352.2" y="128" width="183.5" height="230" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="step"/>
+<circle cx="511.7" cy="154" r="13" fill="#FFF1E0" stroke="#FF8800" stroke-width="2"/>
+<text x="511.7" y="158.5" font-size="13" fill="#D46B08" font-weight="bold" text-anchor="middle">2</text>
+<text x="372.2" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">L1 服务与</text>
+<text x="372.2" y="196.3" font-size="18" fill="#1F2329" font-weight="bold">依赖盘</text>
+<text x="372.2" y="233.1" font-size="26" fill="#D46B08" font-weight="bold">15 ~ 45 s</text>
+<text x="372.2" y="265.9" font-size="14" fill="#646A73">入站 P99 升至</text>
+<text x="372.2" y="287.9" font-size="14" fill="#646A73">820 ms</text>
+<text x="372.2" y="309.9" font-size="14" fill="#646A73">redis-cart 出站占</text>
+<text x="372.2" y="331.9" font-size="14" fill="#646A73">790 ms</text>
+<rect x="664.3" y="128" width="183.5" height="230" rx="12" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="step"/>
+<circle cx="823.8" cy="154" r="13" fill="#FEF1F1" stroke="#F54A45" stroke-width="2"/>
+<text x="823.8" y="158.5" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">3</text>
+<text x="684.3" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">L2 实例</text>
+<text x="684.3" y="196.3" font-size="18" fill="#1F2329" font-weight="bold">USE 盘</text>
+<text x="684.3" y="233.1" font-size="26" fill="#D83931" font-weight="bold">45 ~ 75 s</text>
+<text x="684.3" y="265.9" font-size="14" fill="#646A73">shard-03 队列</text>
+<text x="684.3" y="287.9" font-size="14" fill="#646A73">深 512</text>
+<text x="684.3" y="309.9" font-size="14" fill="#646A73">单核软中断达 98%</text>
+<rect x="976.5" y="128" width="183.5" height="230" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="step"/>
+<circle cx="1136" cy="154" r="13" fill="#E4FAE1" stroke="#34C724" stroke-width="2"/>
+<text x="1136" y="158.5" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">4</text>
+<text x="996.5" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">Exemplar</text>
+<text x="996.5" y="196.3" font-size="18" fill="#1F2329" font-weight="bold"> 火焰图</text>
+<text x="996.5" y="233.1" font-size="26" fill="#2EA121" font-weight="bold">75 ~ 90 s</text>
+<text x="996.5" y="265.9" font-size="14" fill="#646A73">跳入 Trace 4bf92f</text>
+<text x="996.5" y="287.9" font-size="14" fill="#646A73">定位大 Key 过期阻塞</text>
+<polyline points="229.5,243 336.2,243" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="336.2,237 346.2,243 336.2,249" fill="#8F959E"/>
+<text x="287.8" y="234" font-size="12" fill="#646A73" text-anchor="middle">透传 cell 与时间窗</text>
+<polyline points="541.7,243 648.3,243" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="648.3,237 658.3,243 648.3,249" fill="#8F959E"/>
+<text x="600" y="234" font-size="12" fill="#646A73" text-anchor="middle">下钻慢依赖叶子</text>
+<polyline points="853.8,243 960.5,243" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="960.5,237 970.5,243 960.5,249" fill="#8F959E"/>
+<text x="912.2" y="234" font-size="12" fill="#646A73" text-anchor="middle">点击 P99 散点</text>
+<text x="40" y="398" font-size="12" fill="#646A73" data-role="source">来源：Grafana / Perses Data Links 上下文传递规范与本文第 2 章排障走查</text>
+</svg>

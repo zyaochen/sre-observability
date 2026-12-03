@@ -1,0 +1,51 @@
+{
+  "type": "compare",
+  "title": "三大分布式时序底座在复制与索引路径上取舍迥异",
+  "subtitle": "Thanos 保留边缘自治抓取，Mimir 靠哈希环与三副本法定数承载多租户推流，VictoriaMetrics 走 MergeTree 紧凑索引",
+  "source": "来源：Thanos v0.36、Grafana Mimir v2.14 与 VictoriaMetrics v1.106 架构文档",
+  "cards": [
+    {
+      "id": "①",
+      "title": "Thanos (Pull+Sidecar)",
+      "subtitle": "双副本独立抓取 · 2 h 块上传",
+      "tone": "base",
+      "verdict": "边缘自治强 · 读扇出偏重",
+      "rows": [
+        ["写入路径", "2 台 Prometheus 独立抓取"],
+        ["高可用机制", "无协调双跑 + 惩罚法去重"],
+        ["长期存储", "原生 S3 / GCS 2 h 不可变块"],
+        ["索引驻留", "Store 懒加载 index-header"],
+        ["典型软肋", "跨 64 分片 gRPC 扇出长尾"]
+      ]
+    },
+    {
+      "id": "②",
+      "title": "Grafana Mimir (Push)",
+      "subtitle": "一致性哈希环 · 可用区法定数",
+      "primary": true,
+      "tone": "main",
+      "verdict": "多租户隔离严 · 组件拓扑重",
+      "rows": [
+        ["写入路径", "Distributor 按哈希环分发"],
+        ["高可用机制", "RF=3 · W=2 / R=2 法定数"],
+        ["长期存储", "S3 + Split-and-Merge K=4"],
+        ["索引驻留", "分片 Compactor + 稀疏桶索引"],
+        ["典型软肋", "Ingester 滚动重启环重平衡"]
+      ]
+    },
+    {
+      "id": "③",
+      "title": "VictoriaMetrics 集群",
+      "subtitle": "vminsert 路由 · MergeTree 引擎",
+      "tone": "base",
+      "verdict": "单核极省内存 · 存算紧耦合",
+      "rows": [
+        ["写入路径", "vminsert 一致性哈希双写"],
+        ["高可用机制", "RF=2 双写 · 读侧间隔去重"],
+        ["长期存储", "vmstorage 本地块持久化为主"],
+        ["索引驻留", "按天旋转旋转式 indexdb"],
+        ["典型软肋", "扩容新节点不自动迁移旧块"]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "type": "bars",
+  "title": "高维 DIFF 算子按相对风险比，从上千组合中揪出肇事双维切片",
+  "subtitle": "全站报错率升至 3.2%（3,200/100,000）时，各候选属性组合的相对风险比 RR 排序",
+  "source": "来源：MacroBase (SIGMOD 2017) / DIFF (VLDB 2019) 相对风险比算例",
+  "unit": "x",
+  "ref": { "value": 10, "label": "高危定界阈值 RR = 10x" },
+  "rows": [
+    { "label": "{az=use1-az2, version=v2.9} (覆盖 93.8% 异常)", "value": 360.0, "tone": "risk" },
+    { "label": "{version=v2.9} 单维切片 (跨 3 个 AZ 均值稀释)", "value": 42.5, "tone": "contrast" },
+    { "label": "{az=use1-az2} 单维切片 (混入 v2.8 正常样本)", "value": 18.2, "tone": "contrast" },
+    { "label": "{route=/api/v1/pay} 热点支付路由单维切片", "value": 2.4, "tone": "base" },
+    { "label": "{client_os=iOS} 客户端系统正交无关维度", "value": 1.0, "tone": "good" }
+  ]
+}

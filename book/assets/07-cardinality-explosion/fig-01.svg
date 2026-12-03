@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 628" width="1200" height="628">
+<rect x="0" y="0" width="1200" height="628" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">四层基数护栏逐级拦截，把无界维度挡在 TSDB 之外</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">从上往下依次是应用进程埋点层、采集器抓取层、多租户写入网关与时序引擎 Head 内存块</text>
+<rect x="40" y="128" width="922.4" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#2EA121" font-weight="bold">SDK 埋点层</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">源头归一</text>
+<rect x="206.3" y="144" width="238.7" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="325.7" y="167" font-size="14" fill="#1F2329" text-anchor="middle">路由模板收敛</text>
+<text x="325.7" y="187" font-size="12" fill="#646A73" text-anchor="middle">/orders/:id 替代裸路径</text>
+<rect x="457" y="144" width="238.7" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="576.4" y="167" font-size="14" fill="#1F2329" text-anchor="middle">OTel Views</text>
+<text x="576.4" y="187" font-size="12" fill="#646A73" text-anchor="middle">白名单裁剪冗余属性</text>
+<rect x="707.7" y="144" width="238.7" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="827.1" y="167" font-size="14" fill="#1F2329" text-anchor="middle">高维属性分流</text>
+<text x="827.1" y="187" font-size="12" fill="#646A73" text-anchor="middle">user_id 转存 Exemplar</text>
+<polyline points="501.2,219 501.2,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="495.2,231 501.2,241 507.2,231" fill="#8F959E"/>
+<rect x="40" y="244" width="922.4" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="284.8" font-size="18" fill="#245BDB" font-weight="bold">采集抓取层</text>
+<text x="60" y="306.2" font-size="12" fill="#646A73">单点熔断</text>
+<rect x="206.3" y="260" width="238.7" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="325.7" y="283" font-size="14" fill="#1F2329" text-anchor="middle">Relabel 重写</text>
+<text x="325.7" y="303" font-size="12" fill="#646A73" text-anchor="middle">labeldrop 剥离动态键</text>
+<rect x="457" y="260" width="238.7" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="576.4" y="283" font-size="14" fill="#1F2329" text-anchor="middle">sample_limit</text>
+<text x="576.4" y="303" font-size="12" fill="#646A73" text-anchor="middle">超 15,000 整批原子拒收</text>
+<rect x="707.7" y="260" width="238.7" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="827.1" y="283" font-size="14" fill="#1F2329" text-anchor="middle">label_limit</text>
+<text x="827.1" y="303" font-size="12" fill="#646A73" text-anchor="middle">超 30 个标签当场拦截</text>
+<polyline points="501.2,335 501.2,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="495.2,347 501.2,357 507.2,347" fill="#8F959E"/>
+<rect x="40" y="360" width="922.4" height="88" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="400.8" font-size="18" fill="#D46B08" font-weight="bold">多租户网关</text>
+<text x="60" y="422.2" font-size="12" fill="#646A73">配额隔离</text>
+<rect x="206.3" y="376" width="238.7" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="325.7" y="399" font-size="14" fill="#1F2329" text-anchor="middle">租户全局上限</text>
+<text x="325.7" y="419" font-size="12" fill="#646A73" text-anchor="middle">硬限 1,500,000 条序列</text>
+<rect x="457" y="376" width="238.7" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="576.4" y="399" font-size="14" fill="#1F2329" text-anchor="middle">单指标上限</text>
+<text x="576.4" y="419" font-size="12" fill="#646A73" text-anchor="middle">per_metric 硬限 50,000</text>
+<rect x="707.7" y="376" width="238.7" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="827.1" y="399" font-size="14" fill="#1F2329" text-anchor="middle">自适应预聚合</text>
+<text x="827.1" y="419" font-size="12" fill="#646A73" text-anchor="middle">清退 72% 零查询序列</text>
+<polyline points="501.2,451 501.2,463" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="495.2,463 501.2,473 507.2,463" fill="#8F959E"/>
+<rect x="40" y="476" width="922.4" height="88" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="516.8" font-size="18" fill="#D83931" font-weight="bold">TSDB 内存</text>
+<text x="60" y="538.2" font-size="12" fill="#646A73">最后防线</text>
+<rect x="206.3" y="492" width="238.7" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="325.7" y="515" font-size="14" fill="#1F2329" text-anchor="middle">Head 活跃索引</text>
+<text x="325.7" y="535" font-size="12" fill="#646A73" text-anchor="middle">单序列占 3072–4096 B</text>
+<rect x="457" y="492" width="238.7" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="576.4" y="515" font-size="14" fill="#1F2329" text-anchor="middle">2h 块驻留窗</text>
+<text x="576.4" y="535" font-size="12" fill="#646A73" text-anchor="middle">死序列钉死内存待切块</text>
+<rect x="707.7" y="492" width="238.7" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="827.1" y="515" font-size="14" fill="#1F2329" text-anchor="middle">OOM 爆炸区</text>
+<text x="827.1" y="535" font-size="12" fill="#646A73" text-anchor="middle">13.2M 序列占 37.8 GiB</text>
+<rect x="974.4" y="128" width="185.6" height="436" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="side"/>
+<text x="1067.2" y="162" font-size="18" fill="#245BDB" font-weight="bold" text-anchor="middle">四层防御铁律</text>
+<rect x="990.4" y="184" width="153.6" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1067.2" y="211" font-size="14" fill="#1F2329" text-anchor="middle">严禁裸路径入标签</text>
+<rect x="990.4" y="238" width="153.6" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1067.2" y="265" font-size="14" fill="#1F2329" text-anchor="middle">抓取端先削峰再熔断</text>
+<rect x="990.4" y="292" width="153.6" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1067.2" y="319" font-size="14" fill="#1F2329" text-anchor="middle">租户配额阻断连坐</text>
+<rect x="990.4" y="346" width="153.6" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1067.2" y="373" font-size="14" fill="#1F2329" text-anchor="middle">无界维下沉链路日志</text>
+<text x="40" y="604" font-size="12" fill="#646A73" data-role="source">来源：OpenTelemetry Metrics SDK、Prometheus v2.53 与 Grafana Mimir 架构规范</text>
+</svg>

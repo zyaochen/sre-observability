@@ -1,0 +1,48 @@
+{
+  "type": "timeline",
+  "title": "两小时窗口截断与三级指数块合并消除磁盘碎片",
+  "subtitle": "Head 积满 3 h（1.5 × 2 h）切出前 2 h 持久化块；后台 Compactor 按 3 倍步长流式归并索引与数据块",
+  "source": "来源：Prometheus TSDB Exponential Block Ranges ([2h, 6h, 18h, 54h]) 默认策略",
+  "axis": {
+    "min": 0,
+    "max": 18,
+    "ticks": [0, 2, 3, 4, 6, 12, 18],
+    "unit": "h"
+  },
+  "lanes": [
+    {
+      "label": "Head 内存窗口",
+      "spans": [
+        { "start": 0, "end": 3, "text": "写满 3 h 触发首轮 Head 截断（切出 0–2 h）", "tone": "main", "emph": true },
+        { "start": 15, "end": 18, "text": "常驻近 2–3 h 热写窗口", "tone": "main", "dashed": true }
+      ]
+    },
+    {
+      "label": "L1 初始块 (2h)",
+      "spans": [
+        { "start": 0, "end": 2, "text": "2h 块 #1", "tone": "base" },
+        { "start": 2, "end": 4, "text": "2h 块 #2", "tone": "base" },
+        { "start": 4, "end": 6, "text": "2h 块 #3", "tone": "base" }
+      ]
+    },
+    {
+      "label": "L2 归并块 (6h)",
+      "spans": [
+        { "start": 0, "end": 6, "text": "3 个 2h 块流式归并为 6h 块 #A", "tone": "contrast" },
+        { "start": 6, "end": 12, "text": "6h 块 #B", "tone": "contrast" },
+        { "start": 12, "end": 18, "text": "6h 块 #C", "tone": "contrast" }
+      ]
+    },
+    {
+      "label": "L3 归并块 (18h)",
+      "spans": [
+        { "start": 0, "end": 18, "text": "3 个 6h 块归并为 18h 大块（Tombstones >5% 物理重写清理）", "tone": "good" }
+      ]
+    }
+  ],
+  "markers": [
+    { "at": 3, "label": "3 h 首次截断", "tone": "main" },
+    { "at": 6, "label": "6 h L2 合并", "tone": "contrast" },
+    { "at": 18, "label": "18 h L3 合并", "tone": "good" }
+  ]
+}

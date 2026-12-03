@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 606" width="1200" height="606">
+<rect x="0" y="0" width="1200" height="606" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">全维度剖析按在核、离核与内存分配三条路径分流定界</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">单看 On-CPU 火焰图无法抓出锁等待与内存泄漏，须按症状切换 sched_switch 与 512 KiB 堆抽样</text>
+<rect x="140" y="305.5" width="200" height="59" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="240" y="330.4" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">持续剖析排障树</text>
+<text x="240" y="350.2" font-size="12" fill="#646A73" text-anchor="middle">探针总预算 ＜1.0% CPU</text>
+<polyline points="340,335 420,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="420,193 420,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="420,193 500,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="500" y="163.5" width="200" height="59" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="600" y="188.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">CPU 冲高吞吐跌</text>
+<text x="600" y="208.2" font-size="12" fill="#646A73" text-anchor="middle">On-CPU 99 Hz 采样</text>
+<polyline points="700,193 780,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,157.5 780,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,157.5 860,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="128" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="960" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">宽平顶用户态帧</text>
+<text x="960" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">查正则回溯与序列化循环</text>
+<polyline points="780,228.5 860,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="199" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="960" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">内核态栈顶占比高</text>
+<text x="960" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">凭 ORC 表查锁争用与软中断</text>
+<polyline points="420,335 500,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="500" y="305.5" width="200" height="59" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="600" y="330.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">时延飙升 CPU 空闲</text>
+<text x="600" y="350.2" font-size="12" fill="#646A73" text-anchor="middle">Off-CPU sched_switch</text>
+<polyline points="700,335 780,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,299.5 780,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,299.5 860,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="270" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="960" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">互斥锁与条件变量</text>
+<text x="960" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">累加阻塞微秒定位持锁栈</text>
+<polyline points="780,370.5 860,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="341" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="960" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">同步磁盘与远程 I/O</text>
+<text x="960" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">过滤空闲池防睡眠帧刷屏</text>
+<polyline points="420,477 500,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="500" y="447.5" width="200" height="59" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="600" y="472.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">RSS 爬升或 GC 频繁</text>
+<text x="600" y="492.2" font-size="12" fill="#646A73" text-anchor="middle">512 KiB 步长堆抽样</text>
+<polyline points="700,477 780,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,441.5 780,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,441.5 860,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="412" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="960" y="436.9" font-size="14" fill="#1F2329" text-anchor="middle">inuse_space 查泄漏</text>
+<text x="960" y="456.7" font-size="12" fill="#646A73" text-anchor="middle">追踪存活未释放引用根因</text>
+<polyline points="780,512.5 860,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="483" width="200" height="59" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="960" y="507.9" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">alloc_space 压 GC</text>
+<text x="960" y="527.7" font-size="12" fill="#646A73" text-anchor="middle">削减短命临时对象分配率</text>
+<text x="40" y="582" font-size="12" fill="#646A73" data-role="source">来源：Parca / Pyroscope 多信号剖析模型与生产探针 ＜1.0% CPU 门禁规范</text>
+</svg>

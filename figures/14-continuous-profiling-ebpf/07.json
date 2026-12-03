@@ -1,0 +1,23 @@
+{
+  "type": "sequence",
+  "title": "剥离调试表凭 20 字节 BuildID 将符号化卸载至后端",
+  "subtitle": "生产镜像仅保留 18 MiB 可执行代码与 .eh_frame，202 MiB DWARF 调试符号在服务端按需异步还原",
+  "source": "来源：GNU ld BuildID 规范、Parca Debuginfo 上传流水线与 debuginfod 协议",
+  "actors": [
+    { "name": "CI 流水线", "sub": "构建与剥离", "tone": "base" },
+    { "name": "生产容器", "sub": "18 MiB 瘦镜像", "tone": "good" },
+    { "name": "eBPF 代理", "sub": "节点 DaemonSet", "tone": "main" },
+    { "name": "符号化后端", "sub": "Debuginfo 仓库", "tone": "contrast" }
+  ],
+  "sections": [
+    { "at": 0, "label": "构建发布期：写入 20 B SHA-1 BuildID，分离瘦镜像与 202 MiB 调试包" },
+    { "at": 2, "label": "采样查询期：仅传归一化文件偏移，后端按 BuildID 还原内联函数与行号" }
+  ],
+  "messages": [
+    { "from": "CI 流水线", "to": "生产容器", "text": "objcopy --strip-debug 部署 18 MiB 二进制" },
+    { "from": "CI 流水线", "to": "符号化后端", "text": "以 20 B BuildID 为键归档 202 MiB debuginfo" },
+    { "from": "生产容器", "to": "eBPF 代理", "text": "PMU 捕获虚拟地址 IP 并读 /proc/<pid>/maps" },
+    { "from": "eBPF 代理", "to": "符号化后端", "text": "上报 {BuildID, 相对偏移} 及聚合命中计数" },
+    { "from": "符号化后端", "to": "eBPF 代理", "text": "检索 .debug_info 解析内联栈与源码行号", "reply": true }
+  ]
+}

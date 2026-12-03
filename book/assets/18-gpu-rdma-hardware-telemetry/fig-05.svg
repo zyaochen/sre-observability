@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 630" width="1200" height="630">
+<rect x="0" y="0" width="1200" height="630" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">RoCEv2 拥塞与物理误码沿四层传导，拖垮集体通信吞吐</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">从光模块误码与交换机微突发，到接收端 CNP/PFC 反压，最终令发送端限速并卡住 AllReduce</text>
+<text x="144" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">物理与交换层</text>
+<text x="448" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">接收端网卡 (NP)</text>
+<text x="752" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">发送端网卡 (RP)</text>
+<text x="1056" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">训练通信层</text>
+<polyline points="252,325.5 330,325.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,319.5 340,325.5 330,331.5" fill="#8F959E"/>
+<polyline points="556,325.5 634,325.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,319.5 644,325.5 634,331.5" fill="#8F959E"/>
+<polyline points="556,495.5 634,495.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,489.5 644,495.5 634,501.5" fill="#8F959E"/>
+<polyline points="860,325.5 901,325.5 901,410.5 938,410.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,404.5 948,410.5 938,416.5" fill="#8F959E"/>
+<polyline points="860,410.5 938,410.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,404.5 948,410.5 938,416.5" fill="#8F959E"/>
+<polyline points="860,495.5 901,495.5 901,410.5 938,410.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,404.5 948,410.5 938,416.5" fill="#8F959E"/>
+<polyline points="181.4,204 181.4,182 714.6,182 714.6,449" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="708.6,449 714.6,459 720.6,449" fill="#8F959E"/>
+<polyline points="181.4,289 181.4,174 714.6,174 714.6,364" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="708.6,364 714.6,374 720.6,364" fill="#8F959E"/>
+<polyline points="410.6,447 410.6,554 181.4,554 181.4,372" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="175.4,372 181.4,362 187.4,372" fill="#8F959E"/>
+<rect x="40" y="208" width="208" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="144" y="235.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">800G 光模块 DOM</text>
+<text x="144" y="255.7" font-size="12" fill="#646A73" text-anchor="middle">Rx ＜ -8.5 dBm · BER ＞ 1e-5</text>
+<rect x="40" y="293" width="208" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="144" y="320.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">ToR 交换机 MMU</text>
+<text x="144" y="340.7" font-size="12" fill="#646A73" text-anchor="middle">ECN 200 KiB · PFC 600 KiB</text>
+<rect x="344" y="293" width="208" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="448" y="320.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">np_cnp_sent</text>
+<text x="448" y="340.7" font-size="12" fill="#646A73" text-anchor="middle">检出 CE 标记回发 CNP</text>
+<rect x="344" y="378" width="208" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="448" y="405.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">rx_prio_pause</text>
+<text x="448" y="425.7" font-size="12" fill="#646A73" text-anchor="middle">主机 PCIe 拥塞发 PFC 帧</text>
+<rect x="344" y="463" width="208" height="65" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="node"/>
+<text x="448" y="490.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">out_of_buffer</text>
+<text x="448" y="510.7" font-size="12" fill="#646A73" text-anchor="middle">WQ 耗尽丢包触发重传</text>
+<rect x="648" y="293" width="208" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="752" y="320.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">rp_cnp_handled</text>
+<text x="752" y="340.7" font-size="12" fill="#646A73" text-anchor="middle">DCQCN 乘法削减发送速率</text>
+<rect x="648" y="378" width="208" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="752" y="405.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">tx_prio_pause</text>
+<text x="752" y="425.7" font-size="12" fill="#646A73" text-anchor="middle">收到 XOFF 暂停队列发包</text>
+<rect x="648" y="463" width="208" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="752" y="490.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">packet_seq_err</text>
+<text x="752" y="510.7" font-size="12" fill="#646A73" text-anchor="middle">乱序或丢包致 Go-Back-N</text>
+<rect x="952" y="378" width="208" height="65" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="node"/>
+<text x="1056" y="405.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">NCCL AllReduce</text>
+<text x="1056" y="425.7" font-size="12" fill="#646A73" text-anchor="middle">带宽 45.0 跌至 6.2 GB/s</text>
+<text x="40" y="606" font-size="12" fill="#646A73" data-role="source">来源：NVIDIA Mellanox mlx5 计数器手册、IEEE 802.1Qbb PFC 与 DCQCN 协议规范</text>
+</svg>

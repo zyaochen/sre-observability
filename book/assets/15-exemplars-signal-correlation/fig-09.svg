@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 606" width="1200" height="606">
+<rect x="0" y="0" width="1200" height="606" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">单副本 Watch 采集突破 etcd 1 h 驱逐并按实体对齐事件</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Kubernetes 默认仅在 etcd 保留 1 h（60 min）事件，须经单实例 k8sobjectsreceiver 实时归档并同屏叠加</text>
+<rect x="124.8" y="305.5" width="200" height="59" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="224.8" y="330.4" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">K8s 事件时间线关联</text>
+<text x="224.8" y="350.2" font-size="12" fill="#646A73" text-anchor="middle">突破 etcd 1 h TTL 盲区</text>
+<polyline points="324.8,335 404.8,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="404.8,193 404.8,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="404.8,193 484.8,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="484.8" y="163.5" width="200" height="59" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="584.8" y="188.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">内存与驱逐异常</text>
+<text x="584.8" y="208.2" font-size="12" fill="#646A73" text-anchor="middle">OOMKilling · Evicted</text>
+<polyline points="684.8,193 764.8,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="764.8,157.5 764.8,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="764.8,157.5 844.8,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="844.8" y="128" width="230.4" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="960" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">联动终止前剖析切片</text>
+<text x="960" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">查 exitCode 137 前 15 s 堆分配</text>
+<polyline points="764.8,228.5 844.8,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="844.8" y="199" width="230.4" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="960" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">区分 cgroup 与节点压力</text>
+<text x="960" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">核对节点磁盘与内存驱逐阈值</text>
+<polyline points="404.8,335 484.8,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="484.8" y="305.5" width="200" height="59" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="584.8" y="330.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">挂载与启动卡死</text>
+<text x="584.8" y="350.2" font-size="12" fill="#646A73" text-anchor="middle">FailedMount · BackOff</text>
+<polyline points="684.8,335 764.8,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="764.8,299.5 764.8,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="764.8,299.5 844.8,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="844.8" y="270" width="230.4" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="960" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">补齐零应用遥测黑洞</text>
+<text x="960" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">进程未拉起时无日志与 Trace</text>
+<polyline points="764.8,370.5 844.8,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="844.8" y="341" width="230.4" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="960" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">按 k8s.pod.name 聚合</text>
+<text x="960" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">定位 CSI 卷挂载超时与拉取失败</text>
+<polyline points="404.8,477 484.8,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="484.8" y="447.5" width="200" height="59" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="584.8" y="472.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">采集幂等与持久化</text>
+<text x="584.8" y="492.2" font-size="12" fill="#646A73" text-anchor="middle">k8sobjectsreceiver</text>
+<polyline points="684.8,477 764.8,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="764.8,441.5 764.8,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="764.8,441.5 844.8,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="844.8" y="412" width="230.4" height="59" rx="8" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="node"/>
+<text x="960" y="436.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">Deployment 单副本选主</text>
+<text x="960" y="456.7" font-size="12" fill="#646A73" text-anchor="middle">严禁 DaemonSet 引发 N 倍洪泛</text>
+<polyline points="764.8,512.5 844.8,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="844.8" y="483" width="230.4" height="59" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="960" y="507.9" font-size="14" fill="#1F2329" text-anchor="middle">Watch 流归档 30 d</text>
+<text x="960" y="527.7" font-size="12" fill="#646A73" text-anchor="middle">携带 resourceVersion 断点续传</text>
+<text x="40" y="582" font-size="12" fill="#646A73" data-role="source">来源：Kubernetes kube-apiserver --event-ttl 默认规范与 OTel k8sobjectsreceiver 架构</text>
+</svg>

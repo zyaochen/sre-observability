@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 532" width="1200" height="532">
+<rect x="0" y="0" width="1200" height="532" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Span Profiles 按活跃 span_id 切出 800 ms 慢调用专属火焰图</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">将 64 bit span_id 写入线程本地槽位与 BPF task_storage，精确剥离锁等待、CPU 热点与网络阻塞</text>
+<rect x="40" y="129" width="14" height="14" rx="3" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5"/>
+<text x="62" y="141" font-size="13" fill="#646A73">目标慢 Span</text>
+<rect x="169.9" y="129" width="14" height="14" rx="3" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5"/>
+<text x="191.9" y="141" font-size="13" fill="#646A73">上下文激活期</text>
+<rect x="306.6" y="129" width="14" height="14" rx="3" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5"/>
+<text x="328.6" y="141" font-size="13" fill="#646A73">锁阻塞 (Off-CPU)</text>
+<rect x="472.1" y="129" width="14" height="14" rx="3" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5"/>
+<text x="494.1" y="141" font-size="13" fill="#646A73">算力热点 (On-CPU)</text>
+<text x="151.2" y="192" font-size="14" fill="#1F2329" text-anchor="end">HTTP 根调用</text>
+<rect x="212.2" y="170" width="826.6" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="625.5" y="191.5" font-size="13" fill="#646A73" text-anchor="middle">POST /checkout (900 ms)</text>
+<text x="151.2" y="236" font-size="14" fill="#1F2329" text-anchor="end">慢子 Span</text>
+<rect x="258.2" y="214" width="734.5" height="34" rx="6" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="span"/>
+<text x="625.5" y="235.5" font-size="13" fill="#245BDB" text-anchor="middle">OrderPricing (800 ms · span_id=7f3a)</text>
+<text x="151.2" y="280" font-size="14" fill="#1F2329" text-anchor="end">线程标签槽</text>
+<rect x="258.2" y="258" width="734.5" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="625.5" y="279.5" font-size="13" fill="#2EA121" text-anchor="middle">TLS / BPF 槽位绑定 24 B 上下文标识</text>
+<text x="151.2" y="324" font-size="14" fill="#1F2329" text-anchor="end">Off-CPU 阻塞</text>
+<rect x="258.2" y="302" width="219" height="34" rx="6" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5" data-role="span"/>
+<text x="367.7" y="323.5" font-size="12" fill="#D46B08" text-anchor="middle">sched_switch 互斥锁等待 240 ms</text>
+<text x="151.2" y="368" font-size="14" fill="#1F2329" text-anchor="end">On-CPU 99 Hz</text>
+<rect x="479.2" y="346" width="476.7" height="34" rx="6" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="span"/>
+<text x="717.5" y="367.5" font-size="13" fill="#D83931" text-anchor="middle">51 次 PMU 采样命中 JSON 序列化 (520 ms)</text>
+<text x="151.2" y="412" font-size="14" fill="#1F2329" text-anchor="end">下游网络等待</text>
+<rect x="957.9" y="390" width="34.8" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="950.9" y="411.5" font-size="12" fill="#646A73" text-anchor="end">epoll 套接字等待 40 ms</text>
+<polyline points="165.2,442 1103.8,442" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1103.8,436 1113.8,442 1103.8,448" fill="#8F959E"/>
+<line x1="165.2" y1="438" x2="165.2" y2="442" stroke="#8F959E" stroke-width="1.5"/>
+<text x="165.2" y="462" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<line x1="257.2" y1="438" x2="257.2" y2="442" stroke="#8F959E" stroke-width="1.5"/>
+<text x="257.2" y="462" font-size="12" fill="#646A73" text-anchor="middle">100</text>
+<line x1="478.2" y1="438" x2="478.2" y2="442" stroke="#8F959E" stroke-width="1.5"/>
+<text x="478.2" y="462" font-size="12" fill="#646A73" text-anchor="middle">340</text>
+<line x1="956.9" y1="438" x2="956.9" y2="442" stroke="#8F959E" stroke-width="1.5"/>
+<text x="956.9" y="462" font-size="12" fill="#646A73" text-anchor="middle">860</text>
+<line x1="993.7" y1="438" x2="993.7" y2="442" stroke="#8F959E" stroke-width="1.5"/>
+<text x="993.7" y="462" font-size="12" fill="#646A73" text-anchor="middle">900</text>
+<line x1="1085.8" y1="438" x2="1085.8" y2="442" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1085.8" y="462" font-size="12" fill="#646A73" text-anchor="middle">1,000</text>
+<text x="1121.8" y="446.5" font-size="12" fill="#646A73"> ms</text>
+<text x="40" y="508" font-size="12" fill="#646A73" data-role="source">来源：OpenTelemetry eBPF Profiler 线程本地标签协议与本文 99 Hz 采样算例</text>
+</svg>

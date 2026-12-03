@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">L0–L2 三层战情看板的受众、面板预算、查询口径与预聚合契约</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">上层看板强制绑定 Recording Rule 预聚合序列，禁止首屏直接扫描原始高基数时间线</text>
+<rect x="40" y="134.4" width="1120" height="212" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="135.4" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="166.4" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="457.5" y="135.4" width="131.4" height="210" fill="#F0FBEF"/>
+<rect x="457.5" y="135.4" width="131.4" height="43" fill="#E4FAE1"/>
+<line x1="40" y1="178.4" x2="1160" y2="178.4" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="220.4" x2="1159" y2="220.4" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="262.4" x2="1159" y2="262.4" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="304.4" x2="1159" y2="304.4" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="457.5" y1="135.4" x2="457.5" y2="345.4" stroke="#8EE085" stroke-width="1"/>
+<line x1="588.9" y1="135.4" x2="588.9" y2="345.4" stroke="#8EE085" stroke-width="1"/>
+<rect x="40" y="134.4" width="1120" height="212" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">看板层级</text>
+<text x="234.3" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">核心回答问题</text>
+<text x="475.5" y="161.4" font-size="14" fill="#2EA121" font-weight="bold">面板数上限</text>
+<text x="606.9" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">数据源与步长口径</text>
+<text x="999.9" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">首屏渲染目标</text>
+<text x="58" y="204.3" font-size="14" fill="#1F2329">L0 全局指挥视图</text>
+<text x="234.3" y="204.3" font-size="14" fill="#1F2329">故障是否存在？谁受损？</text>
+<text x="475.5" y="204.3" font-size="14" fill="#2EA121" font-weight="bold">≤ 6 张</text>
+<text x="606.9" y="204.3" font-size="14" fill="#1F2329">slo:* 预聚合序列 (step ≥ 60 s)</text>
+<text x="999.9" y="204.3" font-size="14" fill="#1F2329">P99 ＜ 300 ms</text>
+<text x="58" y="246.3" font-size="14" fill="#1F2329">L1 服务与依赖盘</text>
+<text x="234.3" y="246.3" font-size="14" fill="#1F2329">本服务退化还是下游慢？</text>
+<text x="475.5" y="246.3" font-size="14" fill="#2EA121" font-weight="bold">≤ 12 张</text>
+<text x="606.9" y="246.3" font-size="14" fill="#1F2329">job:red:* 聚合 + 变更流 (step ≥ 15 s)</text>
+<text x="999.9" y="246.3" font-size="14" fill="#1F2329">P99 ＜ 500 ms</text>
+<text x="58" y="288.3" font-size="14" fill="#1F2329">L2 实例与内核盘</text>
+<text x="234.3" y="288.3" font-size="14" fill="#1F2329">哪个 Pod/队列/锁饱和？</text>
+<text x="475.5" y="288.3" font-size="14" fill="#2EA121" font-weight="bold">≤ 18 张</text>
+<text x="606.9" y="288.3" font-size="14" fill="#1F2329">Pod/Node 序列 + Exemplar (step = 15 s)</text>
+<text x="999.9" y="288.3" font-size="14" fill="#1F2329">P99 ＜ 1500 ms</text>
+<text x="58" y="330.3" font-size="14" fill="#1F2329">探索态临时视图</text>
+<text x="234.3" y="330.3" font-size="14" fill="#1F2329">未知长尾切片与根因验证</text>
+<text x="475.5" y="330.3" font-size="14" fill="#2EA121" font-weight="bold">不设固定盘</text>
+<text x="606.9" y="330.3" font-size="14" fill="#1F2329">按需查 ClickHouse / Pyroscope</text>
+<text x="999.9" y="330.3" font-size="14" fill="#1F2329">P99 ＜ 3000 ms</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Prometheus Recording Rule 分层最佳实践与 Perses 看板治理规范</text>
+</svg>

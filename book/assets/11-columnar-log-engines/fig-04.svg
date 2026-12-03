@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 527" width="1200" height="527">
+<rect x="0" y="0" width="1200" height="527" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">按列拆解同构类型并经排序字典编码达成 10 至 20 倍压缩</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">OTel 日志模型拆入 ClickHouse MergeTree 独立列文件后，针对时间戳、枚举标签与消息体施用专用编码</text>
+<rect x="40" y="128" width="1120" height="46" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="callout"/>
+<rect x="40" y="128" width="4" height="46" rx="2" fill="#3370FF"/>
+<text x="60" y="155.9" font-size="14" fill="#245BDB" font-weight="bold">压缩本质：</text>
+<text x="148" y="155.9" font-size="14" fill="#1F2329">行式 JSON 把时间戳、键名与自由文本混在同一滑动窗口；列存让相同类型的相邻 8,192 个值连续排列，信息熵骤降</text>
+<text x="144" y="213" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">结构化行输入</text>
+<text x="448" y="213" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">按列物理拆分</text>
+<text x="752" y="213" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">类型专用编码</text>
+<text x="1056" y="213" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">不可变列块</text>
+<polyline points="252,345.5 293,345.5 293,260.5 330,260.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,254.5 340,260.5 330,266.5" fill="#8F959E"/>
+<polyline points="252,345.5 330,345.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,339.5 340,345.5 330,351.5" fill="#8F959E"/>
+<polyline points="252,345.5 293,345.5 293,430.5 330,430.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,424.5 340,430.5 330,436.5" fill="#8F959E"/>
+<polyline points="556,260.5 634,260.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,254.5 644,260.5 634,266.5" fill="#8F959E"/>
+<polyline points="556,345.5 634,345.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,339.5 644,345.5 634,351.5" fill="#8F959E"/>
+<polyline points="556,430.5 634,430.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,424.5 644,430.5 634,436.5" fill="#8F959E"/>
+<polyline points="860,260.5 901,260.5 901,345.5 938,345.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,339.5 948,345.5 938,351.5" fill="#8F959E"/>
+<polyline points="860,345.5 938,345.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,339.5 948,345.5 938,351.5" fill="#8F959E"/>
+<polyline points="860,430.5 901,430.5 901,345.5 938,345.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,339.5 948,345.5 938,351.5" fill="#8F959E"/>
+<rect x="40" y="313" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="144" y="340.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">OTLP 日志行</text>
+<text x="144" y="360.7" font-size="12" fill="#646A73" text-anchor="middle">混合时间戳、标签与文本</text>
+<rect x="344" y="228" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="448" y="255.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Timestamp</text>
+<text x="448" y="275.7" font-size="12" fill="#646A73" text-anchor="middle">DateTime64(9) 纳秒列</text>
+<rect x="344" y="313" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="448" y="340.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Service 等</text>
+<text x="448" y="360.7" font-size="12" fill="#646A73" text-anchor="middle">低基数服务与级别列</text>
+<rect x="344" y="398" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="448" y="425.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Body 与属性</text>
+<text x="448" y="445.7" font-size="12" fill="#646A73" text-anchor="middle">消息体与 TraceId 列</text>
+<rect x="648" y="228" width="208" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="752" y="255.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">DoubleDelta</text>
+<text x="752" y="275.7" font-size="12" fill="#646A73" text-anchor="middle">二阶差压至 ＜ 2 B/行</text>
+<rect x="648" y="313" width="208" height="65" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="752" y="340.9" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">字典 + RLE</text>
+<text x="752" y="360.7" font-size="12" fill="#646A73" text-anchor="middle">LowCardinality 游程压实</text>
+<rect x="648" y="398" width="208" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="752" y="425.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">ZSTD(1) 块</text>
+<text x="752" y="445.7" font-size="12" fill="#646A73" text-anchor="middle">跨行共享长堆栈前缀</text>
+<rect x="952" y="313" width="208" height="65" rx="8" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="node"/>
+<text x="1056" y="340.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">10x–20x 列块</text>
+<text x="1056" y="360.7" font-size="12" fill="#646A73" text-anchor="middle">查询仅解压目标 .bin 列</text>
+<text x="40" y="503" font-size="12" fill="#646A73" data-role="source">来源：OpenTelemetry Log Data Model 与 ClickHouse MergeTree 列编码流水线</text>
+</svg>

@@ -1,0 +1,36 @@
+{
+  "type": "flow",
+  "title": "150%/h 序列抖动令 2 小时 Head 驻留膨胀 4.00 倍至 5.72 GiB",
+  "subtitle": "500,000 活跃序列在容器滚动重建下的 TSDB Head 块内存传导链",
+  "source": "来源：Prometheus TSDB Head 源码与 tools/arith.py churn 复算输出",
+  "aspect": "wide",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "瞬时活跃序列",
+      "lines": ["单时刻抓取集合"],
+      "metric": "500,000",
+      "tone": "base"
+    },
+    {
+      "title": "2.0 h 抖动倍率",
+      "lines": ["1 + 1.5/h × 2.0 h"],
+      "metric": "4.00x",
+      "tone": "contrast"
+    },
+    {
+      "title": "Head 驻留序列",
+      "lines": ["含已停更待落盘序列"],
+      "metric": "2,000,000",
+      "tone": "risk",
+      "emph": true
+    },
+    {
+      "title": "Head 内存占用",
+      "lines": ["按 3072 B/series 计"],
+      "metric": "5.72 GiB",
+      "tone": "risk"
+    }
+  ],
+  "labels": ["× 4.00", "= 2,000,000", "× 3072 B"]
+}

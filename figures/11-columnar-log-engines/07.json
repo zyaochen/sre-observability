@@ -1,0 +1,55 @@
+{
+  "type": "matrix",
+  "title": "跳数索引仅加速跨块稀疏词，查高频公共词会退化为全盘空转",
+  "subtitle": "按目标词在 8,192 行颗粒中的真实覆盖率（横轴）与谓词形态（纵轴）划分四类 Bloom Filter 行为象限",
+  "source": "来源：ClickHouse tokenbf_v1 / ngrambf_v1 块级位图选择率分析",
+  "x": {
+    "label": "目标词在单个 8,192 行颗粒中的出现覆盖率",
+    "low": "稀疏 (< 0.1% 颗粒)",
+    "high": "高频 (> 95% 颗粒)"
+  },
+  "y": {
+    "label": "查询谓词匹配粒度",
+    "low": "子串模糊匹配",
+    "high": "分词精确匹配"
+  },
+  "quadrants": [
+    {
+      "title": "黄金甜点：tokenbf_v1 亚秒命中",
+      "highlight": true,
+      "tone": "good",
+      "items": [
+        "典型词：trace_id / order_id / req_id",
+        "99.18% 无关颗粒被位图一步跳过",
+        "配合 GRANULARITY 1–2 极速大海捞针"
+      ]
+    },
+    {
+      "title": "高频词失效：提炼入 ORDER BY 主键",
+      "tone": "risk",
+      "items": [
+        "典型词：\"ERROR\" / \"timeout\" / \"POST\"",
+        "8,192 行内必现 ≥1 次致 100% 颗粒真命中",
+        "读位图沦为纯负收益，须拆成独立低基数列"
+      ]
+    },
+    {
+      "title": "受限加速：ngrambf_v1 定长长子串",
+      "tone": "contrast",
+      "items": [
+        "典型词：接口路径片段 '/v2/checkout/pay'",
+        "4-gram 词项多，位图须扩至 32–64 KiB",
+        "查询串短于 4 字符时索引自动旁路失效"
+      ]
+    },
+    {
+      "title": "性能黑洞：位图全 1 饱和 + 全表解压",
+      "tone": "risk",
+      "items": [
+        "典型词：LIKE '%err%' / '%200%' 短词",
+        "高频短 n-gram 填满位图致假阳性近 100%",
+        "依赖 max_bytes_to_read 熔断防打满 I/O"
+      ]
+    }
+  ]
+}

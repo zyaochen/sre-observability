@@ -1,0 +1,55 @@
+{
+  "type": "table",
+  "title": "三级降采样把 365 天趋势查询的扫描样本数压缩 240 倍",
+  "subtitle": "以 10,000,000 活跃序列、15 s 抓取为例，对比全保留原始块与 Thanos 三级 Rollup（5 聚合统计量）留存开销",
+  "source": "来源：Thanos Downsampling 规范与 tools/arith.py gorilla 10000000 15 算例",
+  "columns": [
+    "留存层级方案",
+    "时间精度",
+    "保留周期",
+    "单序列日样本",
+    "查询扫描加速",
+    "S3 总占用"
+  ],
+  "rows": [
+    [
+      "反模式：全保留原始块",
+      "15 s (raw)",
+      "365 d",
+      "5,760 点/d",
+      "1x (2,102,400 点/年)",
+      { "text": "28.73 TB", "tone": "risk", "bold": true }
+    ],
+    [
+      "Tier 0：近期高保真层",
+      "15 s (raw)",
+      "14 d",
+      "5,760 点/d",
+      "1x (覆 <40 h 查询)",
+      "1.10 TB"
+    ],
+    [
+      "Tier 1：中期降采样层",
+      "5 m (5 aggs)",
+      "90 d",
+      "1,440 点/d (288×5)",
+      "20x (单统计量 288/d)",
+      "2.59 TB"
+    ],
+    [
+      "Tier 2：年度趋势层",
+      "1 h (5 aggs)",
+      "365 d",
+      "120 点/d (24×5)",
+      { "text": "240x (8,760 点/年)", "tone": "good", "bold": true },
+      { "text": "合计 4.57 TB (省 6.29x)", "tone": "good", "bold": true }
+    ]
+  ],
+  "highlight_row": 3,
+  "tone": "main",
+  "callout": {
+    "label": "口径铁律",
+    "text": "每个 Rollup 窗口同时写入 min / max / sum / count / counter 五元组；严禁仅存均值，否则跨窗口 rate() 与极值毛刺永久失真",
+    "tone": "contrast"
+  }
+}

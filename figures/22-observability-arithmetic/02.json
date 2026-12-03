@@ -1,0 +1,37 @@
+{
+  "type": "layers",
+  "title": "网关留足 2145.8 MiB 护栏，50 GiB 磁盘兜底 2.84 小时断网",
+  "subtitle": "100,000 spans/s 流水线从内核 RingBuf 到 OTel 内存与本地 WAL 三级缓冲",
+  "source": "来源：tools/arith.py collector_mem / ringbuf / wal_disk 复算输出",
+  "layers": [
+    {
+      "name": "WAL 磁盘层",
+      "note": "buffer 2.84 h",
+      "tone": "good",
+      "items": [
+        { "label": "4:1 ZSTD 落盘", "sub": "20 → 5.00 MiB/s" },
+        { "label": "50 GiB 断网续航", "sub": "可抗 2.84 h 中断" },
+        { "label": "2.5x 速率追平", "sub": "恢复排空 1.90 h" }
+      ]
+    },
+    {
+      "name": "网关堆内存",
+      "note": "limit 2145.8 MiB",
+      "tone": "main",
+      "items": [
+        { "label": "2 s 批处理驻留", "sub": "286.1 MiB" },
+        { "label": "10 s 尾采样等待", "sub": "1430.5 MiB" },
+        { "label": "1.25x GC 安全顶", "sub": "上限 ≥ 2145.8 MiB" }
+      ]
+    },
+    {
+      "name": "内核环形区",
+      "note": "pow2 16.00 MiB",
+      "tone": "risk",
+      "items": [
+        { "label": "200 ms 微突发积压", "sub": "60,000 事件 (14.65 MiB)" },
+        { "label": "2 的幂页对齐容量", "sub": "16.00 MiB RingBuf", "tone": "risk", "emph": true }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 628" width="1200" height="628">
+<rect x="0" y="0" width="1200" height="628" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">硬件 PMU 溢出中断与内核栈聚合把常驻开销压进 1%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">从下往上依次为硬件性能计数器中断、eBPF 内核栈回溯折叠、节点守护进程归一化与后端列式存储</text>
+<rect x="40" y="128" width="922.4" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#245BDB" font-weight="bold">后端分析</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">Server</text>
+<rect x="197.5" y="144" width="241.6" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="318.3" y="167" font-size="14" fill="#1F2329" text-anchor="middle">列式剖面存储</text>
+<text x="318.3" y="187" font-size="12" fill="#646A73" text-anchor="middle">按服务与标签检索时间窗</text>
+<rect x="451.1" y="144" width="241.6" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="572" y="167" font-size="14" fill="#1F2329" text-anchor="middle">离线符号化</text>
+<text x="572" y="187" font-size="12" fill="#646A73" text-anchor="middle">凭 20 B BuildID 还原函数名</text>
+<rect x="704.8" y="144" width="241.6" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="825.6" y="167" font-size="14" fill="#1F2329" text-anchor="middle">差分火焰图</text>
+<text x="825.6" y="187" font-size="12" fill="#646A73" text-anchor="middle">v1.4.1 对比 v1.4.2 算回归</text>
+<polyline points="501.2,219 501.2,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="495.2,231 501.2,241 507.2,231" fill="#8F959E"/>
+<rect x="40" y="244" width="922.4" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="284.8" font-size="18" fill="#2EA121" font-weight="bold">节点代理</text>
+<text x="60" y="306.2" font-size="12" fill="#646A73">DaemonSet</text>
+<rect x="197.5" y="260" width="241.6" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="318.3" y="283" font-size="14" fill="#1F2329" text-anchor="middle">10 s 周期排空</text>
+<text x="318.3" y="303" font-size="12" fill="#646A73" text-anchor="middle">批量拉取栈哈希与命中次数</text>
+<rect x="451.1" y="260" width="241.6" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="572" y="283" font-size="14" fill="#1F2329" text-anchor="middle">地址偏移映射</text>
+<text x="572" y="303" font-size="12" fill="#646A73" text-anchor="middle">解析 /proc/＜pid＞/maps 基址</text>
+<rect x="704.8" y="260" width="241.6" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="825.6" y="283" font-size="14" fill="#1F2329" text-anchor="middle">字典压缩上报</text>
+<text x="825.6" y="303" font-size="12" fill="#646A73" text-anchor="middle">千核带宽仅 0.608–3.168 MB/s</text>
+<polyline points="501.2,335 501.2,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="495.2,347 501.2,357 507.2,347" fill="#8F959E"/>
+<rect x="40" y="360" width="922.4" height="88" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="400.8" font-size="18" fill="#D46B08" font-weight="bold">eBPF 回溯</text>
+<text x="60" y="422.2" font-size="12" fill="#646A73">BPF_PROG</text>
+<rect x="197.5" y="376" width="241.6" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="318.3" y="399" font-size="14" fill="#1F2329" text-anchor="middle">原生栈展开</text>
+<text x="318.3" y="419" font-size="12" fill="#646A73" text-anchor="middle">FP 1.8 μs / DWARF 4.5 μs</text>
+<rect x="451.1" y="376" width="241.6" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="572" y="399" font-size="14" fill="#1F2329" text-anchor="middle">解释器栈直读</text>
+<text x="572" y="419" font-size="12" fill="#646A73" text-anchor="middle">遍历 Python / V8 内存帧</text>
+<rect x="704.8" y="376" width="241.6" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="825.6" y="399" font-size="14" fill="#1F2329" text-anchor="middle">内核原地聚合</text>
+<text x="825.6" y="419" font-size="12" fill="#646A73" text-anchor="middle">同调用栈仅累加计数器</text>
+<polyline points="501.2,451 501.2,463" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="495.2,463 501.2,473 507.2,463" fill="#8F959E"/>
+<rect x="40" y="476" width="922.4" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="516.8" font-size="18" fill="#646A73" font-weight="bold">硬件 PMU</text>
+<text x="60" y="538.2" font-size="12" fill="#646A73">Ring 0</text>
+<rect x="197.5" y="492" width="241.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="318.3" y="515" font-size="14" fill="#1F2329" text-anchor="middle">perf_event_open</text>
+<text x="318.3" y="535" font-size="12" fill="#646A73" text-anchor="middle">按 CPU cycles 硬件计数溢出</text>
+<rect x="451.1" y="492" width="241.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="572" y="515" font-size="14" fill="#1F2329" text-anchor="middle">19–99 Hz 质数频</text>
+<text x="572" y="535" font-size="12" fill="#646A73" text-anchor="middle">错开 100 Hz / 1000 Hz 节拍</text>
+<rect x="704.8" y="492" width="241.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="825.6" y="515" font-size="14" fill="#1F2329" text-anchor="middle">空闲核零采样</text>
+<text x="825.6" y="535" font-size="12" fill="#646A73" text-anchor="middle">hlt 休眠态不触发 PMU 中断</text>
+<rect x="974.4" y="128" width="185.6" height="436" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="side"/>
+<text x="1067.2" y="162" font-size="18" fill="#245BDB" font-weight="bold" text-anchor="middle">低开销四支柱</text>
+<rect x="990.4" y="184" width="153.6" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1067.2" y="211" font-size="14" fill="#1F2329" text-anchor="middle">硬件溢出免轮询线程</text>
+<rect x="990.4" y="238" width="153.6" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1067.2" y="265" font-size="14" fill="#1F2329" text-anchor="middle">质数采样防定时共振</text>
+<rect x="990.4" y="292" width="153.6" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1067.2" y="319" font-size="14" fill="#1F2329" text-anchor="middle">内核哈希省逐次传输</text>
+<rect x="990.4" y="346" width="153.6" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1067.2" y="373" font-size="14" fill="#1F2329" text-anchor="middle">调试符号移交服务端</text>
+<text x="40" y="604" font-size="12" fill="#646A73" data-role="source">来源：Parca、Grafana Pyroscope 与 OpenTelemetry eBPF Profiler 架构规范</text>
+</svg>

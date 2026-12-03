@@ -1,0 +1,63 @@
+{
+  "type": "milestones",
+  "title": "十二年 18 起公开监控事故从部署盲区演进至多云与成本危机",
+  "subtitle": "串联 2012-2024 年 6 个演进阶段的监控失明、遥测过载与账单失控复盘",
+  "source": "来源：SEC、AWS、Meta、Cloudflare、Datadog、GitLab 与 10-K 公开报告",
+  "items": [
+    {
+      "when": "2012-2017",
+      "title": "开关盲区与绿灯缓存",
+      "lines": [
+        "Knight 45 min 巨亏 $4.6 亿",
+        "AWS S3 绿灯图标被 CDN 缓存"
+      ],
+      "tone": "base"
+    },
+    {
+      "when": "2018-2020",
+      "title": "高基数与回放内存墙",
+      "lines": [
+        "GitLab Prometheus 高基数 OOM",
+        "Cortex/Mimir WAL 2.5x 峰值"
+      ],
+      "tone": "contrast"
+    },
+    {
+      "when": "2021-01~10",
+      "title": "指标断流与带内自锁",
+      "lines": [
+        "Slack 缺指标盲扩 1500 节点",
+        "Meta BGP 撤回锁死 NOC 门禁"
+      ],
+      "tone": "risk"
+    },
+    {
+      "when": "2021-12~2022",
+      "title": "同网拥塞与管道积压",
+      "lines": [
+        "AWS us-east-1 拥塞致监控失明",
+        "Cloudflare 日志与分析流积压"
+      ],
+      "tone": "risk"
+    },
+    {
+      "when": "2023-03",
+      "title": "遥测 SaaS 全球瘫痪",
+      "lines": [
+        "Datadog 升级触发 CNI 故障",
+        "多区域摄入告警中断 > 12 h"
+      ],
+      "tone": "main"
+    },
+    {
+      "when": "2023-2024",
+      "title": "千万级账单与控面断电",
+      "lines": [
+        "Coinbase 单家年账单 $6500 万",
+        "Cloudflare PDX 断电与万卡遥测"
+      ],
+      "tone": "contrast",
+      "now": true
+    }
+  ]
+}

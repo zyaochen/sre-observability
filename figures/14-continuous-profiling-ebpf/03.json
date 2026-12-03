@@ -1,0 +1,55 @@
+{
+  "type": "flow",
+  "title": "质数采样频率打破与 100 Hz 定时器的锁步共振假象",
+  "subtitle": "整数采样周期与内核或业务定时任务同频锁相会严重放大局部占比，改用互质频率加微抖动恢复无偏估计",
+  "source": "来源：Linux perf_event 采样机制与 Google-Wide Profiling 随机化周期设计",
+  "direction": "right",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "100 Hz 整数频",
+      "lines": [
+        "固定每 10.0 ms 采样",
+        "与 100 Hz/1000 Hz 同相"
+      ],
+      "tone": "risk"
+    },
+    {
+      "title": "锁步共振偏差",
+      "lines": [
+        "每次撞上 0.5 ms 定时器",
+        "5% 真实占比虚标成 100%"
+      ],
+      "tone": "risk"
+    },
+    {
+      "title": "切换 19/99 Hz",
+      "lines": [
+        "99 Hz 周期 10.101 ms",
+        "每次采样漂移 0.101 ms"
+      ],
+      "tone": "main"
+    },
+    {
+      "title": "周期随机抖动",
+      "lines": [
+        "微调硬件溢出阈值",
+        "打散同步协程调度节拍"
+      ],
+      "tone": "good"
+    },
+    {
+      "title": "无偏统计收敛",
+      "lines": [
+        "10 s 采集 990 个独立点",
+        "函数宽度忠实映射 CPU"
+      ],
+      "tone": "good",
+      "emph": true
+    }
+  ],
+  "callout": {
+    "text": "严禁将采样率设为 100 Hz、250 Hz 或 1000 Hz；生产统一锁定 19 Hz（超大规模集群）或 99 Hz（常规精细剖析）",
+    "tone": "base"
+  }
+}

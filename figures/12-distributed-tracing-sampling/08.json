@@ -1,0 +1,37 @@
+{
+  "type": "compare",
+  "title": "Tempo 无索引对象块与 ClickHouse 列式表按查询模式分工",
+  "subtitle": "对比两类主流开源 PB 级链路存储底座的写入开销、索引形态与多维聚合能力",
+  "source": "来源：Grafana Tempo v2.6 Parquet 架构文档与 ClickHouse OTel Schema 基准",
+  "cards": [
+    {
+      "id": "①",
+      "title": "Grafana Tempo",
+      "subtitle": "对象存储 Parquet 块 + Bloom",
+      "primary": true,
+      "tone": "main",
+      "verdict": "低成本 · TraceID 点查与 Exemplar 首选",
+      "rows": [
+        ["索引架构", "免全文倒排 · Bloom 过滤器定位块"],
+        ["存储介质", "S3 / GCS 对象存储直存无热盘"],
+        ["单 Span 体积", "180–250 B（vParquet4 列编码）"],
+        ["TraceID 点查", "毫秒级跳过 99% 无关对象块"],
+        ["任意标签聚合", "TraceQL 扫描吞吐弱于专用列存"]
+      ]
+    },
+    {
+      "id": "②",
+      "title": "ClickHouse 链路表",
+      "subtitle": "MergeTree 按时序 + 服务名排序",
+      "tone": "base",
+      "verdict": "强分析力 · 适合高维即席下钻统计",
+      "rows": [
+        ["索引架构", "稀疏主键 + TraceId Bloom 跳数索引"],
+        ["存储介质", "NVMe 热盘 + 对象存储冷热分层"],
+        ["单 Span 体积", "220–300 B（ZSTD + LowCardinality）"],
+        ["TraceID 点查", "需带时间窗命中 minmax 与 Bloom"],
+        ["任意标签聚合", "亚秒级算亿行 GROUP BY 与分位数"]
+      ]
+    }
+  ]
+}

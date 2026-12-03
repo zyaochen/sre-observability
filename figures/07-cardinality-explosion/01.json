@@ -1,0 +1,59 @@
+{
+  "type": "layers",
+  "title": "四层基数护栏逐级拦截，把无界维度挡在 TSDB 之外",
+  "subtitle": "从上往下依次是应用进程埋点层、采集器抓取层、多租户写入网关与时序引擎 Head 内存块",
+  "source": "来源：OpenTelemetry Metrics SDK、Prometheus v2.53 与 Grafana Mimir 架构规范",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "SDK 埋点层",
+      "note": "源头归一",
+      "tone": "good",
+      "items": [
+        { "label": "路由模板收敛", "sub": "/orders/:id 替代裸路径" },
+        { "label": "OTel Views", "sub": "白名单裁剪冗余属性" },
+        { "label": "高维属性分流", "sub": "user_id 转存 Exemplar" }
+      ]
+    },
+    {
+      "name": "采集抓取层",
+      "note": "单点熔断",
+      "tone": "main",
+      "items": [
+        { "label": "Relabel 重写", "sub": "labeldrop 剥离动态键" },
+        { "label": "sample_limit", "sub": "超 15,000 整批原子拒收" },
+        { "label": "label_limit", "sub": "超 30 个标签当场拦截" }
+      ]
+    },
+    {
+      "name": "多租户网关",
+      "note": "配额隔离",
+      "tone": "contrast",
+      "items": [
+        { "label": "租户全局上限", "sub": "硬限 1,500,000 条序列" },
+        { "label": "单指标上限", "sub": "per_metric 硬限 50,000" },
+        { "label": "自适应预聚合", "sub": "清退 72% 零查询序列" }
+      ]
+    },
+    {
+      "name": "TSDB 内存",
+      "note": "最后防线",
+      "tone": "risk",
+      "items": [
+        { "label": "Head 活跃索引", "sub": "单序列占 3072–4096 B" },
+        { "label": "2h 块驻留窗", "sub": "死序列钉死内存待切块" },
+        { "label": "OOM 爆炸区", "sub": "13.2M 序列占 37.8 GiB" }
+      ]
+    }
+  ],
+  "side": {
+    "title": "四层防御铁律",
+    "tone": "main",
+    "items": [
+      "严禁裸路径入标签",
+      "抓取端先削峰再熔断",
+      "租户配额阻断连坐",
+      "无界维下沉链路日志"
+    ]
+  }
+}

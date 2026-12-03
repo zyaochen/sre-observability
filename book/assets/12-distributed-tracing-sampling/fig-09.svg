@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 677" width="1200" height="677">
+<rect x="0" y="0" width="1200" height="677" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">线上链路断链、漏采与状态池爆内存四向排障决策树</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">围绕 Tier-1 哈希环、Tier-2 状态池指标与后端导出背压快速收敛根因</text>
+<rect x="140" y="358.8" width="200" height="59" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="240" y="383.6" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">链路追踪异常</text>
+<text x="240" y="403.4" font-size="12" fill="#646A73" text-anchor="middle">查 :8888/metrics</text>
+<polyline points="340,388.2 420,388.2" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="420,193 420,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="420,193 500,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="500" y="163.5" width="200" height="59" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="600" y="188.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">调用树断链</text>
+<text x="600" y="208.2" font-size="12" fill="#646A73" text-anchor="middle">缺根或孤儿 Span</text>
+<polyline points="700,193 780,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,157.5 780,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,157.5 860,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="128" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="960" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">Tier-1 偏斜</text>
+<text x="960" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">误挂 ClusterIP 缺 DNS</text>
+<polyline points="780,228.5 860,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="199" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="960" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">Tier-2 重哈希</text>
+<text x="960" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">扩缩容切碎 15 s 在途链</text>
+<polyline points="420,335 500,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="500" y="305.5" width="200" height="59" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="600" y="330.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">慢错链漏采</text>
+<text x="600" y="350.2" font-size="12" fill="#646A73" text-anchor="middle">有 500 无 Trace</text>
+<polyline points="700,335 780,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,299.5 780,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,299.5 860,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="270" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="960" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">池满驱逐</text>
+<text x="960" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">活跃链超 num_traces</text>
+<polyline points="780,370.5 860,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="341" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="960" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">晚到超时</text>
+<text x="960" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">跨度超 15 s 等待窗</text>
+<polyline points="420,477 500,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="500" y="447.5" width="200" height="59" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="600" y="472.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">137 OOMKill</text>
+<text x="600" y="492.2" font-size="12" fill="#646A73" text-anchor="middle">RSS 顶穿上限</text>
+<polyline points="700,477 780,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,441.5 780,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,441.5 860,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="412" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="960" y="436.9" font-size="14" fill="#1F2329" text-anchor="middle">状态池低估</text>
+<text x="960" y="456.7" font-size="12" fill="#646A73" text-anchor="middle">未留 80% GOMEMLIMIT</text>
+<polyline points="780,512.5 860,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="483" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="960" y="507.9" font-size="14" fill="#1F2329" text-anchor="middle">错误风暴</text>
+<text x="960" y="527.7" font-size="12" fill="#646A73" text-anchor="middle">40% 报错缺令牌桶封顶</text>
+<polyline points="420,583.5 500,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="500" y="554" width="200" height="59" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="600" y="578.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">错误率虚高</text>
+<text x="600" y="598.7" font-size="12" fill="#646A73" text-anchor="middle">面板报 60.5%</text>
+<polyline points="700,583.5 780,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,583.5 860,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="554" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="960" y="578.9" font-size="14" fill="#1F2329" text-anchor="middle">分流错位</text>
+<text x="960" y="598.7" font-size="12" fill="#646A73" text-anchor="middle">spanmetrics 误置尾采后</text>
+<text x="40" y="653" font-size="12" fill="#646A73" data-role="source">来源：OTel tailsamplingprocessor 与 loadbalancingexporter 内部遥测指标手册</text>
+</svg>

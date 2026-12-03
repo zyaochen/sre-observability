@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 580" width="1200" height="580">
+<rect x="0" y="0" width="1200" height="580" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">四道内存水位线协同拦截 Go 采集网关 OOMKill</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">以 4096 MiB 中心网关容器为例，从下往上依次为稳态驻留基线、软硬限流闸门、Go 软上限与内核物理红线</text>
+<rect x="40" y="128" width="894.3" height="88" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#D83931" font-weight="bold">cgroup 硬顶</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">100% 物理红线</text>
+<rect x="214.9" y="144" width="226.5" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="328.1" y="167" font-size="14" fill="#1F2329" text-anchor="middle">memory.max</text>
+<text x="328.1" y="187" font-size="12" fill="#646A73" text-anchor="middle">4096 MiB 容器上限</text>
+<rect x="453.3" y="144" width="226.5" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="566.6" y="167" font-size="14" fill="#1F2329" text-anchor="middle">越界后果</text>
+<text x="566.6" y="187" font-size="12" fill="#646A73" text-anchor="middle">内核触发 137 OOMKill</text>
+<rect x="691.8" y="144" width="226.5" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="805.1" y="167" font-size="14" fill="#1F2329" text-anchor="middle">堆外安全带</text>
+<text x="805.1" y="187" font-size="12" fill="#646A73" text-anchor="middle">预留 820 MiB 栈与页表</text>
+<rect x="40" y="228" width="894.3" height="88" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="268.8" font-size="18" fill="#D46B08" font-weight="bold">Go 软上限</text>
+<text x="60" y="290.2" font-size="12" fill="#646A73">80% 激进回收</text>
+<rect x="214.9" y="244" width="226.5" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="328.1" y="267" font-size="14" fill="#1F2329" text-anchor="middle">GOMEMLIMIT</text>
+<text x="328.1" y="287" font-size="12" fill="#646A73" text-anchor="middle">3276 MiB 触发高频 GC</text>
+<rect x="453.3" y="244" width="226.5" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="566.6" y="267" font-size="14" fill="#1F2329" text-anchor="middle">GOGC=100</text>
+<text x="566.6" y="287" font-size="12" fill="#646A73" text-anchor="middle">常态按翻倍节奏回收</text>
+<rect x="691.8" y="244" width="226.5" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="805.1" y="267" font-size="14" fill="#1F2329" text-anchor="middle">防 GC 死螺旋</text>
+<text x="805.1" y="287" font-size="12" fill="#646A73" text-anchor="middle">靠下层拒收切断新分配</text>
+<rect x="40" y="328" width="894.3" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="368.8" font-size="18" fill="#245BDB" font-weight="bold">限流拒收带</text>
+<text x="60" y="390.2" font-size="12" fill="#646A73">60%–75% 闸门</text>
+<rect x="214.9" y="344" width="226.5" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="328.1" y="367" font-size="14" fill="#1F2329" text-anchor="middle">硬限 3072 MiB</text>
+<text x="328.1" y="387" font-size="12" fill="#646A73" text-anchor="middle">limit_mib 强制 runtime.GC</text>
+<rect x="453.3" y="344" width="226.5" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="566.6" y="367" font-size="14" fill="#1F2329" text-anchor="middle">突刺 614 MiB</text>
+<text x="566.6" y="387" font-size="12" fill="#646A73" text-anchor="middle">spike_limit_mib 缓冲带</text>
+<rect x="691.8" y="344" width="226.5" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="805.1" y="367" font-size="14" fill="#1F2329" text-anchor="middle">软限 2458 MiB</text>
+<text x="805.1" y="387" font-size="12" fill="#646A73" text-anchor="middle">回 HTTP 429 / gRPC 14</text>
+<rect x="40" y="428" width="894.3" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="468.8" font-size="18" fill="#2EA121" font-weight="bold">稳态驻留层</text>
+<text x="60" y="490.2" font-size="12" fill="#646A73">≤53% 运行基线</text>
+<rect x="214.9" y="444" width="226.5" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="328.1" y="467" font-size="14" fill="#1F2329" text-anchor="middle">攒批 286.1 MiB</text>
+<text x="328.1" y="487" font-size="12" fill="#646A73" text-anchor="middle">100k spans/s × 2 s</text>
+<rect x="453.3" y="444" width="226.5" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="566.6" y="467" font-size="14" fill="#1F2329" text-anchor="middle">尾采 1430.5 MiB</text>
+<text x="566.6" y="487" font-size="12" fill="#646A73" text-anchor="middle">10 s 路由等待状态池</text>
+<rect x="691.8" y="444" width="226.5" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="805.1" y="467" font-size="14" fill="#1F2329" text-anchor="middle">总计 2145.8 MiB</text>
+<text x="805.1" y="487" font-size="12" fill="#646A73" text-anchor="middle">含 1.25 倍 GC 浮动余量</text>
+<rect x="946.3" y="128" width="213.7" height="388" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="side"/>
+<text x="1053.1" y="162" font-size="18" fill="#245BDB" font-weight="bold" text-anchor="middle">水位对齐铁律</text>
+<rect x="962.3" y="184" width="181.7" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1053.1" y="211" font-size="14" fill="#1F2329" text-anchor="middle">软限高于稳态基线</text>
+<rect x="962.3" y="238" width="181.7" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1053.1" y="265" font-size="14" fill="#1F2329" text-anchor="middle">硬限低于 GOMEMLIMIT</text>
+<rect x="962.3" y="292" width="181.7" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1053.1" y="319" font-size="14" fill="#1F2329" text-anchor="middle">预留 20% 堆外空间</text>
+<rect x="962.3" y="346" width="181.7" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1053.1" y="373" font-size="14" fill="#1F2329" text-anchor="middle">轮询间隔设 1 s</text>
+<text x="40" y="556" font-size="12" fill="#646A73" data-role="source">来源：Go 1.19+ GC 规范、OTel memory_limiter 与本文 collector_mem 算例</text>
+</svg>

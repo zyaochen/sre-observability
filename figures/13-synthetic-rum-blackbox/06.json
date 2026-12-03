@@ -1,0 +1,41 @@
+{
+  "type": "layers",
+  "title": "拨测流量凭四层隔离护栏穿透生产链路而不污染业务状态",
+  "subtitle": "请求携带 HMAC 签名标头与专用沙箱租户，在网关、微服务、存储与分析管道逐层验真并拦截副作用",
+  "source": "来源：Google SRE Workbook 生产合成监控规范与 OpenTelemetry Baggage 传播实践",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "边缘网关层",
+      "tone": "main",
+      "items": [
+        { "label": "HMAC 签名核验", "sub": "校验 X-Synthetic-Probe 防外部伪造", "emph": true },
+        { "label": "WAF 独立限流桶", "sub": "配额 50 req/s 免触发封禁误伤" }
+      ]
+    },
+    {
+      "name": "业务服务层",
+      "tone": "base",
+      "items": [
+        { "label": "W3C Baggage 透传", "sub": "synthetic=true 跨 RPC 全程携带" },
+        { "label": "外部副作用短路", "sub": "拦截真实扣款、发信与物流派单", "emph": true }
+      ]
+    },
+    {
+      "name": "状态存储层",
+      "tone": "contrast",
+      "items": [
+        { "label": "沙箱租户分区", "sub": "锁定 tenant_id=0 隔离生产库表" },
+        { "label": "TTL 自动清扫", "sub": "合成记录设 3,600 s 过期回收" }
+      ]
+    },
+    {
+      "name": "遥测数仓层",
+      "tone": "good",
+      "items": [
+        { "label": "指标维度剥离", "sub": "显式拆出 traffic=synthetic 序列" },
+        { "label": "BI 转化漏斗过滤", "sub": "杜绝虚增 DAU 与扭曲下单转化率" }
+      ]
+    }
+  ]
+}

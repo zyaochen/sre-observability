@@ -1,0 +1,18 @@
+{
+  "type": "bars",
+  "title": "2048 B Baggage 经 50 倍扇出吞掉 1024 MB/s",
+  "subtitle": "入口 10,000 QPS 下按微服务扇出倍数 F 计算集群内部请求头总带宽（对数坐标，单位 MB/s）",
+  "source": "来源：W3C Baggage 规范上限与本文 10,000 QPS 扇出算例",
+  "log": true,
+  "unit": " MB/s",
+  "series": [
+    { "name": "仅 traceparent (55 B)", "tone": "good" },
+    { "name": "未裁剪 Baggage (2048 B)", "tone": "risk" }
+  ],
+  "rows": [
+    { "label": "直连调用 (F=1)", "values": [0.55, 20.48] },
+    { "label": "轻度扇出 (F=10)", "values": [5.5, 204.8] },
+    { "label": "中度微服务 (F=50)", "values": [27.5, 1024.0] },
+    { "label": "深度扇出 (F=120)", "values": [66.0, 2457.6] }
+  ]
+}

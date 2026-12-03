@@ -1,0 +1,41 @@
+{
+  "type": "graph",
+  "title": "流式预聚合剥离瞬态 Pod 标签将入库活跃时间线压缩 250 倍",
+  "subtitle": "250 副本微服务在进入 TSDB Head 内存前完成服务级直方图分桶合并与原始实例序列丢弃",
+  "source": "来源：VictoriaMetrics Streaming Aggregation 与 Grafana Adaptive Metrics 规则架构",
+  "stages": [
+    {
+      "name": "业务实例层",
+      "nodes": [
+        { "id": "pods", "title": "250 个业务 Pod", "sub": "50 桶 × 20 路由 × 2 状态码", "tone": "base" }
+      ]
+    },
+    {
+      "name": "网关分流层",
+      "nodes": [
+        { "id": "raw", "title": "原始序列 500,000 条", "sub": "直写需占 1.43 GiB Head RAM", "tone": "risk" },
+        { "id": "agg", "title": "流式预聚合器", "sub": "30 s 窗口累加各 le 桶计数", "tone": "main", "emph": true }
+      ]
+    },
+    {
+      "name": "标签收敛层",
+      "nodes": [
+        { "id": "drop", "title": "边缘 Relabel 丢弃", "sub": "action: drop 拦截原始实例流", "tone": "contrast" },
+        { "id": "keep", "title": "聚合序列 2,000 条", "sub": "仅保留 service / route / az", "tone": "good", "emph": true }
+      ]
+    },
+    {
+      "name": "存储查询层",
+      "nodes": [
+        { "id": "tsdb", "title": "分布式 TSDB", "sub": "序列缩减 250x · P99 零失真", "tone": "good" }
+      ]
+    }
+  ],
+  "edges": [
+    { "from": "pods", "to": "raw" },
+    { "from": "pods", "to": "agg" },
+    { "from": "raw", "to": "drop" },
+    { "from": "agg", "to": "keep" },
+    { "from": "keep", "to": "tsdb" }
+  ]
+}

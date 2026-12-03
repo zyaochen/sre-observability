@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 525" width="1200" height="525">
+<rect x="0" y="0" width="1200" height="525" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">高基数维度按基数规模分流至指标、Exemplar 与列式日志</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">强塞 user_id 进 TSDB 只会换来百倍内存爆炸；按查询语义把有界聚合与无界下钻拆入三类引擎</text>
+<rect x="40" y="128" width="357.3" height="333" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="71" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="71" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">①</text>
+<text x="90" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">TSDB 时序标签</text>
+<rect x="90" y="181" width="165.8" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="172.9" y="197.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">仅存有界聚合维 · ≤1,000</text>
+<text x="90" y="223.6" font-size="13" fill="#646A73">Prometheus / Mimir / VM</text>
+<line x1="60" y1="245" x2="377.3" y2="245" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="279" font-size="14" fill="#646A73">基数上限</text>
+<text x="377.3" y="279" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">单标签 ≤100～1,000</text>
+<line x1="60" y1="293" x2="377.3" y2="293" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="317" font-size="14" fill="#646A73">合法字段</text>
+<text x="377.3" y="317" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">service / zone / 状态类</text>
+<line x1="60" y1="331" x2="377.3" y2="331" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="355" font-size="14" fill="#646A73">禁用字段</text>
+<text x="377.3" y="355" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">user_id / 裸 URL 路径</text>
+<line x1="60" y1="369" x2="377.3" y2="369" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="393" font-size="14" fill="#646A73">内存代价</text>
+<text x="377.3" y="393" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">3072–4096 B 常驻堆</text>
+<line x1="60" y1="407" x2="377.3" y2="407" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="431" font-size="14" fill="#646A73">查询语义</text>
+<text x="377.3" y="431" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">毫秒级 SLO 烧钱率告警</text>
+<rect x="421.3" y="128" width="357.3" height="333" rx="12" fill="#F0F4FF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="433.3" y="127" width="333.3" height="3" rx="1.5" fill="#3370FF" data-role="colorline"/>
+<circle cx="452.3" cy="157" r="11" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="card-id"/>
+<text x="452.3" y="162" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">②</text>
+<text x="471.3" y="168.5" font-size="20" fill="#245BDB" font-weight="bold" data-role="card-title">Histogram Exemplar</text>
+<rect x="471.3" y="181" width="163.8" height="24" rx="12" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1" data-role="pill"/>
+<text x="553.3" y="197.2" font-size="12" fill="#245BDB" text-anchor="middle" data-role="pill">零倒排膨胀 · 一跳慢链路</text>
+<text x="471.3" y="223.6" font-size="13" fill="#646A73">OpenMetrics 采样锚点</text>
+<line x1="441.3" y1="245" x2="758.7" y2="245" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="279" font-size="14" fill="#646A73">基数上限</text>
+<text x="758.7" y="279" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">支持 10¹² 级 trace_id</text>
+<line x1="441.3" y1="293" x2="758.7" y2="293" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="317" font-size="14" fill="#646A73">合法字段</text>
+<text x="758.7" y="317" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">trace_id (≤128 字符)</text>
+<line x1="441.3" y1="331" x2="758.7" y2="331" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="355" font-size="14" fill="#646A73">禁用字段</text>
+<text x="758.7" y="355" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">大体积载荷或全量明细</text>
+<line x1="441.3" y1="369" x2="758.7" y2="369" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="393" font-size="14" fill="#646A73">内存代价</text>
+<text x="758.7" y="393" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">环形缓冲 · 零倒排索引</text>
+<line x1="441.3" y1="407" x2="758.7" y2="407" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="431" font-size="14" fill="#646A73">查询语义</text>
+<text x="758.7" y="431" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">P99 毛刺 O(1) 跳慢链路</text>
+<rect x="802.7" y="128" width="357.3" height="333" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="833.7" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="833.7" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">③</text>
+<text x="852.7" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">列式日志与链路库</text>
+<rect x="852.7" y="181" width="149.2" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="927.3" y="197.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">承载亿级实体明细检索</text>
+<text x="852.7" y="223.6" font-size="13" fill="#646A73">ClickHouse / Loki / Tempo</text>
+<line x1="822.7" y1="245" x2="1140" y2="245" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="279" font-size="14" fill="#646A73">基数上限</text>
+<text x="1140" y="279" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">10⁸～10¹⁰ 级无界属性</text>
+<line x1="822.7" y1="293" x2="1140" y2="293" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="317" font-size="14" fill="#646A73">合法字段</text>
+<text x="1140" y="317" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">user_id / container_id</text>
+<line x1="822.7" y1="331" x2="1140" y2="331" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="355" font-size="14" fill="#646A73">禁用字段</text>
+<text x="1140" y="355" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">高频秒级全站告警轮询</text>
+<line x1="822.7" y1="369" x2="1140" y2="369" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="393" font-size="14" fill="#646A73">内存代价</text>
+<text x="1140" y="393" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">ZSTD 列存 · 稀疏索引</text>
+<line x1="822.7" y1="407" x2="1140" y2="407" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="431" font-size="14" fill="#646A73">查询语义</text>
+<text x="1140" y="431" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">Bloom 跳块秒级下钻</text>
+<text x="40" y="501" font-size="12" fill="#646A73" data-role="source">来源：OpenMetrics Exemplar 规范、Prometheus 最佳实践与 ClickHouse 列存基准</text>
+</svg>

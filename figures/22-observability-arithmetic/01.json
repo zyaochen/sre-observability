@@ -1,0 +1,36 @@
+{
+  "type": "compare",
+  "title": "DDSketch 把跨五量级相对误差锁在 1%，线性分桶可偏离 120.0%",
+  "subtitle": "[0.001, 60] s 量程下经典 le 线性插值与 α=0.01 对数桶存储对比",
+  "source": "来源：Masson et al. VLDB 2019 与 tools/arith.py ddsketch / linear_hist",
+  "cards": [
+    {
+      "id": "①",
+      "icon": "✗",
+      "title": "经典线性分桶",
+      "subtitle": "le ∈ (1.0, 2.5] s, rank 80%",
+      "verdict": "宽桶插值严重失真",
+      "rows": [
+        ["插值估计值", "2.200 s"],
+        ["最坏绝对误差", { "v": "1.200 s", "tone": "risk" }],
+        ["相对下界超调", { "v": "120.0%", "tone": "risk" }],
+        ["跨实例可合并", "桶边界固定难改"]
+      ]
+    },
+    {
+      "id": "②",
+      "icon": "✓",
+      "title": "DDSketch 对数桶",
+      "subtitle": "α = 0.01, [0.001, 60] s",
+      "primary": true,
+      "tone": "main",
+      "verdict": "推荐高保真分位数",
+      "rows": [
+        ["桶倍率 γ", "1.020202"],
+        ["覆盖总桶数", "552"],
+        ["稠密桶槽内存", "4416 B"],
+        ["最坏相对误差", "1.0%"]
+      ]
+    }
+  ]
+}

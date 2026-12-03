@@ -1,0 +1,70 @@
+{
+  "type": "bars",
+  "title": "从 1.8 μs 内核栈回溯到 2 小时块窗口，遥测时间跨 9 个数量级",
+  "subtitle": "2026 可观测性链路关键耗时与缓冲窗口对比（对数坐标 log10，单位统一为 ms）",
+  "source": "来源：Linux perf/eBPF 实测与 tools/arith.py 算例汇总",
+  "unit": " ms",
+  "log": true,
+  "rows": [
+    {
+      "label": "eBPF 帧指针栈回溯",
+      "value": 0.0018,
+      "tone": "good",
+      "note": "1.8 μs (1800 ns)"
+    },
+    {
+      "label": "LLM 单步解码 TPOT",
+      "value": 18,
+      "tone": "main",
+      "note": "18 ms/token"
+    },
+    {
+      "label": "RingBuf 微突发吸收窗",
+      "value": 200,
+      "tone": "contrast",
+      "note": "200 ms 积压"
+    },
+    {
+      "label": "LLM 首字响应 TTFT",
+      "value": 350,
+      "tone": "main",
+      "note": "350 ms 预填充"
+    },
+    {
+      "label": "Collector 批处理超时",
+      "value": 2000,
+      "tone": "base",
+      "note": "2 s (286.1 MiB)"
+    },
+    {
+      "label": "201 词流式推理总耗时",
+      "value": 3950,
+      "tone": "main",
+      "note": "3950.0 ms"
+    },
+    {
+      "label": "Prometheus 默认抓取",
+      "value": 15000,
+      "tone": "contrast",
+      "note": "15 s (漏检 96.67%)"
+    },
+    {
+      "label": "5m 短窗恢复消警耗时",
+      "value": 256800,
+      "tone": "good",
+      "note": "4.28 min"
+    },
+    {
+      "label": "100x 燃烧率触发告警",
+      "value": 518400,
+      "tone": "risk",
+      "note": "8.64 min"
+    },
+    {
+      "label": "TSDB Head 内存驻留窗",
+      "value": 7200000,
+      "tone": "risk",
+      "note": "2.0 h 窗口"
+    }
+  ]
+}

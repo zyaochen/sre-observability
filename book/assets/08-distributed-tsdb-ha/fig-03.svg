@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 422" width="1200" height="422">
+<rect x="0" y="0" width="1200" height="422" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Thanos 惩罚去重在主副本断流超 30 s 时切流并消除双计</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">15 s 抓取周期下，prom-a 在 90 s–180 s 因 OOM 重启断流 90 s；惩罚窗口满 30 s 后在 120 s 平滑切至 prom-b</text>
+<rect x="40" y="129" width="14" height="14" rx="3" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5"/>
+<text x="62" y="141" font-size="13" fill="#646A73">去重选中主序列</text>
+<rect x="190.5" y="129" width="14" height="14" rx="3" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5"/>
+<text x="212.5" y="141" font-size="13" fill="#646A73">健康上报流</text>
+<rect x="313.4" y="129" width="14" height="14" rx="3" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="335.4" y="141" font-size="13" fill="#646A73">副本重启缺口</text>
+<line x1="438.4" y1="186" x2="438.4" y2="322" stroke="#F54A45" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="438.4" y="180" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">90 s 断流</text>
+<line x1="720.9" y1="186" x2="720.9" y2="322" stroke="#BBBFC4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="720.9" y="180" font-size="12" fill="#646A73" font-weight="bold" text-anchor="middle">180 s 重启恢复</text>
+<text x="141.8" y="214" font-size="14" fill="#1F2329" text-anchor="end">副本 prom-a</text>
+<rect x="156.8" y="192" width="280.6" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="297.1" y="213.5" font-size="13" fill="#2EA121" text-anchor="middle">正常抓取 (15 s)</text>
+<rect x="439.4" y="192" width="280.6" height="34" rx="6" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
+<text x="579.6" y="213.5" font-size="13" fill="#D83931" text-anchor="middle">OOM 断流 90 s</text>
+<rect x="721.9" y="192" width="374.8" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="909.3" y="213.5" font-size="13" fill="#646A73" text-anchor="middle">恢复上报 (被抑制)</text>
+<text x="141.8" y="258" font-size="14" fill="#1F2329" text-anchor="end">副本 prom-b</text>
+<rect x="156.8" y="236" width="939.9" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="626.7" y="257.5" font-size="13" fill="#2EA121" text-anchor="middle">全程连续抓取 (15 s 间隔零缺口)</text>
+<text x="141.8" y="302" font-size="14" fill="#1F2329" text-anchor="end">去重输出流</text>
+<rect x="156.8" y="280" width="374.8" height="34" rx="6" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5" data-role="span"/>
+<text x="344.2" y="301.5" font-size="13" fill="#245BDB" text-anchor="middle">选 prom-a (含 30 s 宽限)</text>
+<rect x="533.5" y="280" width="563.1" height="34" rx="6" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="span"/>
+<text x="815.1" y="301.5" font-size="13" fill="#245BDB" text-anchor="middle">120 s 切至 prom-b (剥离 replica 标签)</text>
+<polyline points="155.8,332 1115.7,332" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1115.7,326 1125.7,332 1115.7,338" fill="#8F959E"/>
+<line x1="155.8" y1="328" x2="155.8" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="155.8" y="352" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<line x1="344.2" y1="328" x2="344.2" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="344.2" y="352" font-size="12" fill="#646A73" text-anchor="middle">60</text>
+<line x1="438.4" y1="328" x2="438.4" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="438.4" y="352" font-size="12" fill="#646A73" text-anchor="middle">90</text>
+<line x1="532.5" y1="328" x2="532.5" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="532.5" y="352" font-size="12" fill="#646A73" text-anchor="middle">120</text>
+<line x1="720.9" y1="328" x2="720.9" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="720.9" y="352" font-size="12" fill="#646A73" text-anchor="middle">180</text>
+<line x1="909.3" y1="328" x2="909.3" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="909.3" y="352" font-size="12" fill="#646A73" text-anchor="middle">240</text>
+<line x1="1097.7" y1="328" x2="1097.7" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1097.7" y="352" font-size="12" fill="#646A73" text-anchor="middle">300</text>
+<text x="1133.7" y="336.5" font-size="12" fill="#646A73"> s</text>
+<text x="40" y="398" font-size="12" fill="#646A73" data-role="source">来源：Thanos pkg/dedup 惩罚去重状态机源码与 15 s 抓取周期算例</text>
+</svg>

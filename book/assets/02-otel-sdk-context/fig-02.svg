@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">55 字节 traceparent 编码四段定长字段实现跨语言贯通</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">四段小写十六进制由连字符 - 拼接；任一字段越界或全零 ID 均触发整条头丢弃并重建新根</text>
+<rect x="40" y="144" width="1120" height="46" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="callout"/>
+<rect x="40" y="144" width="4" height="46" rx="2" fill="#BBBFC4"/>
+<text x="60" y="171.9" font-size="14" fill="#646A73" font-weight="bold">结论：</text>
+<text x="114.4" y="171.9" font-size="14" fill="#1F2329">总长 2+1+32+1+16+1+2 = 55 字节 ASCII；配套 tracestate 最多携带 32 个厂商键值对（总长 ≤512 B）</text>
+<rect x="40" y="214" width="238" height="118" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="254" cy="240" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="254" y="244.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">1</text>
+<text x="60" y="254.3" font-size="18" fill="#1F2329" font-weight="bold">version</text>
+<text x="60" y="283.9" font-size="14" fill="#646A73">2 位十六进制 (1 B)</text>
+<text x="60" y="305.9" font-size="14" fill="#646A73">固定 00 · ff 拒收</text>
+<rect x="334" y="214" width="238" height="118" rx="12" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="step"/>
+<circle cx="548" cy="240" r="13" fill="#E1EAFF" stroke="#3370FF" stroke-width="2"/>
+<text x="548" y="244.5" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">2</text>
+<text x="354" y="254.3" font-size="18" fill="#1F2329" font-weight="bold">trace-id</text>
+<text x="354" y="283.9" font-size="14" fill="#646A73">32 位十六进制 (16 B)</text>
+<text x="354" y="305.9" font-size="14" fill="#646A73">128 bit · 全 0 无效</text>
+<rect x="628" y="214" width="238" height="118" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="step"/>
+<circle cx="842" cy="240" r="13" fill="#E1EAFF" stroke="#3370FF" stroke-width="2"/>
+<text x="842" y="244.5" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">3</text>
+<text x="648" y="254.3" font-size="18" fill="#1F2329" font-weight="bold">parent-id</text>
+<text x="648" y="283.9" font-size="14" fill="#646A73">16 位十六进制 (8 B)</text>
+<text x="648" y="305.9" font-size="14" fill="#646A73">64 bit · 上游 Span</text>
+<rect x="922" y="214" width="238" height="118" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="step"/>
+<circle cx="1136" cy="240" r="13" fill="#FFF1E0" stroke="#FF8800" stroke-width="2"/>
+<text x="1136" y="244.5" font-size="13" fill="#D46B08" font-weight="bold" text-anchor="middle">4</text>
+<text x="942" y="254.3" font-size="18" fill="#1F2329" font-weight="bold">trace-flags</text>
+<text x="942" y="283.9" font-size="14" fill="#646A73">2 位十六进制 (1 B)</text>
+<text x="942" y="305.9" font-size="14" fill="#646A73">01 采样 · 00 仅透传</text>
+<polyline points="284,273 318,273" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="318,267 328,273 318,279" fill="#8F959E"/>
+<polyline points="578,273 612,273" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="612,267 622,273 612,279" fill="#8F959E"/>
+<polyline points="872,273 906,273" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="906,267 916,273 906,279" fill="#8F959E"/>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：W3C Trace Context Level 1 Recommendation</text>
+</svg>

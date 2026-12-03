@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 564" width="1200" height="564">
+<rect x="0" y="0" width="1200" height="564" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">五道前置屏障拦截请求，源站 5xx 错误率恒为 0.00%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">请求在抵达反向代理前被丢弃或静默中断时，服务端成功率的分子与分母同步归零，维持 100.00% 假绿灯</text>
+<rect x="40" y="128" width="336" height="158" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="step"/>
+<circle cx="352" cy="154" r="13" fill="#FEF1F1" stroke="#F54A45" stroke-width="2"/>
+<text x="352" y="158.5" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">1</text>
+<text x="60" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">BGP 与运营商网</text>
+<text x="60" y="205.1" font-size="26" fill="#D83931" font-weight="bold">抵达源站 0%</text>
+<text x="60" y="237.9" font-size="14" fill="#646A73">前缀劫持或省际路由黑洞</text>
+<text x="60" y="259.9" font-size="14" fill="#646A73">TCP SYN 半途静默丢弃</text>
+<rect x="432" y="128" width="336" height="158" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="step"/>
+<circle cx="744" cy="154" r="13" fill="#FEF1F1" stroke="#F54A45" stroke-width="2"/>
+<text x="744" y="158.5" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">2</text>
+<text x="452" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">权威 DNS 解析</text>
+<text x="452" y="205.1" font-size="26" fill="#D83931" font-weight="bold">解析失败 100%</text>
+<text x="452" y="237.9" font-size="14" fill="#646A73">NS 委派断裂返回 SERVFAIL</text>
+<text x="452" y="259.9" font-size="14" fill="#646A73">终端卡死在域名寻址阶段</text>
+<rect x="824" y="128" width="336" height="158" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="step"/>
+<circle cx="1136" cy="154" r="13" fill="#FFF1E0" stroke="#FF8800" stroke-width="2"/>
+<text x="1136" y="158.5" font-size="13" fill="#D46B08" font-weight="bold" text-anchor="middle">3</text>
+<text x="844" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">CDN 边缘 TLS</text>
+<text x="844" y="205.1" font-size="26" fill="#D46B08" font-weight="bold">握手直接断连</text>
+<text x="844" y="237.9" font-size="14" fill="#646A73">边缘证书过期或 OCSP 失效</text>
+<text x="844" y="259.9" font-size="14" fill="#646A73">ClientHello 在边缘被拒</text>
+<rect x="40" y="342" width="336" height="158" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="step"/>
+<circle cx="352" cy="368" r="13" fill="#FFF1E0" stroke="#FF8800" stroke-width="2"/>
+<text x="352" y="372.5" font-size="13" fill="#D46B08" font-weight="bold" text-anchor="middle">4</text>
+<text x="60" y="382.3" font-size="18" fill="#1F2329" font-weight="bold">前端 JS 产物</text>
+<text x="60" y="419.1" font-size="26" fill="#D46B08" font-weight="bold">API 调用 0 次</text>
+<text x="60" y="451.9" font-size="14" fill="#646A73">入口 HTML 正常返回 200</text>
+<text x="60" y="473.9" font-size="14" fill="#646A73">主包语法错误致页面白屏</text>
+<rect x="432" y="342" width="336" height="158" rx="12" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="step"/>
+<circle cx="744" cy="368" r="13" fill="#E4FAE1" stroke="#34C724" stroke-width="2"/>
+<text x="744" y="372.5" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">5</text>
+<text x="452" y="382.3" font-size="18" fill="#1F2329" font-weight="bold">源站网关与服务</text>
+<text x="452" y="419.1" font-size="26" fill="#2EA121" font-weight="bold">SLI 100.00%</text>
+<text x="452" y="451.9" font-size="14" fill="#646A73">仅统计已进入网关的流量</text>
+<text x="452" y="473.9" font-size="14" fill="#646A73">0 个错误请求让告警静默</text>
+<polyline points="382,207 416,207" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="416,201 426,207 416,213" fill="#8F959E"/>
+<polyline points="774,207 808,207" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="808,201 818,207 808,213" fill="#8F959E"/>
+<polyline points="992,290 992,314 208,314 208,328" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="202,328 208,338 214,328" fill="#8F959E"/>
+<polyline points="382,421 416,421" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="416,415 426,421 416,427" fill="#8F959E"/>
+<text x="40" y="540" font-size="12" fill="#646A73" data-role="source">来源：IETF BGP/DNS/TLS 协议栈分层与服务端可用性 SLI 盲区模型</text>
+</svg>

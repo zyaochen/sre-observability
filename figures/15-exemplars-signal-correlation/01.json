@@ -1,0 +1,17 @@
+{
+  "type": "bars",
+  "title": "显式锚点一跳关联把跨信号排障耗时从 15 min 压至 45 s",
+  "subtitle": "对比传统手工抄写时间窗跨库检索（合计 900 s）与基于 Exemplar / Span Profiles 显式锚点跳转（合计 45 s）",
+  "source": "来源：SRE 线上 P99 毛刺排障实测动作拆解与本文算例",
+  "unit": " s",
+  "series": [
+    { "name": "手工时间窗对齐 (合计 900 s)", "tone": "risk" },
+    { "name": "显式锚点一跳跳转 (合计 45 s)", "tone": "good" }
+  ],
+  "rows": [
+    { "label": "指标毛刺 → 慢 Trace", "values": [240, 10] },
+    { "label": "慢 Span → 异常日志", "values": [210, 10] },
+    { "label": "慢 Span → CPU 火焰图", "values": [270, 15] },
+    { "label": "Pod 重启 → K8s 事件", "values": [180, 10] }
+  ]
+}

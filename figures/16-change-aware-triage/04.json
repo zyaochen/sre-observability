@@ -1,0 +1,25 @@
+{
+  "type": "sequence",
+  "title": "告警触发后 5 秒内完成时空交集检索与变更嫌疑度排序",
+  "subtitle": "平时异步汇聚全量变更入库，战时由分诊引擎在 35 ms 内联查本服务及上游依赖的变更窗口",
+  "source": "来源：OTel Collector Webhook 接收器与 ClickHouse 时空索引关联流程",
+  "actors": [
+    { "name": "变更控制面", "sub": "Argo / OpenFeature", "tone": "base" },
+    { "name": "OTel 网关", "sub": "CloudEvents 校验", "tone": "main" },
+    { "name": "ClickHouse", "sub": "change_events 表", "tone": "main" },
+    { "name": "Alertmanager", "sub": "SLO 告警路由", "tone": "contrast" },
+    { "name": "Triage 引擎", "sub": "时空拓扑评分", "tone": "good" }
+  ],
+  "sections": [
+    { "at": 0, "label": "阶段一：平时异步接入统一变更事件流" },
+    { "at": 2, "label": "阶段二：告警触发 5 s 内完成时空与拓扑反查" }
+  ],
+  "messages": [
+    { "from": "变更控制面", "to": "OTel 网关", "text": "发送 CloudEvents v1.0 变更载荷 (含 cell)" },
+    { "from": "OTel 网关", "to": "ClickHouse", "text": "补齐拓扑标签后写入 (< 1 s 可见)" },
+    { "from": "Alertmanager", "to": "Triage 引擎", "text": "推送告警 (checkout, use1-az2, p99 > 250 ms)" },
+    { "from": "Triage 引擎", "to": "ClickHouse", "text": "联查 [-30 min, +2 min] 同 cell 与上游变更" },
+    { "from": "ClickHouse", "to": "Triage 引擎", "text": "35 ms 返回 3 条候选事件及时间衰减分", "reply": true },
+    { "from": "Triage 引擎", "to": "Alertmanager", "text": "总耗时 < 5 s 附上 Top-1 嫌疑开关与回滚入口", "reply": true }
+  ]
+}

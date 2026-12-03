@@ -1,0 +1,57 @@
+{
+  "type": "compare",
+  "title": "同可用区拓扑路由配合 VPC 终端节点彻底归零跨区流量费",
+  "subtitle": "三可用区（3-AZ）Kubernetes 集群日产 10 TB 遥测数据的三种采集路由拓扑对比",
+  "source": "来源：Kubernetes Service trafficDistribution (KEP-4444) 与 AWS S3 Gateway Endpoint 规范",
+  "cards": [
+    {
+      "id": "①",
+      "icon": "✗",
+      "title": "默认 Service 轮询",
+      "subtitle": "kube-proxy 全集群均分",
+      "tone": "base",
+      "verdict": "昂贵 · 66.7% 流量跨 AZ",
+      "rows": [
+        ["路由策略", "跨 3 个 AZ 随机转发"],
+        ["跨区比例", "稳态 66.7% 流量跨区"],
+        ["压缩位置", "中心网关层才做压缩"],
+        ["网络月费", "$4,000.00/mo (按 $0.02/GB)"],
+        ["单区故障", "自动容灾但长期多付税"]
+      ],
+      "foot": "未压缩 OTLP 跨可用区往返双重计费"
+    },
+    {
+      "id": "②",
+      "icon": "✓",
+      "title": "边缘压缩 + 哈希汇聚",
+      "subtitle": "Tail Sampling 按 TraceID",
+      "tone": "base",
+      "verdict": "折中 · 仅全局链路跨区",
+      "rows": [
+        ["路由策略", "按 TraceID 一致性哈希"],
+        ["跨区比例", "66.7% 跨区但体积缩 8x"],
+        ["压缩位置", "DaemonSet 边缘 ZSTD"],
+        ["网络月费", "$500.00/mo (8:1 压实后)"],
+        ["单区故障", "哈希环秒级重平衡摘除"]
+      ],
+      "foot": "仅对必须跨区拼装的慢错链路付网络费"
+    },
+    {
+      "id": "③",
+      "icon": "✓",
+      "title": "同 AZ 汇聚直写 S3",
+      "subtitle": "trafficDistribution: PreferClose",
+      "primary": true,
+      "tone": "main",
+      "verdict": "推荐 · 跨区网络费归零",
+      "rows": [
+        ["路由策略", "本 AZ 网关优先就近接收"],
+        ["跨区比例", "稳态 0% 跨可用区流量"],
+        ["压缩位置", "边缘 + 同 AZ 列存成块"],
+        ["网络月费", "$0/mo (S3 VPC 网关端点)"],
+        ["单区故障", "本区不可用自动溢出邻区"]
+      ],
+      "foot": "适配全部无状态日志、指标与剖析数据"
+    }
+  ]
+}

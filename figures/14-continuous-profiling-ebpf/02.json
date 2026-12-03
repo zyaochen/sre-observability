@@ -1,0 +1,59 @@
+{
+  "type": "layers",
+  "title": "硬件 PMU 溢出中断与内核栈聚合把常驻开销压进 1%",
+  "subtitle": "从下往上依次为硬件性能计数器中断、eBPF 内核栈回溯折叠、节点守护进程归一化与后端列式存储",
+  "source": "来源：Parca、Grafana Pyroscope 与 OpenTelemetry eBPF Profiler 架构规范",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "后端分析",
+      "note": "Server",
+      "tone": "main",
+      "items": [
+        { "label": "列式剖面存储", "sub": "按服务与标签检索时间窗" },
+        { "label": "离线符号化", "sub": "凭 20 B BuildID 还原函数名" },
+        { "label": "差分火焰图", "sub": "v1.4.1 对比 v1.4.2 算回归" }
+      ]
+    },
+    {
+      "name": "节点代理",
+      "note": "DaemonSet",
+      "tone": "good",
+      "items": [
+        { "label": "10 s 周期排空", "sub": "批量拉取栈哈希与命中次数" },
+        { "label": "地址偏移映射", "sub": "解析 /proc/<pid>/maps 基址" },
+        { "label": "字典压缩上报", "sub": "千核带宽仅 0.608–3.168 MB/s" }
+      ]
+    },
+    {
+      "name": "eBPF 回溯",
+      "note": "BPF_PROG",
+      "tone": "contrast",
+      "items": [
+        { "label": "原生栈展开", "sub": "FP 1.8 μs / DWARF 4.5 μs" },
+        { "label": "解释器栈直读", "sub": "遍历 Python / V8 内存帧" },
+        { "label": "内核原地聚合", "sub": "同调用栈仅累加计数器" }
+      ]
+    },
+    {
+      "name": "硬件 PMU",
+      "note": "Ring 0",
+      "tone": "base",
+      "items": [
+        { "label": "perf_event_open", "sub": "按 CPU cycles 硬件计数溢出" },
+        { "label": "19–99 Hz 质数频", "sub": "错开 100 Hz / 1000 Hz 节拍" },
+        { "label": "空闲核零采样", "sub": "hlt 休眠态不触发 PMU 中断" }
+      ]
+    }
+  ],
+  "side": {
+    "title": "低开销四支柱",
+    "tone": "main",
+    "items": [
+      "硬件溢出免轮询线程",
+      "质数采样防定时共振",
+      "内核哈希省逐次传输",
+      "调试符号移交服务端"
+    ]
+  }
+}

@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 452" width="1200" height="452">
+<rect x="0" y="0" width="1200" height="452" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">质数采样频率打破与 100 Hz 定时器的锁步共振假象</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">整数采样周期与内核或业务定时任务同频锁相会严重放大局部占比，改用互质频率加微抖动恢复无偏估计</text>
+<rect x="40" y="128" width="1120" height="46" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="callout"/>
+<rect x="40" y="128" width="4" height="46" rx="2" fill="#BBBFC4"/>
+<text x="60" y="155.9" font-size="14" fill="#646A73" font-weight="bold">结论：</text>
+<text x="114.4" y="155.9" font-size="14" fill="#1F2329">严禁将采样率设为 100 Hz、250 Hz 或 1000 Hz；生产统一锁定 19 Hz（超大规模集群）或 99 Hz（常规精细剖析）</text>
+<rect x="40" y="198" width="179.2" height="190" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="step"/>
+<circle cx="195.2" cy="224" r="13" fill="#FEF1F1" stroke="#F54A45" stroke-width="2"/>
+<text x="195.2" y="228.5" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">1</text>
+<text x="60" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">100 Hz 整</text>
+<text x="60" y="266.3" font-size="18" fill="#1F2329" font-weight="bold">数频</text>
+<text x="60" y="295.9" font-size="14" fill="#646A73">固定每 10.0 ms</text>
+<text x="60" y="317.9" font-size="14" fill="#646A73">采样</text>
+<text x="60" y="339.9" font-size="14" fill="#646A73">与 100 Hz/1000 Hz</text>
+<text x="60" y="361.9" font-size="14" fill="#646A73">同相</text>
+<rect x="275.2" y="198" width="179.2" height="190" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="step"/>
+<circle cx="430.4" cy="224" r="13" fill="#FEF1F1" stroke="#F54A45" stroke-width="2"/>
+<text x="430.4" y="228.5" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">2</text>
+<text x="295.2" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">锁步共振</text>
+<text x="295.2" y="266.3" font-size="18" fill="#1F2329" font-weight="bold">偏差</text>
+<text x="295.2" y="295.9" font-size="14" fill="#646A73">每次撞上 0.5 ms 定</text>
+<text x="295.2" y="317.9" font-size="14" fill="#646A73">时器</text>
+<text x="295.2" y="339.9" font-size="14" fill="#646A73">5% 真实占比虚标成</text>
+<text x="295.2" y="361.9" font-size="14" fill="#646A73">100%</text>
+<rect x="510.4" y="198" width="179.2" height="190" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="step"/>
+<circle cx="665.6" cy="224" r="13" fill="#E1EAFF" stroke="#3370FF" stroke-width="2"/>
+<text x="665.6" y="228.5" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">3</text>
+<text x="530.4" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">切换</text>
+<text x="530.4" y="266.3" font-size="18" fill="#1F2329" font-weight="bold">19/99 Hz</text>
+<text x="530.4" y="295.9" font-size="14" fill="#646A73">99 Hz 周期</text>
+<text x="530.4" y="317.9" font-size="14" fill="#646A73">10.101 ms</text>
+<text x="530.4" y="339.9" font-size="14" fill="#646A73">每次采样漂移</text>
+<text x="530.4" y="361.9" font-size="14" fill="#646A73">0.101 ms</text>
+<rect x="745.6" y="198" width="179.2" height="190" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="step"/>
+<circle cx="900.8" cy="224" r="13" fill="#E4FAE1" stroke="#34C724" stroke-width="2"/>
+<text x="900.8" y="228.5" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">4</text>
+<text x="765.6" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">周期随机</text>
+<text x="765.6" y="266.3" font-size="18" fill="#1F2329" font-weight="bold">抖动</text>
+<text x="765.6" y="295.9" font-size="14" fill="#646A73">微调硬件溢出阈值</text>
+<text x="765.6" y="317.9" font-size="14" fill="#646A73">打散同步协程调度</text>
+<text x="765.6" y="339.9" font-size="14" fill="#646A73">节拍</text>
+<rect x="980.8" y="198" width="179.2" height="190" rx="12" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="step"/>
+<circle cx="1136" cy="224" r="13" fill="#E4FAE1" stroke="#34C724" stroke-width="2"/>
+<text x="1136" y="228.5" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">5</text>
+<text x="1000.8" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">无偏统计</text>
+<text x="1000.8" y="266.3" font-size="18" fill="#1F2329" font-weight="bold">收敛</text>
+<text x="1000.8" y="295.9" font-size="14" fill="#646A73">10 s 采集 990 个独</text>
+<text x="1000.8" y="317.9" font-size="14" fill="#646A73">立点</text>
+<text x="1000.8" y="339.9" font-size="14" fill="#646A73">函数宽度忠实映</text>
+<text x="1000.8" y="361.9" font-size="14" fill="#646A73">射 CPU</text>
+<polyline points="225.2,293 259.2,293" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="259.2,287 269.2,293 259.2,299" fill="#8F959E"/>
+<polyline points="460.4,293 494.4,293" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="494.4,287 504.4,293 494.4,299" fill="#8F959E"/>
+<polyline points="695.6,293 729.6,293" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="729.6,287 739.6,293 729.6,299" fill="#8F959E"/>
+<polyline points="930.8,293 964.8,293" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="964.8,287 974.8,293 964.8,299" fill="#8F959E"/>
+<text x="40" y="428" font-size="12" fill="#646A73" data-role="source">来源：Linux perf_event 采样机制与 Google-Wide Profiling 随机化周期设计</text>
+</svg>

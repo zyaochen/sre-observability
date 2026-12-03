@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="26" fill="#1F2329" font-weight="bold" data-role="title">清退僵尸序列叠加动态降采样将观测税率从 15%–25% 压至 5.85%–7.50%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">月度云底座 $1,200,000 下，常规集群（15.00% 税率）与重度集群（25.00% 税率）五阶段压降曲线</text>
+<text x="40" y="140" font-size="12" fill="#646A73">可观测账单占云底座比例 (观测税率)（%）</text>
+<line x1="72.4" y1="452" x2="886.2" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="62.4" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="72.4" y1="352" x2="886.2" y2="352" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="356" font-size="12" fill="#646A73" text-anchor="end">10</text>
+<line x1="72.4" y1="252" x2="886.2" y2="252" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="256" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<line x1="72.4" y1="152" x2="886.2" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="156" font-size="12" fill="#646A73" text-anchor="end">30</text>
+<text x="72.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">P0 初始裸跑</text>
+<text x="275.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">P1 清半数僵尸</text>
+<text x="479.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">P2 清 80% 僵尸</text>
+<text x="682.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">P3 降采样 15%</text>
+<text x="886.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">P4 降采样 25%</text>
+<text x="479.3" y="498" font-size="12" fill="#646A73" text-anchor="middle">可观测性 FinOps 治理五阶段推进里程碑</text>
+<polyline points="72.4,302 275.8,347 479.3,374 682.7,385.7 886.2,393.5" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="72.4" cy="302" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="80.4" y="292" font-size="12" fill="#245BDB" font-weight="bold">15%</text>
+<circle cx="275.8" cy="347" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="275.8" y="335" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">10.5%</text>
+<circle cx="479.3" cy="374" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="479.3" y="396" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">7.8%</text>
+<circle cx="682.7" cy="385.7" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="682.7" y="407.7" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">6.63%</text>
+<circle cx="886.2" cy="393.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<polyline points="72.4,202 275.8,277 479.3,352 682.7,367 886.2,377" fill="none" stroke="#FF8800" stroke-width="2.5"/>
+<circle cx="72.4" cy="202" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="80.4" y="192" font-size="12" fill="#D46B08" font-weight="bold">25%</text>
+<circle cx="275.8" cy="277" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="283.8" y="267" font-size="12" fill="#D46B08" font-weight="bold">17.5%</text>
+<circle cx="479.3" cy="352" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="487.3" y="342" font-size="12" fill="#D46B08" font-weight="bold">10%</text>
+<circle cx="682.7" cy="367" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="682.7" y="355" font-size="12" fill="#D46B08" font-weight="bold" text-anchor="middle">8.5%</text>
+<circle cx="886.2" cy="377" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="898.2" y="378" font-size="13" fill="#D46B08" font-weight="bold">重度集群 ($300k -＞ $90.0k/mo)</text>
+<text x="898.2" y="394" font-size="12" fill="#D46B08">7.5%</text>
+<text x="898.2" y="412" font-size="13" fill="#245BDB" font-weight="bold">常规集群 ($180k -＞ $70.2k/mo)</text>
+<text x="898.2" y="428" font-size="12" fill="#245BDB">5.85%</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：tools/arith.py obs_roi 复算（僵尸率 60%/75%、清退覆盖 80%、降采样再省 25%）</text>
+</svg>

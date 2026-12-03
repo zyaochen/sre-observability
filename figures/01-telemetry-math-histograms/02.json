@@ -1,0 +1,50 @@
+{
+  "type": "table",
+  "title": "双峰时延均值掩盖超时，跨实例平均 P99 失真",
+  "subtitle": "对比同一集群 1,000 QPS 下的四种统计口径：算术均值与跨 Pod 平均分位数均会漏报长尾故障",
+  "source": "来源：本文第 1 章双峰混合分布与 10 实例偏斜流量算例",
+  "columns": [
+    "线上场景与流量分布",
+    "算术均值 avg",
+    "中位数 P50",
+    "P95 时延",
+    "真实全局 P99",
+    "错误口径结果"
+  ],
+  "rows": [
+    [
+      "单峰健康基线（全缓存命中）",
+      "12 ms",
+      "11 ms",
+      "18 ms",
+      { "text": "22 ms", "tone": "good" },
+      "avg = 12 ms（偶然吻合）"
+    ],
+    [
+      "双峰锁争用（98% 2 ms + 2% 502 ms）",
+      { "text": "12 ms", "tone": "risk", "bold": true },
+      "2 ms",
+      "2 ms",
+      { "text": "502 ms", "tone": "risk", "bold": true },
+      "看 avg/P95 误判全绿"
+    ],
+    [
+      "热点分片（1 Pod 910 QPS 慢 + 9 Pod 10 QPS 快）",
+      "82 ms",
+      "10 ms",
+      "780 ms",
+      { "text": "850 ms", "tone": "risk", "bold": true },
+      { "text": "avg(p99) = 99 ms", "tone": "risk", "bold": true }
+    ],
+    [
+      "直方图按桶求和再求分位数（正确姿势）",
+      "82 ms",
+      "10 ms",
+      "780 ms",
+      { "text": "850 ms", "tone": "good", "bold": true },
+      { "text": "误差 ≤ 1%（指数桶）", "tone": "good" }
+    ]
+  ],
+  "highlight_row": 3,
+  "tone": "good"
+}

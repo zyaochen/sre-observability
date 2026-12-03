@@ -1,0 +1,40 @@
+{
+  "type": "tree",
+  "title": "按单调性、可合并性与精度分流遥测指标原语",
+  "subtitle": "埋点与看板评审时顺着四个问题走到底，杜绝拿 Gauge 记增量、拿 Summary 聚集群分位数",
+  "source": "来源：OpenTelemetry Metrics API 规范与本文第 6 章 Runbook",
+  "root": {
+    "label": "待观测生产信号",
+    "sub": "先问数值语义与聚合目标",
+    "tone": "main",
+    "children": [
+      {
+        "label": "单调只增累计事件",
+        "sub": "请求数 / 错误数 / 字节数",
+        "tone": "base",
+        "children": [
+          { "label": "长驻进程用 Counter", "sub": "配合 Created 时间戳防漏首增" },
+          { "label": "短命任务推事件流", "sub": "禁靠 15 s 拉取赌重启间隔" }
+        ]
+      },
+      {
+        "label": "可升可降瞬时水位",
+        "sub": "队列深度 / 并发连接 / 温度",
+        "tone": "base",
+        "children": [
+          { "label": "稳态水位用 Gauge", "sub": "禁对 Gauge 调用 rate()" },
+          { "label": "亚秒微突发抓极值", "sub": "附加窗口高水位或 ≥4 Hz 采样" }
+        ]
+      },
+      {
+        "label": "跨实例时延与大小分布",
+        "sub": "SLO P99 / 响应体字节分布",
+        "tone": "good",
+        "children": [
+          { "label": "集群聚合用指数直方图", "sub": "Native Histogram / DDSketch", "emph": true },
+          { "label": "压测探针强制开环调度", "sub": "HDRHistogram 补齐排队等待" }
+        ]
+      }
+    ]
+  }
+}

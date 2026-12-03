@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 628" width="1200" height="628">
+<rect x="0" y="0" width="1200" height="628" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">OTel GenAI 语义约定将多步 Agent 调用收敛为四层标准树</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">自顶向下按 ParentSpanId 嵌套；Baggage 贯穿租户身份与单轮美元预算上限</text>
+<rect x="40" y="128" width="926.4" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="178.3" font-size="18" fill="#245BDB" font-weight="bold">会话入口层</text>
+<rect x="196" y="144" width="371.2" height="56" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="layer-chip"/>
+<text x="381.6" y="167" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">invoke_agent 根 Span</text>
+<text x="381.6" y="187" font-size="12" fill="#646A73" text-anchor="middle">gen_ai.operation.name=invoke_agent / conversation.id</text>
+<rect x="579.2" y="144" width="371.2" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="764.8" y="167" font-size="14" fill="#1F2329" text-anchor="middle">W3C Baggage 预算信封</text>
+<text x="764.8" y="187" font-size="12" fill="#646A73" text-anchor="middle">tenant.id / feature.id / max_turn_usd=0.80</text>
+<polyline points="503.2,219 503.2,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="497.2,231 503.2,241 509.2,231" fill="#8F959E"/>
+<rect x="40" y="244" width="926.4" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="294.3" font-size="18" fill="#646A73" font-weight="bold">规划反思层</text>
+<rect x="196" y="260" width="371.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="381.6" y="283" font-size="14" fill="#1F2329" text-anchor="middle">Plan / Reflection 迭代步</text>
+<text x="381.6" y="303" font-size="12" fill="#646A73" text-anchor="middle">agent.step_index=1..8 / finish_reasons</text>
+<rect x="579.2" y="260" width="371.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="764.8" y="283" font-size="14" fill="#1F2329" text-anchor="middle">Sub-Agent 委派子树</text>
+<text x="764.8" y="303" font-size="12" fill="#646A73" text-anchor="middle">共享父级剩余 Token 额度且锁 max_depth=3</text>
+<polyline points="503.2,335 503.2,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="497.2,347 503.2,357 509.2,347" fill="#8F959E"/>
+<rect x="40" y="360" width="926.4" height="88" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="410.3" font-size="18" fill="#D46B08" font-weight="bold">工具检索层</text>
+<rect x="196" y="376" width="371.2" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="381.6" y="399" font-size="14" fill="#1F2329" text-anchor="middle">execute_tool 外部动作</text>
+<text x="381.6" y="419" font-size="12" fill="#646A73" text-anchor="middle">gen_ai.tool.name / tool.call.id / args_hash</text>
+<rect x="579.2" y="376" width="371.2" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="764.8" y="399" font-size="14" fill="#1F2329" text-anchor="middle">RAG 向量检索与重排</text>
+<text x="764.8" y="419" font-size="12" fill="#646A73" text-anchor="middle">db.system / top_k=8 / rerank_score_p50</text>
+<polyline points="503.2,451 503.2,463" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="497.2,463 503.2,473 509.2,463" fill="#8F959E"/>
+<rect x="40" y="476" width="926.4" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="526.3" font-size="18" fill="#2EA121" font-weight="bold">模型推理层</text>
+<rect x="196" y="492" width="371.2" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="381.6" y="515" font-size="14" fill="#1F2329" text-anchor="middle">chat 流式生成 Span</text>
+<text x="381.6" y="535" font-size="12" fill="#646A73" text-anchor="middle">usage.input_tokens / output_tokens / cache_read</text>
+<rect x="579.2" y="492" width="371.2" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="764.8" y="515" font-size="14" fill="#1F2329" text-anchor="middle">推理引擎内核指标</text>
+<text x="764.8" y="535" font-size="12" fill="#646A73" text-anchor="middle">server.time_to_first_token / time_per_output_token</text>
+<rect x="978.4" y="128" width="181.6" height="436" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="side"/>
+<text x="1069.2" y="162" font-size="18" fill="#245BDB" font-weight="bold" text-anchor="middle">跨层守恒护栏</text>
+<rect x="994.4" y="184" width="149.6" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1069.2" y="211" font-size="14" fill="#1F2329" text-anchor="middle">W3C traceparent</text>
+<rect x="994.4" y="238" width="149.6" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1069.2" y="265" font-size="14" fill="#1F2329" text-anchor="middle">SHA-256 指纹去重</text>
+<rect x="994.4" y="292" width="149.6" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1069.2" y="319" font-size="14" fill="#1F2329" text-anchor="middle">累计成本硬熔断</text>
+<text x="40" y="604" font-size="12" fill="#646A73" data-role="source">来源：OpenTelemetry Semantic Conventions for GenAI Spans &amp; Agentic Systems (v1.29+)</text>
+</svg>

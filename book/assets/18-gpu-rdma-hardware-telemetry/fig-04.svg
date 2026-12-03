@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 628" width="1200" height="628">
+<rect x="0" y="0" width="1200" height="628" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">边缘毫秒环存加双轨分流，兼顾 50 ms 保真与 864 MiB 内存</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">万卡（16,384 GPU）集群不在中心 TSDB 硬扛 589.82 万点/秒，而靠节点 60 s 环存按需切片</text>
+<rect x="40" y="128" width="901" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#2EA121" font-weight="bold">中心消费层</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">864 MiB 稳态</text>
+<rect x="196" y="144" width="235" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="313.5" y="167" font-size="14" fill="#1F2329" text-anchor="middle">分布式 TSDB</text>
+<text x="313.5" y="187" font-size="12" fill="#646A73" text-anchor="middle">294,912 序列 · 2.32 GB/day</text>
+<rect x="443" y="144" width="235" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="560.5" y="167" font-size="14" fill="#1F2329" text-anchor="middle">ClickHouse 波形表</text>
+<text x="560.5" y="187" font-size="12" fill="#646A73" text-anchor="middle">仅存异常前后 60 s 毫秒点</text>
+<rect x="690" y="144" width="235" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="807.5" y="167" font-size="14" fill="#1F2329" text-anchor="middle">调度器健康门禁</text>
+<text x="807.5" y="187" font-size="12" fill="#646A73" text-anchor="middle">联动热备节点隔离与驱逐</text>
+<polyline points="490.5,219 490.5,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="484.5,231 490.5,241 496.5,231" fill="#8F959E"/>
+<rect x="40" y="244" width="901" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="284.8" font-size="18" fill="#245BDB" font-weight="bold">双轨分流层</text>
+<text x="60" y="306.2" font-size="12" fill="#646A73">300x 降载</text>
+<rect x="196" y="260" width="235" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="313.5" y="283" font-size="14" fill="#1F2329" text-anchor="middle">稳态 15 s 摘要流</text>
+<text x="313.5" y="303" font-size="12" fill="#646A73" text-anchor="middle">上报窗口 max / p99 / mean</text>
+<rect x="443" y="260" width="235" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="560.5" y="283" font-size="14" fill="#1F2329" text-anchor="middle">硬件越限触发器</text>
+<text x="560.5" y="303" font-size="12" fill="#646A73" text-anchor="middle">＞ 850 W 或降频位触发冻结</text>
+<rect x="690" y="260" width="235" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="807.5" y="283" font-size="14" fill="#1F2329" text-anchor="middle">瞬态 50 ms 转储流</text>
+<text x="807.5" y="303" font-size="12" fill="#646A73" text-anchor="middle">异步压缩上传完整阶跃波形</text>
+<polyline points="490.5,335 490.5,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="484.5,347 490.5,357 496.5,347" fill="#8F959E"/>
+<rect x="40" y="360" width="901" height="88" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="400.8" font-size="18" fill="#D46B08" font-weight="bold">边缘环存层</text>
+<text x="60" y="422.2" font-size="12" fill="#646A73">60 s 无锁窗</text>
+<rect x="196" y="376" width="235" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="313.5" y="399" font-size="14" fill="#1F2329" text-anchor="middle">内存 RingBuffer</text>
+<text x="313.5" y="419" font-size="12" fill="#646A73" text-anchor="middle">单机 8 卡仅占 4.00 MiB</text>
+<rect x="443" y="376" width="235" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="560.5" y="399" font-size="14" fill="#1F2329" text-anchor="middle">峰值包络保持器</text>
+<text x="560.5" y="419" font-size="12" fill="#646A73" text-anchor="middle">拦截 600 W→1000 W 尖峰</text>
+<rect x="690" y="376" width="235" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="807.5" y="399" font-size="14" fill="#1F2329" text-anchor="middle">标签基数门禁</text>
+<text x="807.5" y="419" font-size="12" fill="#646A73" text-anchor="middle">严禁拼接 step_id 与 qp_num</text>
+<polyline points="490.5,451 490.5,463" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="484.5,463 490.5,473 496.5,463" fill="#8F959E"/>
+<rect x="40" y="476" width="901" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="516.8" font-size="18" fill="#646A73" font-weight="bold">硬件寄存器</text>
+<text x="60" y="538.2" font-size="12" fill="#646A73">50–100 ms</text>
+<rect x="196" y="492" width="235" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="313.5" y="515" font-size="14" fill="#1F2329" text-anchor="middle">GPU GPM / NVML</text>
+<text x="313.5" y="535" font-size="12" fill="#646A73" text-anchor="middle">100 ms 读功率/频率/Tensor</text>
+<rect x="443" y="492" width="235" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="560.5" y="515" font-size="14" fill="#1F2329" text-anchor="middle">ConnectX mlx5</text>
+<text x="560.5" y="535" font-size="12" fill="#646A73" text-anchor="middle">50 ms 读 sysfs 硬件计数器</text>
+<rect x="690" y="492" width="235" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="807.5" y="515" font-size="14" fill="#1F2329" text-anchor="middle">光模块 CMIS DOM</text>
+<text x="807.5" y="535" font-size="12" fill="#646A73" text-anchor="middle">秒级读收发光功率与误码率</text>
+<rect x="953" y="128" width="207" height="436" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="side"/>
+<text x="1056.5" y="162" font-size="18" fill="#245BDB" font-weight="bold" text-anchor="middle">背压与隔离红线</text>
+<rect x="969" y="184" width="175" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1056.5" y="211" font-size="14" fill="#1F2329" text-anchor="middle">守护进程绑独立系统核</text>
+<rect x="969" y="238" width="175" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1056.5" y="265" font-size="14" fill="#1F2329" text-anchor="middle">单机采集 CPU ＜ 0.5%</text>
+<rect x="969" y="292" width="175" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1056.5" y="319" font-size="14" fill="#1F2329" text-anchor="middle">中心拒收 50 ms 全量流</text>
+<rect x="969" y="346" width="175" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1056.5" y="373" font-size="14" fill="#1F2329" text-anchor="middle">故障时不阻塞训练进程</text>
+<text x="40" y="604" font-size="12" fill="#646A73" data-role="source">来源：tools/arith.py cardinality / gorilla 复算与大规模 AI 集群双轨遥测架构</text>
+</svg>

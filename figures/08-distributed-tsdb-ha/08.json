@@ -1,0 +1,48 @@
+{
+  "type": "layers",
+  "title": "三层区域自治架构将跨洋遥测带宽压缩 2000 倍且断网不断警",
+  "subtitle": "借鉴 Google Monarch 区域自治原则：原始序列不出可用区，跨洋专线仅汇聚 60 s 步长的服务级 SLO 指标",
+  "source": "来源：Google Monarch (VLDB 2020) 与 tools/arith.py recording_speedup 200000 400 24 15 60",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "全球汇聚层",
+      "note": "0.04 MB/s",
+      "tone": "main",
+      "items": [
+        { "label": "全球战情总览", "sub": "仅收 20,000 条 SLO" },
+        { "label": "跨洋 2000x 压缩", "sub": "月传仅 103.68 GB" },
+        { "label": "GSLB 切流判据", "sub": "聚合区域 Burn Rate" }
+      ]
+    },
+    {
+      "name": "区域底座层",
+      "note": "零跨洋流量费",
+      "tone": "good",
+      "items": [
+        { "label": "区域时序底座", "sub": "留存 14 d 原始块" },
+        { "label": "同区 S3 归档", "sub": "365 d 降采样块" },
+        { "label": "区域 Ruler", "sub": "评估跨 AZ 容量告警" }
+      ]
+    },
+    {
+      "name": "边缘自治层",
+      "note": "10M 原始序列",
+      "tone": "base",
+      "items": [
+        { "label": "双副本边缘抓取", "sub": "15 s 采集 · 断网可警" },
+        { "label": "边缘预聚合规则", "sub": "500:1 收敛 × 60 s" },
+        { "label": "规避全量直推", "sub": "免除 80.0 MB/s 推流" }
+      ]
+    }
+  ],
+  "side": {
+    "title": "全量直推反模式",
+    "tone": "risk",
+    "items": [
+      "直推 80.0 MB/s",
+      "月传 207.36 TB",
+      "光缆断连即失明"
+    ]
+  }
+}

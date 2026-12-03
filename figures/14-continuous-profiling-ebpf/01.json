@@ -1,0 +1,39 @@
+{
+  "type": "timeline",
+  "title": "临时登录节点抓取 perf 永远晚于 90 秒瞬态尖峰恢复",
+  "subtitle": "从 0 s 突发 CPU 飙升至 98% 到 90 s 自动回落，人工排障链路在 130 s 挂载 perf 时现场已彻底消失",
+  "source": "来源：Google-Wide Profiling (IEEE Micro 2010) 瞬态异常捕获模型与生产排障时序",
+  "axis": {
+    "min": 0,
+    "max": 240,
+    "ticks": [0, 45, 90, 130, 190, 240],
+    "unit": " s"
+  },
+  "lanes": [
+    {
+      "label": "线上节点负载",
+      "spans": [
+        { "start": 0, "end": 90, "text": "CPU 飙至 98% (90 s)", "tone": "risk", "emph": true },
+        { "start": 90, "end": 240, "text": "尖峰消退回落至 22%", "tone": "base" }
+      ]
+    },
+    {
+      "label": "事后 perf 抓包",
+      "spans": [
+        { "start": 0, "end": 45, "text": "指标评估触发告警", "tone": "contrast" },
+        { "start": 45, "end": 130, "text": "登录跳板机找容器", "tone": "contrast" },
+        { "start": 130, "end": 190, "text": "perf record 空采 60 s", "tone": "risk", "dashed": true }
+      ]
+    },
+    {
+      "label": "全集群持续剖析",
+      "spans": [
+        { "start": 0, "end": 240, "text": "19–99 Hz 常驻采样完整留存 90 s 异常火焰图", "tone": "good", "emph": true }
+      ]
+    }
+  ],
+  "markers": [
+    { "at": 90, "label": "90 s 现场消失", "tone": "risk" },
+    { "at": 130, "label": "130 s 才挂上 perf", "tone": "contrast" }
+  ]
+}

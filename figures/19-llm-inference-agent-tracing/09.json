@@ -1,0 +1,74 @@
+{
+  "type": "tree",
+  "title": "大模型流式卡顿、KV 抢占与 Agent 死循环排障决策树",
+  "subtitle": "线上告警触发后先分流引擎层（TTFT/TPOT/KV）与编排层（循环次数/单轮成本）",
+  "root": {
+    "label": "LLM / Agent 线上异常",
+    "sub": "查 Goodput 达标率与千轮成本突变",
+    "children": [
+      {
+        "label": "TTFT P99 > 500 ms",
+        "sub": "首字白屏卡顿",
+        "tone": "main",
+        "children": [
+          {
+            "label": "waiting 队列积压 > 0",
+            "sub": "长上下文占满算力 → 拆 PD 或限流"
+          },
+          {
+            "label": "prefix_cache 命中 < 40%",
+            "sub": "轮询打散缓存 → 改前缀哈希路由"
+          }
+        ]
+      },
+      {
+        "label": "TPOT P99 > 25 ms",
+        "sub": "中途吐字顿挫",
+        "tone": "contrast",
+        "children": [
+          {
+            "label": "gpu_cache_usage > 85%",
+            "sub": "抢占重算激增 → 降 max_num_seqs",
+            "emph": true
+          },
+          {
+            "label": "KV 水位低但 ITL 尖刺",
+            "sub": "大 Prefill 插队 → 缩 chunked 块至 512"
+          }
+        ]
+      },
+      {
+        "label": "单轮成本 > 0.80 美元",
+        "sub": "Agent 编排失控",
+        "tone": "risk",
+        "children": [
+          {
+            "label": "args_hash 连续重复 > 2",
+            "sub": "工具静默软错 → 强制抛错并硬熔断",
+            "emph": true
+          },
+          {
+            "label": "子 Agent 扇出深度 > 3",
+            "sub": "递归爆炸 → 锁 max_depth=3 共享额度"
+          }
+        ]
+      },
+      {
+        "label": "链路断层或网关 OOM",
+        "sub": "遥测管道自障",
+        "tone": "base",
+        "children": [
+          {
+            "label": "chat Span 耗时仅数毫秒",
+            "sub": "生成器返回即关 Span → 移至流尾 [DONE]"
+          },
+          {
+            "label": "Collector 堆内存飙升",
+            "sub": "关 capture_content 改哈希指针外置"
+          }
+        ]
+      }
+    ]
+  },
+  "source": "来源：本文第 1–5 章指标体系与第 6 章 12 项量化 Runbook 汇总"
+}

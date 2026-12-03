@@ -1,0 +1,51 @@
+{
+  "type": "timeline",
+  "title": "5 分钟短命 Pod 退出后，僵尸序列仍钉死 2h Head 内存",
+  "subtitle": "500,000 活跃序列每 5 min 轮转一次（1200%/h），2h 窗口驻留膨胀 25 倍至 12,500,000 条",
+  "source": "来源：Prometheus TSDB Head 切块 GC 机制与 tools/arith.py churn 算例",
+  "axis": {
+    "min": 0,
+    "max": 180,
+    "ticks": [0, 30, 60, 90, 120, 150, 180],
+    "unit": "min"
+  },
+  "lanes": [
+    {
+      "label": "Pod 批次 #1",
+      "spans": [
+        { "start": 0, "end": 5, "text": "运行采样 5 min", "tone": "good" },
+        { "start": 5, "end": 180, "text": "Pod 已销毁，死序列仍钉在索引", "tone": "risk", "dashed": true }
+      ]
+    },
+    {
+      "label": "Pod 批次 #12",
+      "spans": [
+        { "start": 55, "end": 60, "text": "采样 5 min", "tone": "good" },
+        { "start": 60, "end": 180, "text": "倒排链表持续追加新 pod_ip 引用", "tone": "risk", "dashed": true }
+      ]
+    },
+    {
+      "label": "Pod 批次 #24",
+      "spans": [
+        { "start": 115, "end": 120, "text": "采样 5 min", "tone": "good" },
+        { "start": 120, "end": 180, "text": "2h 累积达 25 倍 (35.76 GiB)", "tone": "risk", "emph": true }
+      ]
+    },
+    {
+      "label": "TSDB Head 块",
+      "spans": [
+        { "start": 0, "end": 120, "text": "首段 120 min 活跃写入窗口", "tone": "main" },
+        { "start": 120, "end": 180, "text": "写至 180 min 触发切块与 GC", "tone": "contrast" }
+      ]
+    }
+  ],
+  "markers": [
+    { "at": 120, "label": "120 min 块边界", "tone": "main" },
+    { "at": 180, "label": "180 min 截断回收", "tone": "good" }
+  ],
+  "legend": [
+    { "label": "存活采样期", "tone": "good" },
+    { "label": "死序列驻留期", "tone": "risk" },
+    { "label": "Head 窗口与切块", "tone": "main" }
+  ]
+}

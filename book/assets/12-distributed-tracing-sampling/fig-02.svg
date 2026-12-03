@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 741" width="1200" height="741">
+<rect x="0" y="0" width="1200" height="741" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">入口 0 ms 盲判丢弃，400 ms 后第 7 跳报错失明</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">1% 头部采样在根网关收到请求瞬间掷出 sampled=00（99% 概率），下游即使发生 500 崩溃也无法补齐调用树</text>
+<rect x="40" y="128" width="1120" height="46" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="callout"/>
+<rect x="40" y="128" width="4" height="46" rx="2" fill="#BBBFC4"/>
+<text x="60" y="155.9" font-size="14" fill="#646A73" font-weight="bold">结论：</text>
+<text x="114.4" y="155.9" font-size="14" fill="#1F2329">因果悖论：若让第 7 跳违规强报报错 Span，因前 6 跳已在内存丢弃，后端只能收到缺失上游参数的孤儿节点</text>
+<line x1="180" y1="256" x2="180" y2="677" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="80" y="198" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="180" y="223" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">API 网关</text>
+<text x="180" y="242" font-size="12" fill="#646A73" text-anchor="middle">第 1 跳 Root</text>
+<line x1="460" y1="256" x2="460" y2="677" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="360" y="198" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="460" y="223" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">订单编排</text>
+<text x="460" y="242" font-size="12" fill="#646A73" text-anchor="middle">第 2–6 跳</text>
+<line x1="740" y1="256" x2="740" y2="677" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="640" y="198" width="200" height="58" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="actor"/>
+<text x="740" y="223" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">库存扣减</text>
+<text x="740" y="242" font-size="12" fill="#646A73" text-anchor="middle">第 7 跳 Leaf</text>
+<line x1="1020" y1="256" x2="1020" y2="677" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="920" y="198" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="1020" y="223" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Trace 后端</text>
+<text x="1020" y="242" font-size="12" fill="#646A73" text-anchor="middle">链路存储</text>
+<text x="190" y="290.6" font-size="13" fill="#1F2329">t=0 ms 1% 头采未中 → traceparent</text>
+<text x="190" y="310.6" font-size="13" fill="#1F2329">标 00</text>
+<polyline points="180,319 206,319 206,337 194,337" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="194,331 184,337 194,343" fill="#8F959E"/>
+<text x="190" y="377.6" font-size="13" fill="#1F2329">t=5 ms 透传 00-4bf9.. (sampled=00)</text>
+<polyline points="180,386 448,386" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,380 458,386 448,392" fill="#8F959E"/>
+<text x="470" y="418.6" font-size="13" fill="#1F2329">t=120 ms 级联调用第 7 跳服务</text>
+<polyline points="460,427 728,427" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,421 738,427 728,433" fill="#8F959E"/>
+<text x="750" y="459.6" font-size="13" fill="#1F2329">t=400 ms 锁等待超时抛出 HTTP 500</text>
+<polyline points="740,468 766,468 766,486 754,486" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="754,480 744,486 754,492" fill="#8F959E"/>
+<text x="750" y="526.5" font-size="13" fill="#1F2329">NonRecordingSpan 静默丢弃报错现场</text>
+<polyline points="740,535 1008,535" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="1008,529 1018,535 1008,541" fill="#8F959E"/>
+<text x="730" y="567.5" font-size="13" fill="#1F2329" text-anchor="end">t=405 ms 向上游返回 500 错误</text>
+<polyline points="740,576 472,576" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="472,570 462,576 472,582" fill="#8F959E"/>
+<text x="190" y="608.5" font-size="13" fill="#1F2329">t=412 ms 指标记 500，全链路 0 条</text>
+<text x="190" y="628.5" font-size="13" fill="#1F2329">Span</text>
+<polyline points="180,637 206,637 206,655 194,655" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="194,649 184,655 194,661" fill="#8F959E"/>
+<text x="40" y="717" font-size="12" fill="#646A73" data-role="source">来源：W3C Trace Context v1 规范（trace-flags=00/01）与 7 跳微服务调用链时序</text>
+</svg>

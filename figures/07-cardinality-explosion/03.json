@@ -1,0 +1,50 @@
+{
+  "type": "tree",
+  "title": "单条活跃时间线在 Head 块常驻约 3072 至 4096 B",
+  "subtitle": "Gorilla 仅压缩样本数值至 1.37 B，真正吃光内存的是常驻堆内的结构体、标签与倒排索引",
+  "source": "来源：Prometheus tsdb/head.go 源码结构（defaultStripeSize=16384）与堆剖析实测",
+  "root": {
+    "label": "单条 Head 序列",
+    "sub": "常驻总计 3072–4096 B",
+    "tone": "main",
+    "children": [
+      {
+        "label": "memSeries 结构",
+        "sub": "约 320–480 B",
+        "tone": "base",
+        "children": [
+          { "label": "互斥锁与原子态", "sub": "64 位序列号与并发锁" },
+          { "label": "Go 堆对齐开销", "sub": "切片头与 GOGC 余量" }
+        ]
+      },
+      {
+        "label": "Labels 标签集",
+        "sub": "约 600–1024 B",
+        "tone": "main",
+        "children": [
+          { "label": "键值字符串切片", "sub": "8–15 对标签键值驻留" },
+          { "label": "符号表映射引用", "sub": "Symbol Table 字典项" }
+        ]
+      },
+      {
+        "label": "热写 XOR 块",
+        "sub": "约 1024–1280 B",
+        "tone": "contrast",
+        "children": [
+          { "label": "活跃 headChunk", "sub": "上限 120 样本缓冲槽" },
+          { "label": "mmap 偏移索引", "sub": "Chunk 磁盘映射指针" }
+        ]
+      },
+      {
+        "label": "倒排 Postings",
+        "sub": "约 1128–1312 B",
+        "tone": "risk",
+        "emph": true,
+        "children": [
+          { "label": "倒排 ID 切片", "sub": "每对标签挂 8 B 引用" },
+          { "label": "Stripe 哈希槽", "sub": "16384 分片锁查找表" }
+        ]
+      }
+    ]
+  }
+}

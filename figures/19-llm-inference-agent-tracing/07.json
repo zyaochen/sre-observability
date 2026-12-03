@@ -1,0 +1,25 @@
+{
+  "type": "sequence",
+  "title": "工具静默返回软错误触发死循环，单轮对话烧穿 50.40 美元",
+  "subtitle": "对比无护栏 40 步历史上下文滚雪球（4.80M 输入 Token）与三层熔断器在第 3 步 0.78 美元止损",
+  "actors": [
+    { "name": "API 网关", "sub": "客户端入口", "tone": "base" },
+    { "name": "ReAct Agent", "sub": "推理编排循环", "tone": "main" },
+    { "name": "SQL 查询工具", "sub": "HTTP 200 软错误", "tone": "contrast" },
+    { "name": "商业大模型", "sub": "$10/M 入 · $30/M 出", "tone": "base" }
+  ],
+  "sections": [
+    { "at": 0, "label": "失控态：工具静默软错误引发 40 轮上下文滚雪球" },
+    { "at": 5, "label": "受控态：参数哈希去重 + 预算信封在第 3 步硬熔断" }
+  ],
+  "messages": [
+    { "from": "API 网关", "to": "ReAct Agent", "text": "用户提问（未设 max_turn_usd 预算）" },
+    { "from": "ReAct Agent", "to": "SQL 查询工具", "text": "execute_tool(query) 语法错但返 HTTP 200" },
+    { "from": "SQL 查询工具", "to": "ReAct Agent", "text": "返回空表软错误（Span 状态误标 OK）", "reply": true },
+    { "from": "ReAct Agent", "to": "商业大模型", "text": "连跑 40 步：累计 4.80M 入 + 80K 出 Token" },
+    { "from": "ReAct Agent", "to": "API 网关", "text": "网关 120 s 超时断连，账单已扣 $50.40", "reply": true },
+    { "from": "ReAct Agent", "to": "ReAct Agent", "text": "护栏检查：args_hash 连续重复 3 次 (阈值 >2)" },
+    { "from": "ReAct Agent", "to": "API 网关", "text": "第 3 步主动熔断降级，耗 $0.78 告警拦截", "reply": true }
+  ],
+  "source": "来源：ReAct (ICLR '23) 代理循环模式与本文单轮失控成本复算"
+}

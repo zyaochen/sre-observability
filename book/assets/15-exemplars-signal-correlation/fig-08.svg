@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 446" width="1200" height="446">
+<rect x="0" y="0" width="1200" height="446" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">统一 OTel 资源语义约定消除五类信号跨库联查的标签断层</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">当指标、日志、链路、剖析与 K8s 事件混用私有标签键时，一跳跳转拼出的查询过滤条件将返回空集</text>
+<rect x="40" y="128" width="1120" height="254" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="41" y="214" width="1118" height="42" fill="#F0FBEF"/>
+<line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="214" x2="1159" y2="214" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="256" x2="1159" y2="256" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="298" x2="1159" y2="298" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="340" x2="1159" y2="340" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="214" x2="1159" y2="214" stroke="#8EE085" stroke-width="1"/>
+<line x1="41" y1="256" x2="1159" y2="256" stroke="#8EE085" stroke-width="1"/>
+<rect x="40" y="128" width="1120" height="254" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">实体层级</text>
+<text x="194.6" y="155" font-size="14" fill="#1F2329" font-weight="bold">OTel 标准键</text>
+<text x="376.5" y="155" font-size="14" fill="#1F2329" font-weight="bold">常见分裂旧键名</text>
+<text x="675.1" y="155" font-size="14" fill="#1F2329" font-weight="bold">推荐自动注入器</text>
+<text x="937.8" y="155" font-size="14" fill="#1F2329" font-weight="bold">时序库基数护栏</text>
+<text x="58" y="197.9" font-size="14" fill="#1F2329">服务逻辑层</text>
+<text x="194.6" y="197.9" font-size="14" fill="#1F2329">service.name</text>
+<text x="376.5" y="197.9" font-size="14" fill="#1F2329">job / app / svc</text>
+<text x="675.1" y="197.9" font-size="14" fill="#1F2329">SDK 环境变量强制注入</text>
+<text x="937.8" y="197.9" font-size="14" fill="#1F2329">核心常驻标签 (≤500)</text>
+<text x="58" y="239.9" font-size="14" fill="#2EA121" font-weight="bold">容器实例层</text>
+<text x="194.6" y="239.9" font-size="14" fill="#2EA121" font-weight="bold">k8s.pod.name</text>
+<text x="376.5" y="239.9" font-size="14" fill="#2EA121" font-weight="bold">pod / pod_name / host</text>
+<text x="675.1" y="239.9" font-size="14" fill="#2EA121" font-weight="bold">k8sattributes 按 IP 富化</text>
+<text x="937.8" y="239.9" font-size="14" fill="#2EA121" font-weight="bold">受控滚动基数 (≤50,000)</text>
+<text x="58" y="281.9" font-size="14" fill="#1F2329">宿主节点层</text>
+<text x="194.6" y="281.9" font-size="14" fill="#1F2329">k8s.node.name</text>
+<text x="376.5" y="281.9" font-size="14" fill="#1F2329">node / instance / nodename</text>
+<text x="675.1" y="281.9" font-size="14" fill="#1F2329">Kubelet 下行 API 绑定</text>
+<text x="937.8" y="281.9" font-size="14" fill="#1F2329">集群节点规模 (≤5,000)</text>
+<text x="58" y="323.9" font-size="14" fill="#1F2329">机器唯一层</text>
+<text x="194.6" y="323.9" font-size="14" fill="#1F2329">host.id</text>
+<text x="376.5" y="323.9" font-size="14" fill="#1F2329">machine_id / instance_id</text>
+<text x="675.1" y="323.9" font-size="14" fill="#1F2329">resourcedetection 探针</text>
+<text x="937.8" y="323.9" font-size="14" fill="#1F2329">禁入高频指标防膨胀</text>
+<text x="58" y="365.9" font-size="14" fill="#1F2329">运行时容器</text>
+<text x="194.6" y="365.9" font-size="14" fill="#1F2329">container.id</text>
+<text x="376.5" y="365.9" font-size="14" fill="#1F2329">cid / docker_id (64 位)</text>
+<text x="675.1" y="365.9" font-size="14" fill="#1F2329">解析 cgroup 路径标识</text>
+<text x="937.8" y="365.9" font-size="14" fill="#1F2329">仅存日志与剖析元数据</text>
+<text x="40" y="422" font-size="12" fill="#646A73" data-role="source">来源：OpenTelemetry Semantic Conventions v1.28（Resource: service / k8s / host / container）</text>
+</svg>

@@ -1,0 +1,51 @@
+{
+  "type": "compare",
+  "title": "轻量协议拨测兜底秒级连通性，无头浏览器捕获渲染死锁",
+  "subtitle": "按单次内存/CPU 开销与故障覆盖面分层编排，避免全量高频跑 Chromium 将探针算力撑大 175 倍",
+  "source": "来源：Prometheus Blackbox Exporter v0.25 与 Playwright v1.48 实测资源基准",
+  "cards": [
+    {
+      "id": "①",
+      "title": "纯协议层拨测",
+      "subtitle": "Blackbox Exporter",
+      "tone": "base",
+      "verdict": "秒级网络 · 盲视白屏",
+      "rows": [
+        ["探测周期", "15 s / POP"],
+        ["单次内存", "2 MiB RAM"],
+        ["单次算力", "< 2 ms CPU"],
+        ["覆盖层级", "DNS / TCP / TLS / HTTP"],
+        ["主要局限", "200 白屏无法检出"]
+      ]
+    },
+    {
+      "id": "②",
+      "title": "全量浏览器拨测",
+      "subtitle": "Headless Playwright",
+      "tone": "base",
+      "verdict": "覆盖交互 · 算力爆炸",
+      "rows": [
+        ["探测周期", "强开 15 s 易排队"],
+        ["单次内存", "350 MiB (175 倍)"],
+        ["单次算力", "1.2 s CPU"],
+        ["覆盖层级", "DOM 渲染与点击流"],
+        ["主要局限", "高频高耗易脏写库"]
+      ]
+    },
+    {
+      "id": "③",
+      "title": "双层协同拨测",
+      "subtitle": "协议 + 核心事务",
+      "primary": true,
+      "tone": "main",
+      "verdict": "省 90% 内存 · 全栈覆盖",
+      "rows": [
+        ["探测周期", "协议 15 s + 浏览器 60 s"],
+        ["单次内存", "常态节省 90% RAM"],
+        ["单次算力", "按需隔离低开销"],
+        ["覆盖层级", "5 取 3 + 区域 3 取 2"],
+        ["生产防护", "X-Synthetic-Probe"]
+      ]
+    }
+  ]
+}

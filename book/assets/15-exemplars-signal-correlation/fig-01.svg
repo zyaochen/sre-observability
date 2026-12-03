@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 460" width="1200" height="460">
+<rect x="0" y="0" width="1200" height="460" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">显式锚点一跳关联把跨信号排障耗时从 15 min 压至 45 s</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">对比传统手工抄写时间窗跨库检索（合计 900 s）与基于 Exemplar / Span Profiles 显式锚点跳转（合计 45 s）</text>
+<rect x="210.4" y="130" width="12" height="12" rx="3" fill="#F54A45"/>
+<text x="228.4" y="141" font-size="13" fill="#646A73">手工时间窗对齐 (合计 900 s)</text>
+<rect x="433.2" y="130" width="12" height="12" rx="3" fill="#34C724"/>
+<text x="451.2" y="141" font-size="13" fill="#646A73">显式锚点一跳跳转 (合计 45 s)</text>
+<text x="196.4" y="186.9" font-size="14" fill="#1F2329" text-anchor="end">指标毛刺 → 慢 Trace</text>
+<rect x="210.4" y="160" width="949.6" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="210.4" y="160" width="787.2" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="1005.7" y="174.5" font-size="13" fill="#646A73">240 s</text>
+<rect x="210.4" y="184" width="949.6" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="210.4" y="184" width="32.8" height="20" rx="4" fill="#34C724" data-role="bar"/>
+<text x="251.2" y="198.5" font-size="13" fill="#646A73">10 s</text>
+<text x="196.4" y="250.9" font-size="14" fill="#1F2329" text-anchor="end">慢 Span → 异常日志</text>
+<rect x="210.4" y="224" width="949.6" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="210.4" y="224" width="688.8" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="907.3" y="238.5" font-size="13" fill="#646A73">210 s</text>
+<rect x="210.4" y="248" width="949.6" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="210.4" y="248" width="32.8" height="20" rx="4" fill="#34C724" data-role="bar"/>
+<text x="251.2" y="262.5" font-size="13" fill="#646A73">10 s</text>
+<text x="196.4" y="314.9" font-size="14" fill="#1F2329" text-anchor="end">慢 Span → CPU 火焰图</text>
+<rect x="210.4" y="288" width="949.6" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="210.4" y="288" width="885.6" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="1104.1" y="302.5" font-size="13" fill="#646A73">270 s</text>
+<rect x="210.4" y="312" width="949.6" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="210.4" y="312" width="49.2" height="20" rx="4" fill="#34C724" data-role="bar"/>
+<text x="267.6" y="326.5" font-size="13" fill="#646A73">15 s</text>
+<text x="196.4" y="378.9" font-size="14" fill="#1F2329" text-anchor="end">Pod 重启 → K8s 事件</text>
+<rect x="210.4" y="352" width="949.6" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="210.4" y="352" width="590.4" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="808.9" y="366.5" font-size="13" fill="#646A73">180 s</text>
+<rect x="210.4" y="376" width="949.6" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="210.4" y="376" width="32.8" height="20" rx="4" fill="#34C724" data-role="bar"/>
+<text x="251.2" y="390.5" font-size="13" fill="#646A73">10 s</text>
+<text x="40" y="436" font-size="12" fill="#646A73" data-role="source">来源：SRE 线上 P99 毛刺排障实测动作拆解与本文算例</text>
+</svg>

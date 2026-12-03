@@ -1,0 +1,59 @@
+{
+  "type": "layers",
+  "title": "统一变更事件流打通四层孤岛，告警触发 5 秒内完成变更对齐",
+  "subtitle": "从下往上依次汇聚五大变更源、标准信封总线、ClickHouse 时空索引与告警自动分诊入口",
+  "source": "来源：CloudEvents v1.0、CDEvents v0.4 与 OpenTelemetry 语义约定架构",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "告警分诊层",
+      "note": "5 s 定界",
+      "tone": "good",
+      "items": [
+        { "label": "Alertmanager 钩子", "sub": "触发 5 s 内发起反查" },
+        { "label": "嫌疑度排序卡片", "sub": "输出 Top-3 候选变更" },
+        { "label": "一键止血动作", "sub": "联动 Argo 或开关回滚" }
+      ]
+    },
+    {
+      "name": "时空索引层",
+      "note": "毫秒级反查",
+      "tone": "main",
+      "items": [
+        { "label": "ClickHouse 事件表", "sub": "按 service/region/cell 排序" },
+        { "label": "时间窗交集匹配", "sub": "覆盖 [-30 min, +2 min]" },
+        { "label": "拓扑上游扩展", "sub": "联查直接被调依赖变更" }
+      ]
+    },
+    {
+      "name": "标准信封层",
+      "note": "协议归一",
+      "tone": "contrast",
+      "items": [
+        { "label": "CloudEvents v1.0", "sub": "统一 source/type/subject" },
+        { "label": "CDEvents v0.4", "sub": "service.deployed 标准载荷" },
+        { "label": "OpenFeature 遥测", "sub": "feature_flag 评估事件" }
+      ]
+    },
+    {
+      "name": "五大变更源",
+      "note": "覆盖 >70% 事故",
+      "tone": "base",
+      "items": [
+        { "label": "渐进式代码发布", "sub": "Argo Rollouts 金丝雀" },
+        { "label": "动态配置与开关", "sub": "Consul / Unleash 推送" },
+        { "label": "流量与弹性扩缩", "sub": "DNS/BGP 切重与 HPA" }
+      ]
+    }
+  ],
+  "side": {
+    "title": "四大定界铁律",
+    "tone": "main",
+    "items": [
+      "变更即一等遥测信号",
+      "强制打齐 cell 坐标",
+      "先查 5 s 变更再翻日志",
+      "疑似坏变更先回滚止血"
+    ]
+  }
+}

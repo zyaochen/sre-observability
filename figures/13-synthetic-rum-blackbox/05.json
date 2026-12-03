@@ -1,0 +1,43 @@
+{
+  "type": "timeline",
+  "title": "W3C 分段计时将 1,280 ms 加载拆解为六段互斥窗口",
+  "subtitle": "基于 PerformanceNavigationTiming 单调时钟，一跳剥离递归 DNS、跨洋建连、OCSP 阻塞、源站排队与前端执行",
+  "source": "来源：W3C Navigation Timing Level 2 规范与跨洋冷连接实测剖面",
+  "axis": {
+    "min": 0,
+    "max": 1280,
+    "ticks": [0, 120, 260, 480, 820, 1020, 1280],
+    "unit": "ms"
+  },
+  "lanes": [
+    {
+      "label": "DNS 寻址",
+      "spans": [{ "start": 0, "end": 120, "text": "120 ms 递归冷查", "tone": "contrast" }]
+    },
+    {
+      "label": "TCP 握手",
+      "spans": [{ "start": 120, "end": 260, "text": "140 ms 跨洋 SYN", "tone": "base" }]
+    },
+    {
+      "label": "TLS 协商",
+      "spans": [{ "start": 260, "end": 480, "text": "220 ms OCSP 阻塞", "tone": "risk", "emph": true }]
+    },
+    {
+      "label": "首字节 TTFB",
+      "spans": [{ "start": 480, "end": 820, "text": "340 ms 源站处理", "tone": "main" }]
+    },
+    {
+      "label": "正文下载",
+      "spans": [{ "start": 820, "end": 1020, "text": "200 ms 包体传输", "tone": "base" }]
+    },
+    {
+      "label": "DOM 挂载",
+      "spans": [{ "start": 1020, "end": 1280, "text": "260 ms 脚本解析", "tone": "extra" }]
+    }
+  ],
+  "legend": [
+    { "label": "网络与证书握手 (0–480 ms)", "tone": "risk" },
+    { "label": "服务端处理与传输 (480–1,020 ms)", "tone": "main" },
+    { "label": "浏览器渲染阻塞 (1,020–1,280 ms)", "tone": "extra" }
+  ]
+}

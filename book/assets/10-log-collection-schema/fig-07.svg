@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 628" width="1200" height="628">
+<rect x="0" y="0" width="1200" height="628" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">四层边缘治理门禁在落库前拦截脏字段与敏感凭据</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">日志跨出应用与采集网关边界前，依次完成结构化绑定、凭据擦除、Schema 封顶与 ZSTD 压缩传输</text>
+<rect x="40" y="128" width="1120" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="178.3" font-size="18" fill="#245BDB" font-weight="bold">源端生成层</text>
+<rect x="196" y="144" width="468" height="56" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="layer-chip"/>
+<text x="430" y="167" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">JSON / OTLP 直出</text>
+<text x="430" y="187" font-size="12" fill="#646A73" text-anchor="middle">原生注入 trace_id · span_id</text>
+<rect x="676" y="144" width="468" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="910" y="167" font-size="14" fill="#1F2329" text-anchor="middle">多行异常单条封装</text>
+<text x="910" y="187" font-size="12" fill="#646A73" text-anchor="middle">归入 exception.stacktrace</text>
+<polyline points="600,219 600,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,231 600,241 606,231" fill="#8F959E"/>
+<rect x="40" y="244" width="1120" height="88" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="294.3" font-size="18" fill="#D83931" font-weight="bold">PII 脱敏层</text>
+<rect x="196" y="260" width="468" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="430" y="283" font-size="14" fill="#1F2329" text-anchor="middle">敏感凭据头强擦除</text>
+<text x="430" y="303" font-size="12" fill="#646A73" text-anchor="middle">Authorization / Cookie / JWT</text>
+<rect x="676" y="260" width="468" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="910" y="283" font-size="14" fill="#1F2329" text-anchor="middle">支付卡号 Luhn 掩码</text>
+<text x="910" y="303" font-size="12" fill="#646A73" text-anchor="middle">拦截 13–19 位信用卡明文</text>
+<polyline points="600,335 600,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,347 600,357 606,347" fill="#8F959E"/>
+<rect x="40" y="360" width="1120" height="88" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="410.3" font-size="18" fill="#D46B08" font-weight="bold">契约收敛层</text>
+<rect x="196" y="376" width="468" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="430" y="399" font-size="14" fill="#1F2329" text-anchor="middle">顶层列数硬封顶</text>
+<text x="430" y="419" font-size="12" fill="#646A73" text-anchor="middle">固定 ≤ 64 个强类型标准列</text>
+<rect x="676" y="376" width="468" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="910" y="399" font-size="14" fill="#1F2329" text-anchor="middle">未知属性装袋与死信</text>
+<text x="910" y="419" font-size="12" fill="#646A73" text-anchor="middle">归入 Map 列 · 畸形走 DLQ</text>
+<polyline points="600,451 600,463" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,463 600,473 606,463" fill="#8F959E"/>
+<rect x="40" y="476" width="1120" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="526.3" font-size="18" fill="#2EA121" font-weight="bold">压缩导出层</text>
+<rect x="196" y="492" width="468" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="430" y="515" font-size="14" fill="#1F2329" text-anchor="middle">ZSTD 8:1 块压缩</text>
+<text x="430" y="535" font-size="12" fill="#646A73" text-anchor="middle">压降跨可用区网络流量</text>
+<rect x="676" y="492" width="468" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="910" y="515" font-size="14" fill="#1F2329" text-anchor="middle">列式引擎顺序追加</text>
+<text x="910" y="535" font-size="12" fill="#646A73" text-anchor="middle">免动态 Mapping 崩溃风险</text>
+<text x="40" y="604" font-size="12" fill="#646A73" data-role="source">来源：OpenTelemetry Semantic Conventions v1.27 与 OWASP Logging Cheat Sheet</text>
+</svg>

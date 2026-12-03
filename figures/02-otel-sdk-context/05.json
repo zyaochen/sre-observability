@@ -1,0 +1,47 @@
+{
+  "type": "timeline",
+  "title": "Java 线程池丢弃 ThreadLocal，子任务退化为孤儿 Span",
+  "subtitle": "t=12 ms 跨线程提交时若未包装 ExecutorService，工作线程读到空槽位并另起新 TraceID",
+  "source": "来源：OpenTelemetry Java Context.taskWrapping 机制与时序算例",
+  "axis": {
+    "min": 0,
+    "max": 60,
+    "ticks": [0, 10, 20, 30, 40, 50, 60],
+    "unit": "ms"
+  },
+  "lanes": [
+    {
+      "label": "HTTP 线程 nio-1",
+      "spans": [
+        { "start": 0, "end": 12, "text": "Server Span T1 挂载 ThreadLocal", "tone": "main", "emph": true },
+        { "start": 12, "end": 55, "text": "future.get() 阻塞等待", "tone": "base", "dashed": true }
+      ]
+    },
+    {
+      "label": "裸池 worker-4",
+      "spans": [
+        { "start": 12, "end": 48, "text": "槽位为空 → 新建孤儿根 T2", "tone": "risk", "emph": true }
+      ]
+    },
+    {
+      "label": "下游库存 RPC",
+      "spans": [
+        { "start": 18, "end": 44, "text": "收到 T2 头，与主链 T1 彻底断联", "tone": "risk" }
+      ]
+    },
+    {
+      "label": "Context 包装池",
+      "spans": [
+        { "start": 12, "end": 48, "text": "捕获快照挂载恢复 → 延续 T1 父子边", "tone": "good" }
+      ]
+    }
+  ],
+  "markers": [
+    { "at": 12, "label": "12 ms 提交异步池", "tone": "contrast" }
+  ],
+  "legend": [
+    { "label": "入口主链 T1", "tone": "main" },
+    { "label": "断链孤儿 T2", "tone": "risk" },
+    { "label": "快照包装修复", "tone": "good" }
+  ]
+}

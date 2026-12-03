@@ -1,0 +1,46 @@
+{
+  "type": "graph",
+  "title": "Head 仅留活跃尾块驻堆，满 120 点即转储 mmap",
+  "subtitle": "Prometheus TSDB v3 写入与分层存储架构：WAL 顺序护航，chunks_head 卸载历史热块至内核页缓存",
+  "source": "来源：Prometheus tsdb/head.go 与 compact.go 架构实现",
+  "stages": [
+    {
+      "name": "追加写入",
+      "nodes": [
+        { "id": "in", "title": "Scrape 批次", "sub": "15 s 抓取 · 事务提交", "tone": "base" }
+      ]
+    },
+    {
+      "name": "持久化护航",
+      "nodes": [
+        { "id": "wal", "title": "WAL 分段", "sub": "128 MiB 段 · 32 KiB 页", "tone": "contrast" }
+      ]
+    },
+    {
+      "name": "2h Head 内存区",
+      "nodes": [
+        { "id": "mem", "title": "memSeries 堆", "sub": "活跃尾块 · 3,072 B/序列", "tone": "main", "emph": true },
+        { "id": "mmap", "title": "chunks_head", "sub": "满 120 点封块 · mmap", "tone": "good" }
+      ]
+    },
+    {
+      "name": "不可变磁盘块",
+      "nodes": [
+        { "id": "b2h", "title": "2h 初始块", "sub": "chunks/ + index + meta", "tone": "base" },
+        { "id": "comp", "title": "归并大块", "sub": "6h → 18h → 54h 压实", "tone": "extra" }
+      ]
+    }
+  ],
+  "edges": [
+    { "from": "in", "to": "wal" },
+    { "from": "wal", "to": "mem" },
+    { "from": "mem", "to": "mmap" },
+    { "from": "mmap", "to": "b2h" },
+    { "from": "b2h", "to": "comp" }
+  ],
+  "callout": {
+    "label": "内存隔离",
+    "text": "每个 memSeries 在 Go 堆内仅保留当前未封口 XOR 块（≤120 点）；已封口块经 mmap 交由 Linux Page Cache 按需换出",
+    "tone": "main"
+  }
+}

@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 525" width="1200" height="525">
+<rect x="0" y="0" width="1200" height="525" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Frame Pointer 链式追指针与 eBPF 查表免重编互补共存</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">现代发行版默认恢复硬件帧指针降低回溯成本，而 eBPF .eh_frame 二分查表解决了存量剥离二进制免重编难题</text>
+<rect x="40" y="128" width="548" height="333" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="71" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="71" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">①</text>
+<text x="90" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">Frame Pointer 链式回溯</text>
+<rect x="90" y="181" width="215.4" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="197.7" y="197.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">1.8 μs 极速 · 依赖全链路编译选项</text>
+<text x="90" y="223.6" font-size="13" fill="#646A73">-fno-omit-frame-pointer · rbp / x29</text>
+<line x1="60" y1="245" x2="568" y2="245" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="279" font-size="14" fill="#646A73">锚定寄存器</text>
+<text x="568" y="279" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">x86_64 rbp / ARM64 x29</text>
+<line x1="60" y1="293" x2="568" y2="293" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="317" font-size="14" fill="#646A73">回溯执行者</text>
+<text x="568" y="317" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">内核 bpf_get_stackid 原生遍历</text>
+<line x1="60" y1="331" x2="568" y2="331" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="355" font-size="14" fill="#646A73">单次采样耗时</text>
+<text x="568" y="355" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">约 1.8 μs（最大 127 层栈深）</text>
+<line x1="60" y1="369" x2="568" y2="369" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="393" font-size="14" fill="#646A73">发行版现状</text>
+<text x="568" y="393" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">Fedora 38+ / Ubuntu 24.04 默认开</text>
+<line x1="60" y1="407" x2="568" y2="407" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="431" font-size="14" fill="#646A73">工程局限</text>
+<text x="568" y="431" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">任一动态库省去 FP 即在此处断链</text>
+<rect x="612" y="128" width="548" height="333" rx="12" fill="#F0F4FF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="624" y="127" width="524" height="3" rx="1.5" fill="#3370FF" data-role="colorline"/>
+<circle cx="643" cy="157" r="11" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="card-id"/>
+<text x="643" y="162" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">②</text>
+<text x="662" y="168.5" font-size="20" fill="#245BDB" font-weight="bold" data-role="card-title">eBPF DWARF 查表回溯</text>
+<rect x="662" y="181" width="227" height="24" rx="12" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1" data-role="pill"/>
+<text x="775.5" y="197.2" font-size="12" fill="#245BDB" text-anchor="middle" data-role="pill">4.5 μs 免重编 · 通吃存量 C++/Rust</text>
+<text x="662" y="223.6" font-size="13" fill="#646A73">.eh_frame 二分查表 · 零侵入免重编</text>
+<line x1="632" y1="245" x2="1140" y2="245" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="279" font-size="14" fill="#646A73">核心元数据</text>
+<text x="1140" y="279" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">ELF 常驻只读段 .eh_frame</text>
+<line x1="632" y1="293" x2="1140" y2="293" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="317" font-size="14" fill="#646A73">回溯执行者</text>
+<text x="1140" y="317" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">BPF 程序二分查 PC 算 CFA 偏移</text>
+<line x1="632" y1="331" x2="1140" y2="331" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="355" font-size="14" fill="#646A73">单次采样耗时</text>
+<text x="1140" y="355" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">约 4.5 μs（尾调用分片遍历）</text>
+<line x1="632" y1="369" x2="1140" y2="369" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="393" font-size="14" fill="#646A73">发行版现状</text>
+<text x="1140" y="393" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">通吃 -fomit-frame-pointer 产物</text>
+<line x1="632" y1="407" x2="1140" y2="407" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="431" font-size="14" fill="#646A73">内核栈配对</text>
+<text x="1140" y="431" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">Linux 内核栈由精简 ORC 表负责</text>
+<text x="40" y="501" font-size="12" fill="#646A73" data-role="source">来源：Fedora 38 / Ubuntu 24.04 编译规范与 OpenTelemetry eBPF Profiler 实现</text>
+</svg>

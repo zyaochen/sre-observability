@@ -1,0 +1,48 @@
+{
+  "type": "timeline",
+  "title": "周期抓取漏掉 96.67% 微突发，窗口截断放大计数",
+  "subtitle": "60 秒评估窗口内以 15 s 周期抓取：瞬时水位微突发极易漏采，累计计数器也会遭遇边界外推与双重置漏算",
+  "source": "来源：Prometheus v2.53 PromQL rate() 外推实现与 tools/arith.py nyquist_scrape",
+  "axis": {
+    "min": 0,
+    "max": 60,
+    "ticks": [0, 5, 15, 20, 30, 35, 45, 50, 60],
+    "unit": "s"
+  },
+  "lanes": [
+    {
+      "label": "Prometheus 抓取点",
+      "spans": [
+        { "start": 5, "end": 50, "text": "4 个样本 t=5,20,35,50 s（实测跨度 45 s）", "tone": "main", "emph": true }
+      ]
+    },
+    {
+      "label": "rate([1m]) 外推段",
+      "spans": [
+        { "start": 0, "end": 5, "text": "左外推 5 s", "tone": "contrast", "dashed": true },
+        { "start": 50, "end": 60, "text": "右外推 10 s（总放大 1.333x）", "tone": "contrast", "dashed": true }
+      ]
+    },
+    {
+      "label": "Gauge 微突发盲区",
+      "spans": [
+        { "start": 27, "end": 28, "text": "0.5 s 队列打满（96.67% 漏采）", "tone": "risk" }
+      ]
+    },
+    {
+      "label": "双次崩溃重置盲区",
+      "spans": [
+        { "start": 21, "end": 34, "text": "单间隔内 ≥2 次重启（60 s 均值下概率 2.65%）", "tone": "risk" }
+      ]
+    }
+  ],
+  "markers": [
+    { "at": 5, "label": "首样本 5 s", "tone": "main" },
+    { "at": 50, "label": "末样本 50 s", "tone": "main" }
+  ],
+  "legend": [
+    { "label": "窗口内实测跨度", "tone": "main", "style": "solid" },
+    { "label": "边界线性外推区间", "tone": "contrast", "style": "dashed" },
+    { "label": "周期采样失明区", "tone": "risk", "style": "solid" }
+  ]
+}

@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 819" width="1200" height="819">
+<rect x="0" y="0" width="1200" height="819" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">PromQL 空向量漏报、慢查询 OOM 与规则延迟三路定界树</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">线上遭遇告警失明、Querier 崩溃或晚报数分钟时，按查询算术、样本扫描与评估队列逐层收敛</text>
+<rect x="136.8" y="412" width="200" height="59" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="236.8" y="436.9" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">时序查询与规则异常</text>
+<text x="236.8" y="456.7" font-size="12" fill="#646A73" text-anchor="middle">先定线上表征分支</text>
+<polyline points="336.8,441.5 416.8,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="416.8,228.5 416.8,654.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="416.8,228.5 496.8,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="496.8" y="199" width="206.4" height="59" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="600" y="223.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">曲线断崖或漏报</text>
+<text x="600" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">表达式返回空向量</text>
+<polyline points="703.2,228.5 783.2,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="783.2,157.5 783.2,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="783.2,157.5 863.2,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="863.2" y="128" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="963.2" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">窗口 ＜ 4x 间隔</text>
+<text x="963.2" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">30 s 抓取配 [1m] 丢包空集</text>
+<polyline points="783.2,228.5 863.2,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="863.2" y="199" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="963.2" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">irate 抹平尖峰</text>
+<text x="963.2" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">仅取末 2 点漏检微突发</text>
+<polyline points="783.2,299.5 863.2,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="863.2" y="270" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="963.2" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">回溯窗 5 m 断链</text>
+<text x="963.2" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">长间隔丢包超 lookback</text>
+<polyline points="416.8,441.5 496.8,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="496.8" y="412" width="206.4" height="59" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="600" y="436.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Querier 超时或 OOM</text>
+<text x="600" y="456.7" font-size="12" fill="#646A73" text-anchor="middle">内存冲顶或 50M 熔断</text>
+<polyline points="703.2,441.5 783.2,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="783.2,370.5 783.2,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="783.2,370.5 863.2,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="863.2" y="341" width="200" height="59" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="node"/>
+<text x="963.2" y="365.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">查 queries.active</text>
+<text x="963.2" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">定位崩溃前未完结重查询</text>
+<polyline points="783.2,441.5 863.2,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="863.2" y="412" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="963.2" y="436.9" font-size="14" fill="#1F2329" text-anchor="middle">子查询 [1h:10s]</text>
+<text x="963.2" y="456.7" font-size="12" fill="#646A73" text-anchor="middle">360 次求值扫 360M 样本</text>
+<polyline points="783.2,512.5 863.2,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="863.2" y="483" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="963.2" y="507.9" font-size="14" fill="#1F2329" text-anchor="middle">无界正则 =~.*</text>
+<text x="963.2" y="527.7" font-size="12" fill="#646A73" text-anchor="middle">全表拉取超 200k 原始序列</text>
+<polyline points="416.8,654.5 496.8,654.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="496.8" y="625" width="206.4" height="59" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="600" y="649.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">故障告警晚报数分钟</text>
+<text x="600" y="669.7" font-size="12" fill="#646A73" text-anchor="middle">真实故障已发未呼起</text>
+<polyline points="703.2,654.5 783.2,654.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="783.2,583.5 783.2,725.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="783.2,583.5 863.2,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="863.2" y="554" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="963.2" y="578.9" font-size="14" fill="#1F2329" text-anchor="middle">评估超周期漏轮</text>
+<text x="963.2" y="598.7" font-size="12" fill="#646A73" text-anchor="middle">last_duration ＞ 60 s</text>
+<polyline points="783.2,654.5 863.2,654.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="863.2" y="625" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="963.2" y="649.9" font-size="14" fill="#1F2329" text-anchor="middle">单窗恢复拖尾</text>
+<text x="963.2" y="669.7" font-size="12" fill="#646A73" text-anchor="middle">缺 5 m 短窗卡死 51.36 m</text>
+<polyline points="783.2,725.5 863.2,725.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="863.2" y="696" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="963.2" y="720.9" font-size="14" fill="#1F2329" text-anchor="middle">写入延迟偏移</text>
+<text x="963.2" y="740.7" font-size="12" fill="#646A73" text-anchor="middle">缺 rule_query_offset 漏点</text>
+<text x="40" y="795" font-size="12" fill="#646A73" data-role="source">来源：Prometheus Query Log / ActiveQueryTracker 与第 5 章排障手册</text>
+</svg>

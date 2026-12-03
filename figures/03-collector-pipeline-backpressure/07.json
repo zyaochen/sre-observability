@@ -1,0 +1,35 @@
+{
+  "type": "graph",
+  "title": "K8s ClusterIP 钉死长连接，一致性哈希恢复均衡与汇聚",
+  "subtitle": "上方反例中 HTTP/2 单连接复用锁死旧 Pod；下方正例借 Headless DNS 与哈希环兼顾扩容均衡及同链同宿",
+  "source": "来源：Kubernetes gRPC 负载均衡机制与 OTel loadbalancingexporter 规范",
+  "stages": [
+    {
+      "name": "节点代理层",
+      "nodes": [
+        { "id": "a1", "title": "DaemonSet 直发", "sub": "HTTP/2 多路复用连接", "tone": "base" },
+        { "id": "a2", "title": "loadbalancing", "sub": "提取 TraceID / 服务名", "tone": "main", "emph": true }
+      ]
+    },
+    {
+      "name": "服务发现与路由",
+      "nodes": [
+        { "id": "vip", "title": "ClusterIP 虚 IP", "sub": "反例：L4 建连一次钉死", "tone": "risk" },
+        { "id": "ring", "title": "Headless 哈希环", "sub": "DNS 轮询 · 100 虚拟节点", "tone": "main", "emph": true }
+      ]
+    },
+    {
+      "name": "中心网关池",
+      "nodes": [
+        { "id": "old", "title": "存量 Gateway", "sub": "反例：单 Pod 吃 85% 流量", "tone": "risk" },
+        { "id": "new", "title": "扩容 Gateway 池", "sub": "流量均摊 · 同 Trace 汇聚", "tone": "good" }
+      ]
+    }
+  ],
+  "edges": [
+    { "from": "a1", "to": "vip", "dashed": true },
+    { "from": "vip", "to": "old", "dashed": true },
+    { "from": "a2", "to": "ring" },
+    { "from": "ring", "to": "new" }
+  ]
+}

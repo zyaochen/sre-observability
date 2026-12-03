@@ -1,0 +1,25 @@
+{
+  "type": "sequence",
+  "title": "生命周期作用域注入与清理 MDC 根治线程池日志串线",
+  "subtitle": "在 Span 激活与关闭边界成对操作线程上下文，配合列式引擎 10 bit Bloom 索引实现毫秒级日志召回",
+  "source": "来源：OpenTelemetry Log Bridge 规范与 ClickHouse / Loki Bloom 稀疏索引算例",
+  "actors": [
+    { "name": "业务线程", "sub": "W3C Context", "tone": "main" },
+    { "name": "日志桥接层", "sub": "MDC / Scoped", "tone": "contrast" },
+    { "name": "OTel 采集器", "sub": "OTLP LogRecord", "tone": "base" },
+    { "name": "列式日志库", "sub": "Bloom 索引", "tone": "good" }
+  ],
+  "sections": [
+    { "at": 0, "label": "请求进入与作用域绑定" },
+    { "at": 4, "label": "结构化落盘与稀疏索引检索" }
+  ],
+  "messages": [
+    { "from": "业务线程", "to": "业务线程", "text": "解析 55 B traceparent 头" },
+    { "from": "业务线程", "to": "日志桥接层", "text": "开启 Scope 注入 32 位 trace_id" },
+    { "from": "日志桥接层", "to": "OTel 采集器", "text": "直出结构化字段免正则解析" },
+    { "from": "业务线程", "to": "日志桥接层", "text": "finally 关闭 Scope 清空 MDC", "reply": true },
+    { "from": "OTel 采集器", "to": "列式日志库", "text": "转 16 B 二进制 TraceId 写入" },
+    { "from": "列式日志库", "to": "列式日志库", "text": "10 bit Bloom 跳过 99.18% 块" },
+    { "from": "列式日志库", "to": "业务线程", "text": "<50 ms 精准返回同 Span 日志", "reply": true }
+  ]
+}

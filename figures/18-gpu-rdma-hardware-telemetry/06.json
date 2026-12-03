@@ -1,0 +1,45 @@
+{
+  "type": "timeline",
+  "title": "同步屏障令 16,383 张健康卡空等 240 ms，真慢卡反无等待",
+  "subtitle": "Rank 7142 因散热退化降频至 1125 MHz，单步耗时从 180 ms 涨至 420 ms 时的跨卡时序反转",
+  "source": "来源：BSP 同步并行屏障传播机制与万卡预训练单步分解算例",
+  "axis": {
+    "min": 0,
+    "max": 420,
+    "ticks": [0, 145, 180, 385, 420],
+    "unit": "ms"
+  },
+  "markers": [
+    { "at": 180, "label": "180 ms 正常基线步长", "tone": "good" },
+    { "at": 385, "label": "385 ms 慢卡终于抵达屏障", "tone": "risk" }
+  ],
+  "lanes": [
+    {
+      "label": "正常基线步 (180 ms)",
+      "spans": [
+        { "start": 0, "end": 145, "text": "前反向计算 145 ms", "tone": "good" },
+        { "start": 145, "end": 180, "text": "AllReduce 35 ms", "tone": "main" }
+      ]
+    },
+    {
+      "label": "16,383 张健康卡",
+      "spans": [
+        { "start": 0, "end": 145, "text": "正常计算 145 ms", "tone": "good" },
+        { "start": 145, "end": 385, "text": "NCCL 屏障自旋空等 240 ms (Tensor 2.4%)", "tone": "contrast", "dashed": true },
+        { "start": 385, "end": 420, "text": "通信 35 ms", "tone": "main" }
+      ]
+    },
+    {
+      "label": "慢卡 Rank 7142",
+      "spans": [
+        { "start": 0, "end": 385, "text": "过热降频 1125 MHz 慢算 385 ms (0 ms 屏障等待!)", "tone": "risk", "emph": true },
+        { "start": 385, "end": 420, "text": "通信 35 ms", "tone": "main" }
+      ]
+    }
+  ],
+  "legend": [
+    { "label": "前反向矩阵计算", "tone": "good" },
+    { "label": "健康卡被动屏障自旋", "tone": "contrast" },
+    { "label": "真慢卡计算拖尾根因", "tone": "risk" }
+  ]
+}

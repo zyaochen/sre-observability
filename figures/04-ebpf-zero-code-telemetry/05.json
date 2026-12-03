@@ -1,0 +1,25 @@
+{
+  "type": "sequence",
+  "title": "在加密库边界暂存缓冲区指针即可免私钥捕获 TLS 明文",
+  "subtitle": "出向在加密前直接读明文；入向在入口按 pid_tgid 存缓冲地址，待解密返回后按实际字节数读取",
+  "source": "来源：OpenSSL libssl.so SSL_write / SSL_read uprobe 挂载机制",
+  "actors": [
+    { "name": "业务线程", "sub": "发起 HTTPS 读写", "tone": "base" },
+    { "name": "libssl.so", "sub": "TLS 加解密层", "tone": "main" },
+    { "name": "uprobe 探针", "sub": "BPF 挂载程序", "tone": "good" },
+    { "name": "内核套接字", "sub": "TCP 密文收发", "tone": "contrast" }
+  ],
+  "sections": [
+    { "at": 0, "label": "出向写路径：SSL_write 入口直接截取前 256 B 明文" },
+    { "at": 3, "label": "入向读路径：入口暂存 buf 指针，uretprobe 返回拷出明文" }
+  ],
+  "messages": [
+    { "from": "业务线程", "to": "libssl.so", "text": "调用 SSL_write(ssl, buf, num)" },
+    { "from": "libssl.so", "to": "uprobe 探针", "text": "入口断点读取 buf 前 256 B 明文写入 RingBuf" },
+    { "from": "libssl.so", "to": "内核套接字", "text": "AES-GCM 加密后经 sendmsg 发送密文" },
+    { "from": "业务线程", "to": "libssl.so", "text": "调用 SSL_read(ssl, buf, num)" },
+    { "from": "libssl.so", "to": "uprobe 探针", "text": "入口以 pid_tgid 为键向 Map 暂存 buf 地址" },
+    { "from": "内核套接字", "to": "libssl.so", "text": "recvmsg 收密文并解密填充至 buf", "reply": true },
+    { "from": "libssl.so", "to": "uprobe 探针", "text": "uretprobe 按返回值 ret > 0 拷出解密明文", "reply": true }
+  ]
+}

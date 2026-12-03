@@ -1,0 +1,59 @@
+{
+  "type": "layers",
+  "title": "eBPF 探针跨用户态函数与内核套接字两层捕获遥测",
+  "subtitle": "从上往下依次为用户态导出代理、加密库 uprobe 挂载点、系统调用追踪点与内核共享状态层",
+  "source": "来源：OpenTelemetry eBPF Instrumentation（OBI / Grafana Beyla）与 Linux 6.x 内核架构",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "导出代理",
+      "note": "DaemonSet",
+      "tone": "main",
+      "items": [
+        { "label": "RingBuf 轮询", "sub": "epoll 批量零拷贝消费" },
+        { "label": "L7 状态机重组", "sub": "关联请求与响应算时延" },
+        { "label": "OTLP 导出器", "sub": "gRPC 4317 汇总上报" }
+      ]
+    },
+    {
+      "name": "用户态层",
+      "note": "明文边界",
+      "tone": "contrast",
+      "items": [
+        { "label": "OpenSSL 探针", "sub": "SSL_read / SSL_write" },
+        { "label": "Go TLS 探针", "sub": "寄存器 ABI 与协程栈" },
+        { "label": "软中断开销", "sub": "单次触发约 1–3 μs" }
+      ]
+    },
+    {
+      "name": "套接字层",
+      "note": "明文协议",
+      "tone": "good",
+      "items": [
+        { "label": "Syscall 追踪点", "sub": "sendto / recvfrom" },
+        { "label": "Socket Filter", "sub": "sk_buff 协议首部嗅探" },
+        { "label": "函数直调开销", "sub": "无额外陷入约 50–100 ns" }
+      ]
+    },
+    {
+      "name": "内核存储",
+      "note": "状态与通道",
+      "tone": "base",
+      "items": [
+        { "label": "BPF Hash Map", "sub": "按连接五元组存时间戳" },
+        { "label": "共享 RingBuf", "sub": "单环 16 MiB 严格保序" },
+        { "label": "Verifier + JIT", "sub": "静态边界校验编译机器码" }
+      ]
+    }
+  ],
+  "side": {
+    "title": "零侵入四边界",
+    "tone": "main",
+    "items": [
+      "业务免改一行代码",
+      "明文协议走套接字",
+      "加密流量走库函数",
+      "开销严格锁在 2% 内"
+    ]
+  }
+}

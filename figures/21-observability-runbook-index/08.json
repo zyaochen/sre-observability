@@ -1,0 +1,55 @@
+{
+  "type": "matrix",
+  "title": "按故障失明深度与生产反噬半径四象限归档 18 起公开案例",
+  "subtitle": "右上象限兼具监控致盲与控制面自锁，必须靠异构带外平面与本地限流解耦",
+  "source": "来源：本文第 4 章 18 起公开监控失明与观测雪崩案例分类统计",
+  "x": {
+    "label": "对生产业务与预算的反噬半径",
+    "low": "仅观测面降级或局部延迟",
+    "high": "反噬生产可用性或千万级账单"
+  },
+  "y": {
+    "label": "故障期失明与自锁深度",
+    "low": "监控可见分钟止血",
+    "high": "假绿或带内自锁盲飞"
+  },
+  "quadrants": [
+    {
+      "title": "失明但业务未连坐（4 起）",
+      "items": [
+        "① AWS S3 状态页绿灯图标缓存死点",
+        "⑥ Cloudflare PDX 断电致控制面失明",
+        "⑦ Cloudflare 日志积压 / ⑧ Datadog 12 h 中断"
+      ],
+      "tone": "contrast"
+    },
+    {
+      "title": "共因失明叠生产反噬（5 起）",
+      "items": [
+        "② AWS us-east-1 私有网拥塞致监控调度双盲",
+        "③ Meta BGP 撤回锁死带内 NOC 与门禁",
+        "④ Slack 盲扩 1500 节点 / ⑤ Knight / ⑱ CORS"
+      ],
+      "tone": "risk",
+      "highlight": true
+    },
+    {
+      "title": "引擎过载局部自保（5 起）",
+      "items": [
+        "⑨ GitLab 高基数 OOM / ⑩ Mimir 2.5x 回放",
+        "⑪ Thanos 合并停摆 / ⑬ ClickHouse 300 Part",
+        "⑫ PCRE 灾难回溯打满单核阻塞日志流"
+      ],
+      "tone": "base"
+    },
+    {
+      "title": "探针崩溃与账单冲击（4 起）",
+      "items": [
+        "⑭ Go uretprobe 篡改 2 KiB 协程栈致崩溃",
+        "⑮ 容器同步 stdout 塞满 64 KiB 管道挂死",
+        "⑯ Coinbase $6500 万账单 / ⑰ 万卡漏检慢卡"
+      ],
+      "tone": "main"
+    }
+  ]
+}

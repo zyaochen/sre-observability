@@ -1,0 +1,41 @@
+{
+  "type": "graph",
+  "title": "BTF 重定位让单份字节码跨内核版本免编译运行",
+  "subtitle": "libbpf 在加载期比对编译产物与宿主机 vmlinux 类型表修正偏移，再交由 Verifier 静态证明安全",
+  "source": "来源：libbpf CO-RE 规范与 Linux 5.2+ BPF Verifier 约束",
+  "stages": [
+    {
+      "name": "构建输入",
+      "nodes": [
+        { "id": "elf", "title": "BPF ELF 对象", "sub": "clang -O2 -g 含重定位", "tone": "base" },
+        { "id": "btf", "title": "vmlinux BTF", "sub": "约 4 MiB 内核类型表", "tone": "contrast" }
+      ]
+    },
+    {
+      "name": "加载重定位",
+      "nodes": [
+        { "id": "core", "title": "libbpf CO-RE", "sub": "重写结构体字段字节偏移", "tone": "main", "emph": true }
+      ]
+    },
+    {
+      "name": "静态校验",
+      "nodes": [
+        { "id": "ver", "title": "BPF Verifier", "sub": "512 B 栈 · 1,000,000 指令", "tone": "main" }
+      ]
+    },
+    {
+      "name": "挂载结果",
+      "nodes": [
+        { "id": "rej", "title": "越界直接拒载", "sub": "指针未判空或死循环拦截", "tone": "risk" },
+        { "id": "jit", "title": "JIT 原生机器码", "sub": "挂载内核钩子零崩溃运行", "tone": "good" }
+      ]
+    }
+  ],
+  "edges": [
+    { "from": "elf", "to": "core" },
+    { "from": "btf", "to": "core" },
+    { "from": "core", "to": "ver" },
+    { "from": "ver", "to": "rej", "dashed": true },
+    { "from": "ver", "to": "jit" }
+  ]
+}

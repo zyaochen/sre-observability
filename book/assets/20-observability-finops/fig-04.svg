@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 492" width="1200" height="492">
+<rect x="0" y="0" width="1200" height="492" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">节点边缘四步预处理在出网卡前削减 91.9% 传输字节</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">宿主机 OTel DaemonSet 从原始 10.00 TB/day 遥测流到 ZSTD 批次的网络字节压降流水线</text>
+<rect x="40" y="128" width="1120" height="46" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="callout"/>
+<rect x="40" y="128" width="4" height="46" rx="2" fill="#3370FF"/>
+<text x="60" y="155.9" font-size="14" fill="#245BDB" font-weight="bold">边缘压缩铁律：</text>
+<text x="181.6" y="155.9" font-size="14" fill="#1F2329">逐条小请求开启压缩因字典窗口不足仅获 2x–3x 收益；必须在节点侧攒满 4–8 MiB 同构批次再调 ZSTD(3) 才能稳定突破 8:1</text>
+<rect x="40" y="198" width="238" height="230" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="254" cy="224" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="254" y="228.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">1</text>
+<text x="60" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">原始遥测涌入</text>
+<text x="60" y="275.1" font-size="26" fill="#646A73" font-weight="bold">10.00 TB/day</text>
+<text x="60" y="307.9" font-size="14" fill="#646A73">容器 JSON 日志与全量指标</text>
+<text x="60" y="329.9" font-size="14" fill="#646A73">混杂健康检查与冗余 K8s</text>
+<text x="60" y="351.9" font-size="14" fill="#646A73">标签</text>
+<rect x="334" y="198" width="238" height="230" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="step"/>
+<circle cx="548" cy="224" r="13" fill="#E1EAFF" stroke="#3370FF" stroke-width="2"/>
+<text x="548" y="228.5" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">2</text>
+<text x="354" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">探针与空键过滤</text>
+<text x="354" y="275.1" font-size="26" fill="#245BDB" font-weight="bold">6.50 TB/day</text>
+<text x="354" y="307.9" font-size="14" fill="#646A73">丢弃 /healthz 与 /readyz</text>
+<text x="354" y="329.9" font-size="14" fill="#646A73">200 日志</text>
+<text x="354" y="351.9" font-size="14" fill="#646A73">剥离空值属性与超长环境变量</text>
+<text x="354" y="373.9" font-size="14" fill="#646A73">(-35%)</text>
+<rect x="628" y="198" width="238" height="230" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="step"/>
+<circle cx="842" cy="224" r="13" fill="#E1EAFF" stroke="#3370FF" stroke-width="2"/>
+<text x="842" y="228.5" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">3</text>
+<text x="648" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">内存攒批对齐</text>
+<text x="648" y="275.1" font-size="26" fill="#245BDB" font-weight="bold">8,192 条/批</text>
+<text x="648" y="307.9" font-size="14" fill="#646A73">timeout: 5s 聚合同构字典</text>
+<text x="648" y="329.9" font-size="14" fill="#646A73">前缀</text>
+<text x="648" y="351.9" font-size="14" fill="#646A73">单批凑满 4–8 MiB 喂饱压缩</text>
+<text x="648" y="373.9" font-size="14" fill="#646A73">窗口</text>
+<rect x="922" y="198" width="238" height="230" rx="12" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="step"/>
+<circle cx="1136" cy="224" r="13" fill="#E4FAE1" stroke="#34C724" stroke-width="2"/>
+<text x="1136" y="228.5" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">4</text>
+<text x="942" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">边缘 ZSTD(3)</text>
+<text x="942" y="266.3" font-size="18" fill="#1F2329" font-weight="bold">压缩</text>
+<text x="942" y="303.1" font-size="26" fill="#2EA121" font-weight="bold">0.81 TB/day</text>
+<text x="942" y="335.9" font-size="14" fill="#646A73">8:1 压缩比共削减 91.9% 出</text>
+<text x="942" y="357.9" font-size="14" fill="#646A73">网字节</text>
+<text x="942" y="379.9" font-size="14" fill="#646A73">单核吞吐 ＞ 350 MB/s 开销</text>
+<text x="942" y="401.9" font-size="14" fill="#646A73">＜ 2%</text>
+<polyline points="284,313 318,313" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="318,307 328,313 318,319" fill="#8F959E"/>
+<polyline points="578,313 612,313" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="612,307 622,313 612,319" fill="#8F959E"/>
+<polyline points="872,313 906,313" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="906,307 916,313 906,319" fill="#8F959E"/>
+<text x="40" y="468" font-size="12" fill="#646A73" data-role="source">来源：OpenTelemetry Collector v0.114 filter / batch / zstd 生产流水线实测</text>
+</svg>

@@ -1,0 +1,40 @@
+{
+  "type": "tree",
+  "title": "单副本 Watch 采集突破 etcd 1 h 驱逐并按实体对齐事件",
+  "subtitle": "Kubernetes 默认仅在 etcd 保留 1 h（60 min）事件，须经单实例 k8sobjectsreceiver 实时归档并同屏叠加",
+  "source": "来源：Kubernetes kube-apiserver --event-ttl 默认规范与 OTel k8sobjectsreceiver 架构",
+  "root": {
+    "label": "K8s 事件时间线关联",
+    "sub": "突破 etcd 1 h TTL 盲区",
+    "tone": "main",
+    "children": [
+      {
+        "label": "内存与驱逐异常",
+        "sub": "OOMKilling · Evicted",
+        "tone": "risk",
+        "children": [
+          { "label": "联动终止前剖析切片", "sub": "查 exitCode 137 前 15 s 堆分配" },
+          { "label": "区分 cgroup 与节点压力", "sub": "核对节点磁盘与内存驱逐阈值" }
+        ]
+      },
+      {
+        "label": "挂载与启动卡死",
+        "sub": "FailedMount · BackOff",
+        "tone": "contrast",
+        "children": [
+          { "label": "补齐零应用遥测黑洞", "sub": "进程未拉起时无日志与 Trace" },
+          { "label": "按 k8s.pod.name 聚合", "sub": "定位 CSI 卷挂载超时与拉取失败" }
+        ]
+      },
+      {
+        "label": "采集幂等与持久化",
+        "sub": "k8sobjectsreceiver",
+        "tone": "good",
+        "children": [
+          { "label": "Deployment 单副本选主", "sub": "严禁 DaemonSet 引发 N 倍洪泛", "tone": "good", "emph": true },
+          { "label": "Watch 流归档 30 d", "sub": "携带 resourceVersion 断点续传" }
+        ]
+      }
+    ]
+  }
+}

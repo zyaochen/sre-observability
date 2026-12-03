@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">裸回放 2h WAL 耗 12 分钟且内存冲至 1.84 倍</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">稳态 64 GiB 堆内存 Prometheus 实例崩溃重启：全量 WAL 重放引发短命切片与 GC 峰值，停机快照 1.8 分钟恢复</text>
+<text x="40" y="140" font-size="12" fill="#646A73">进程驻留内存 RSS（GiB）</text>
+<line x1="79.6" y1="452" x2="946.1" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="79.6" y1="352" x2="946.1" y2="352" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="356" font-size="12" fill="#646A73" text-anchor="end">50</text>
+<line x1="79.6" y1="252" x2="946.1" y2="252" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="256" font-size="12" fill="#646A73" text-anchor="end">100</text>
+<line x1="79.6" y1="152" x2="946.1" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="156" font-size="12" fill="#646A73" text-anchor="end">150</text>
+<text x="79.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<text x="224" y="474" font-size="12" fill="#646A73" text-anchor="middle">1.8</text>
+<text x="368.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">4</text>
+<text x="512.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">6</text>
+<text x="657.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">8</text>
+<text x="801.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">10</text>
+<text x="946.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">12</text>
+<text x="512.9" y="498" font-size="12" fill="#646A73" text-anchor="middle">实例重启后经过时间 (min)</text>
+<polyline points="79.6,444 224,362 368.4,280 512.9,216 657.3,248 801.7,304 946.1,324" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="79.6" cy="444" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="224" cy="362" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="232" y="382" font-size="12" fill="#D83931" font-weight="bold">45GiB</text>
+<circle cx="368.4" cy="280" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="376.4" y="300" font-size="12" fill="#D83931" font-weight="bold">86GiB</text>
+<circle cx="512.9" cy="216" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="512.9" y="204" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">118GiB</text>
+<circle cx="657.3" cy="248" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="665.3" y="238" font-size="12" fill="#D83931" font-weight="bold">102GiB</text>
+<circle cx="801.7" cy="304" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="809.7" y="294" font-size="12" fill="#D83931" font-weight="bold">74GiB</text>
+<circle cx="946.1" cy="324" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,444 224,320 368.4,324 512.9,324 657.3,324 801.7,324 946.1,324" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="79.6" cy="444" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="224" cy="320" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="224" y="308" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">66GiB</text>
+<circle cx="368.4" cy="324" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="368.4" y="346" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">64GiB</text>
+<circle cx="512.9" cy="324" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="512.9" y="312" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">64GiB</text>
+<circle cx="657.3" cy="324" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="657.3" y="312" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">64GiB</text>
+<circle cx="801.7" cy="324" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="801.7" y="346" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">64GiB</text>
+<circle cx="946.1" cy="324" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,324 224,324 368.4,324 512.9,324 657.3,324 801.7,324 946.1,324" fill="none" stroke="#FF8800" stroke-width="2.5"/>
+<circle cx="79.6" cy="324" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="224" cy="324" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="368.4" cy="324" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="512.9" cy="324" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="657.3" cy="324" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="801.7" cy="324" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="946.1" cy="324" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="958.1" y="325" font-size="13" fill="#D83931" font-weight="bold">传统全量 WAL 回放</text>
+<text x="958.1" y="341" font-size="12" fill="#D83931">64GiB</text>
+<text x="958.1" y="359" font-size="13" fill="#245BDB" font-weight="bold">停机内存快照恢复</text>
+<text x="958.1" y="375" font-size="12" fill="#245BDB">64GiB</text>
+<text x="958.1" y="396.5" font-size="13" fill="#D46B08" font-weight="bold">稳态基线 (64 GiB)</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：Prometheus WAL Checkpoint + Memory Snapshot on Shutdown 压测模型</text>
+</svg>

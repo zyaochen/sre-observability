@@ -1,0 +1,73 @@
+{
+  "type": "timeline",
+  "title": "采集周期 30 s 配 1 m 窗口时单次丢包即令 rate 返回空集",
+  "subtitle": "PromQL 计算 rate 要求窗口内至少含 2 个样本；窗口 ≥ 4x 抓取间隔才能容忍抖动与单次丢包",
+  "source": "来源：Prometheus PromQL rate() 源码与 4x scrape_interval 工程准则",
+  "axis": {
+    "min": 0,
+    "max": 180,
+    "ticks": [0, 30, 60, 90, 120, 150, 180],
+    "unit": "s"
+  },
+  "markers": [
+    { "at": 90, "label": "90 s 抓取超时丢包", "tone": "risk" },
+    { "at": 120, "label": "120 s 规则评估", "tone": "main" }
+  ],
+  "lanes": [
+    {
+      "label": "实际抓取点 (30 s)",
+      "spans": [
+        { "start": 0, "end": 8, "text": "0 s", "tone": "good" },
+        { "start": 30, "end": 38, "text": "30 s", "tone": "good" },
+        { "start": 60, "end": 68, "text": "60 s", "tone": "good" },
+        { "start": 86, "end": 96, "text": "丢包", "tone": "risk", "dashed": true },
+        { "start": 121, "end": 129, "text": "121 s", "tone": "good" },
+        { "start": 150, "end": 158, "text": "150 s", "tone": "good" }
+      ]
+    },
+    {
+      "label": "错误窗口 [1m] (2x)",
+      "spans": [
+        {
+          "start": 60,
+          "end": 120,
+          "text": "60..120 s 仅含 1 点 (< 2) → 空向量漏报",
+          "tone": "risk",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "label": "合规窗口 [2m] (4x)",
+      "spans": [
+        {
+          "start": 0,
+          "end": 120,
+          "text": "0..120 s 稳含 3 点 → 正常外推求导",
+          "tone": "main"
+        }
+      ]
+    },
+    {
+      "label": "低频采集 (60 s)",
+      "spans": [
+        {
+          "start": 0,
+          "end": 180,
+          "text": "60 s 抓取须配 ≥ 4 m (240 s) 范围窗口",
+          "tone": "base"
+        }
+      ]
+    }
+  ],
+  "legend": [
+    { "label": "正常落盘样本", "tone": "good" },
+    { "label": "4x 合规求导窗口", "tone": "main" },
+    { "label": "丢包与空向量盲区", "tone": "risk" }
+  ],
+  "callout": {
+    "label": "窗口底线",
+    "text": "rate / increase 范围窗口须满足 range ≥ 4 × scrape_interval（15 s 配 ≥ 1 m，30 s 配 ≥ 2 m，60 s 配 ≥ 4 m）",
+    "tone": "main"
+  }
+}

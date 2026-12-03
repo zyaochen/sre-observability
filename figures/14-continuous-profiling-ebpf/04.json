@@ -1,0 +1,39 @@
+{
+  "type": "line",
+  "title": "千核集群 99 Hz 持续采样内核态总开销不足 1 颗物理核",
+  "subtitle": "1000 核集群在不同采样频率下，三类栈回溯路径消耗的等效物理核数（红线门禁为 10 核即 1.0% CPU）",
+  "source": "来源：tools/arith.py profile_cpu 复算结果（单样本摘要按 32 B 计）",
+  "x": {
+    "labels": ["19 Hz", "49 Hz", "99 Hz", "250 Hz", "997 Hz"],
+    "title": "单核 PMU 采样频率"
+  },
+  "y": {
+    "title": "千核等效消耗核数",
+    "min": 0,
+    "max": 10,
+    "unit": " 核"
+  },
+  "series": [
+    {
+      "name": "Frame Pointer 回溯 (1.8 μs/次)",
+      "values": [0.034, 0.088, 0.178, 0.450, 1.795],
+      "tone": "good",
+      "labels": true
+    },
+    {
+      "name": "eBPF DWARF 查表 (4.5 μs/次)",
+      "values": [0.086, 0.221, 0.446, 1.125, 4.487],
+      "tone": "main",
+      "labels": true
+    },
+    {
+      "name": "Python/V8 解释器帧遍历 (9.0 μs/次)",
+      "values": [0.171, 0.441, 0.891, 2.250, 8.973],
+      "tone": "contrast",
+      "labels": true
+    }
+  ],
+  "notes": [
+    { "series": 1, "index": 2, "text": "99 Hz 仅耗 0.446 核 (0.0445%)" }
+  ]
+}

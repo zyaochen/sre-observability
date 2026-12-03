@@ -1,0 +1,55 @@
+{
+  "type": "flow",
+  "title": "容器同步写 stdout 经 64 KiB 管道传递磁盘反压",
+  "subtitle": "业务线程若持全局日志锁同步调用 write(fd=1)，宿主机磁盘抖动会在毫秒内打满内核管道并冻结全部 RPC",
+  "source": "来源：Linux pipe(7) 内核手册与 containerd CRI 日志转发链路源码",
+  "direction": "right",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "业务工作线程",
+      "lines": [
+        "持全局 Mutex 锁",
+        "同步 write(fd=1)"
+      ],
+      "tone": "risk"
+    },
+    {
+      "title": "内核匿名管道",
+      "lines": [
+        "默认容量 64 KiB",
+        "写满陷入休眠阻塞"
+      ],
+      "tone": "contrast",
+      "emph": true
+    },
+    {
+      "title": "containerd-shim",
+      "lines": [
+        "单协程搬运字节流",
+        "封装 CRI 时间戳"
+      ],
+      "tone": "base"
+    },
+    {
+      "title": "宿主日志文件",
+      "lines": [
+        "落盘 /var/log/pods",
+        "单文件轮转 10 MiB"
+      ],
+      "tone": "base"
+    },
+    {
+      "title": "磁盘脏页阻塞",
+      "lines": [
+        "I/O 抖动 500 ms",
+        "反压锁死 100% RPC"
+      ],
+      "tone": "risk"
+    }
+  ],
+  "callout": {
+    "text": "致命传导链：宿主机脏页回写一旦卡顿 500 ms，64 KiB 管道在 64 MiB/s 报错洪峰下仅 1 ms 即被塞满，拖垮全部持锁业务线程",
+    "tone": "base"
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "type": "graph",
+  "title": "DDSketch 对数分桶用 552 桶锁死全量程 1% 相对误差",
+  "subtitle": "以 γ=(1+α)/(1-α)=1.020202 指数划分 [1 ms, 60 s]，单序列稠密桶仅占 4,416 B 且支持无损相加",
+  "source": "来源：Masson et al. VLDB 2019 DDSketch 论文与 tools/arith.py ddsketch 0.01 0.001 60",
+  "stages": [
+    {
+      "name": "原始观测值",
+      "nodes": [
+        { "id": "s1", "title": "快路径耗时", "sub": "1 ms – 10 ms 细粒度", "tone": "base" },
+        { "id": "s2", "title": "长尾慢请求", "sub": "100 ms – 60 s 宽跨度", "tone": "base" }
+      ]
+    },
+    {
+      "name": "对数索引映射",
+      "nodes": [
+        { "id": "m1", "title": "指数底 γ=1.020202", "sub": "i = ceil(log_γ(x))", "tone": "main", "emph": true }
+      ]
+    },
+    {
+      "name": "稀疏/稠密桶存储",
+      "nodes": [
+        { "id": "b1", "title": "552 个对数桶", "sub": "[1 ms, 60 s] · 4,416 B", "tone": "main" },
+        { "id": "b2", "title": "低位桶坍缩保护", "sub": "超桶上限合并最旧低桶", "tone": "base" }
+      ]
+    },
+    {
+      "name": "跨实例汇聚求值",
+      "nodes": [
+        { "id": "q1", "title": "同桶号计数相加", "sub": "1,000 Pod 可交换合并", "tone": "good" },
+        { "id": "q2", "title": "调和中点还原", "sub": "全局相对误差 ≤ 1%", "tone": "good", "emph": true }
+      ]
+    }
+  ],
+  "edges": [
+    { "from": "s1", "to": "m1" },
+    { "from": "s2", "to": "m1" },
+    { "from": "m1", "to": "b1" },
+    { "from": "m1", "to": "b2", "dashed": true },
+    { "from": "b1", "to": "q1" },
+    { "from": "b2", "to": "q1" },
+    { "from": "q1", "to": "q2" }
+  ]
+}

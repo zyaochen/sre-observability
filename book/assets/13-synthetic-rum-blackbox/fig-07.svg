@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 802" width="1200" height="802">
+<rect x="0" y="0" width="1200" height="802" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">跨域预检与 Timing-Allow-Origin 双重放行打通前后端全链路</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">跨域 fetch 注入 traceparent 会触发 OPTIONS 预检；缺省 CORS 与 TAO 响应头将导致请求阻断或分段耗时归零</text>
+<line x1="180" y1="186" x2="180" y2="738" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="80" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="180" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">浏览器 RUM SDK</text>
+<text x="180" y="172" font-size="12" fill="#646A73" text-anchor="middle">fetch +</text>
+<line x1="460" y1="186" x2="460" y2="738" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="360" y="128" width="200" height="58" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="actor"/>
+<text x="460" y="153" font-size="14" fill="#D46B08" font-weight="bold" text-anchor="middle">CDN 与 API 网关</text>
+<text x="460" y="172" font-size="12" fill="#646A73" text-anchor="middle">CORS 预检与响应头放行</text>
+<line x1="740" y1="186" x2="740" y2="738" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="640" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="740" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">后端微服务</text>
+<text x="740" y="172" font-size="12" fill="#646A73" text-anchor="middle">提取 traceparent 续接</text>
+<line x1="1020" y1="186" x2="1020" y2="738" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="920" y="128" width="200" height="58" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="actor"/>
+<text x="1020" y="153" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">OTel 链路后端</text>
+<text x="1020" y="172" font-size="12" fill="#646A73" text-anchor="middle">端到端 Span 合龙</text>
+<rect x="40" y="204" width="555.4" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="317.7" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">阶段一：自定义标头触发 CORS 预检，漏配 Allow-Headers 会让真实 POST 直接被浏览器拦截</text>
+<line x1="603.4" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="254.6" font-size="13" fill="#1F2329">OPTIONS /v1/checkout</text>
+<text x="190" y="274.6" font-size="13" fill="#1F2329">(Request-Headers: traceparent)</text>
+<polyline points="180,283 448,283" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,277 458,283 448,289" fill="#8F959E"/>
+<text x="450" y="315.6" font-size="13" fill="#1F2329" text-anchor="end">204 No Content · Allow-Headers:</text>
+<text x="450" y="335.6" font-size="13" fill="#1F2329" text-anchor="end">traceparent · Max-Age: 86400</text>
+<polyline points="460,344 192,344" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,338 182,344 192,350" fill="#8F959E"/>
+<rect x="40" y="360" width="545.8" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="312.9" y="376.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">阶段二：透传 W3C traceparent，凭 Timing-Allow-Origin 解锁跨域 DNS/TLS/TTFB 明细</text>
+<line x1="593.8" y1="372" x2="1160" y2="372" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="410.6" font-size="13" fill="#1F2329">POST /v1/checkout · traceparent:</text>
+<text x="190" y="430.6" font-size="13" fill="#1F2329">00-4bf9...01</text>
+<polyline points="180,439 448,439" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,433 458,439 448,445" fill="#8F959E"/>
+<text x="470" y="471.6" font-size="13" fill="#1F2329">透传 traceparent，创建网关子 Span</text>
+<polyline points="460,480 728,480" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,474 738,480 728,486" fill="#8F959E"/>
+<text x="730" y="512.5" font-size="13" fill="#1F2329" text-anchor="end">200 OK · Server-Timing: db;dur=48.2,</text>
+<text x="730" y="532.5" font-size="13" fill="#1F2329" text-anchor="end">app;dur=92.5</text>
+<polyline points="740,541 472,541" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="472,535 462,541 472,547" fill="#8F959E"/>
+<text x="450" y="573.5" font-size="13" fill="#1F2329" text-anchor="end">200 OK · Timing-Allow-Origin:</text>
+<text x="450" y="593.5" font-size="13" fill="#1F2329" text-anchor="end">https://shop.example.com</text>
+<polyline points="460,602 192,602" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,596 182,602 192,608" fill="#8F959E"/>
+<text x="190" y="634.5" font-size="13" fill="#1F2329">页面隐藏时 sendBeacon 上报前端 Span</text>
+<text x="190" y="654.5" font-size="13" fill="#1F2329">与 LCP/INP</text>
+<polyline points="180,663 1008,663" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,657 1018,663 1008,669" fill="#8F959E"/>
+<text x="750" y="695.5" font-size="13" fill="#1F2329">OTLP 导出服务端 Span，按同一</text>
+<text x="750" y="715.5" font-size="13" fill="#1F2329">trace_id 拼接瀑布图</text>
+<polyline points="740,724 1008,724" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,718 1018,724 1008,730" fill="#8F959E"/>
+<text x="40" y="778" font-size="12" fill="#646A73" data-role="source">来源：W3C Trace Context、Fetch CORS 规范与 Resource Timing 跨域安全策略</text>
+</svg>

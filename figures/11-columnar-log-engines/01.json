@@ -1,0 +1,52 @@
+{
+  "type": "flow",
+  "title": "全文倒排索引膨胀至原始体积 1.5 倍并在百 TB 撞穿堆内存墙",
+  "subtitle": "100 TB/day 原始 JSON 日志写入 Elasticsearch（1 主 + 1 副、保留 30 d）的四级资源放大链路",
+  "source": "来源：Apache Lucene 9 段格式规范与 Elasticsearch 32 GiB 压缩指针堆内存指南",
+  "direction": "right",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "原始 JSON 写入",
+      "metric": "100 TB/day",
+      "lines": [
+        "30 d 裸日志 3,000 TB",
+        "分词器切碎高基数自由文本"
+      ],
+      "tone": "base"
+    },
+    {
+      "title": "倒排与正排落盘",
+      "metric": "1.2x–2.0x",
+      "lines": [
+        "FST 词典 + Postings + _source",
+        "1.5x 基准 × 双副本达 9,000 TB"
+      ],
+      "tone": "contrast"
+    },
+    {
+      "title": "Lucene 段膨胀",
+      "metric": "30 GiB 堆墙",
+      "lines": [
+        "Compressed OOPs 锁死 < 32 GiB",
+        "每 GiB 堆上限承载 20 个分片"
+      ],
+      "tone": "risk",
+      "emph": true
+    },
+    {
+      "title": "GC 与合并雪崩",
+      "metric": "> 180 节点",
+      "lines": [
+        "段合并吞噬 50% 磁盘 IOPS",
+        "Old GC 停顿 > 10 s 致分片掉线"
+      ],
+      "tone": "risk"
+    }
+  ],
+  "callout": {
+    "label": "瓶颈根因",
+    "text": "为不到 1% 的任意词全文检索，对 100% 日志字段预先构建词项倒排表与 DocValues，写放大与常驻元数据随流量线性失控",
+    "tone": "risk"
+  }
+}

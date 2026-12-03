@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 788" width="1200" height="788">
+<rect x="0" y="0" width="1200" height="788" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">查询前端按 24 h 切分并配合三级缓存阻断 S3 风暴</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Grafana 发起 30 d 大范围查询时，历史窗口命中缓存，剩余缺口经哈希分片与 100,000 序列熔断安全执行</text>
+<line x1="152" y1="186" x2="152" y2="724" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="52" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="152" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Grafana</text>
+<text x="152" y="172" font-size="12" fill="#646A73" text-anchor="middle">30 d 看板查询</text>
+<line x1="376" y1="186" x2="376" y2="724" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="276" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="376" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">Query Frontend</text>
+<text x="376" y="172" font-size="12" fill="#646A73" text-anchor="middle">24 h 切分与结果缓存</text>
+<line x1="600" y1="186" x2="600" y2="724" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="500" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="600" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Scheduler</text>
+<text x="600" y="172" font-size="12" fill="#646A73" text-anchor="middle">租户公平队列</text>
+<line x1="824" y1="186" x2="824" y2="724" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="724" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="824" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">Querier 池</text>
+<text x="824" y="172" font-size="12" fill="#646A73" text-anchor="middle">16 路哈希子查询</text>
+<line x1="1048" y1="186" x2="1048" y2="724" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="948" y="128" width="200" height="58" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="actor"/>
+<text x="1048" y="153" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">Store + Redis</text>
+<text x="1048" y="172" font-size="12" fill="#646A73" text-anchor="middle">索引头与块缓存</text>
+<rect x="40" y="204" width="238.2" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="159.1" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">阶段一：时间窗口对齐与结果缓存短路</text>
+<line x1="286.2" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="162" y="254.6" font-size="13" fill="#1F2329">查询 30 d 范围 (step=5m)</text>
+<polyline points="152,263 364,263" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="364,257 374,263 364,269" fill="#8F959E"/>
+<text x="386" y="295.6" font-size="13" fill="#1F2329">步长对齐 + 命中 29 d 历史结果</text>
+<text x="386" y="315.6" font-size="13" fill="#1F2329">缓存</text>
+<polyline points="376,324 402,324 402,342 390,342" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="390,336 380,342 390,348" fill="#8F959E"/>
+<text x="386" y="382.6" font-size="13" fill="#1F2329">仅将近 24 h 缺口拆为 16 个哈希</text>
+<text x="386" y="402.6" font-size="13" fill="#1F2329">子查询</text>
+<polyline points="376,411 588,411" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="588,405 598,411 588,417" fill="#8F959E"/>
+<rect x="40" y="427" width="225.5" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="152.8" y="443.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">阶段二：子查询分片调度与序列熔断</text>
+<line x1="273.5" y1="439" x2="1160" y2="439" stroke="#EFF0F1" stroke-width="1"/>
+<text x="610" y="477.6" font-size="13" fill="#1F2329">按租户活跃并发上限公平派发</text>
+<polyline points="600,486 812,486" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="812,480 822,486 812,492" fill="#8F959E"/>
+<text x="834" y="518.5" font-size="13" fill="#1F2329">Postings 匹配并校验</text>
+<text x="834" y="538.5" font-size="13" fill="#1F2329">≤100,000 序列上限</text>
+<polyline points="824,547 1036,547" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1036,541 1046,547 1036,553" fill="#8F959E"/>
+<text x="1038" y="579.5" font-size="13" fill="#1F2329" text-anchor="end">命中 Redis 索引与块缓存，免</text>
+<text x="1038" y="599.5" font-size="13" fill="#1F2329" text-anchor="end">S3 GET</text>
+<polyline points="1048,608 836,608" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="836,602 826,608 836,614" fill="#8F959E"/>
+<text x="814" y="640.5" font-size="13" fill="#1F2329" text-anchor="end">流式返回 16 路局部聚合向量</text>
+<polyline points="824,649 388,649" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="388,643 378,649 388,655" fill="#8F959E"/>
+<text x="366" y="681.5" font-size="13" fill="#1F2329" text-anchor="end">拼接 30 d 曲线并回填已完成时</text>
+<text x="366" y="701.5" font-size="13" fill="#1F2329" text-anchor="end">间片</text>
+<polyline points="376,710 164,710" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="164,704 154,710 164,716" fill="#8F959E"/>
+<text x="40" y="764" font-size="12" fill="#646A73" data-role="source">来源：Grafana Mimir / Thanos Query Frontend 与 Store Gateway 执行链路</text>
+</svg>

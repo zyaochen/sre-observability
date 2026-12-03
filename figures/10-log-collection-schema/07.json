@@ -1,0 +1,66 @@
+{
+  "type": "layers",
+  "title": "四层边缘治理门禁在落库前拦截脏字段与敏感凭据",
+  "subtitle": "日志跨出应用与采集网关边界前，依次完成结构化绑定、凭据擦除、Schema 封顶与 ZSTD 压缩传输",
+  "source": "来源：OpenTelemetry Semantic Conventions v1.27 与 OWASP Logging Cheat Sheet",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "源端生成层",
+      "tone": "main",
+      "items": [
+        {
+          "label": "JSON / OTLP 直出",
+          "sub": "原生注入 trace_id · span_id",
+          "emph": true
+        },
+        {
+          "label": "多行异常单条封装",
+          "sub": "归入 exception.stacktrace"
+        }
+      ]
+    },
+    {
+      "name": "PII 脱敏层",
+      "tone": "risk",
+      "items": [
+        {
+          "label": "敏感凭据头强擦除",
+          "sub": "Authorization / Cookie / JWT"
+        },
+        {
+          "label": "支付卡号 Luhn 掩码",
+          "sub": "拦截 13–19 位信用卡明文"
+        }
+      ]
+    },
+    {
+      "name": "契约收敛层",
+      "tone": "contrast",
+      "items": [
+        {
+          "label": "顶层列数硬封顶",
+          "sub": "固定 ≤ 64 个强类型标准列"
+        },
+        {
+          "label": "未知属性装袋与死信",
+          "sub": "归入 Map 列 · 畸形走 DLQ"
+        }
+      ]
+    },
+    {
+      "name": "压缩导出层",
+      "tone": "good",
+      "items": [
+        {
+          "label": "ZSTD 8:1 块压缩",
+          "sub": "压降跨可用区网络流量"
+        },
+        {
+          "label": "列式引擎顺序追加",
+          "sub": "免动态 Mapping 崩溃风险"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "type": "sequence",
+  "title": "跨域预检与 Timing-Allow-Origin 双重放行打通前后端全链路",
+  "subtitle": "跨域 fetch 注入 traceparent 会触发 OPTIONS 预检；缺省 CORS 与 TAO 响应头将导致请求阻断或分段耗时归零",
+  "source": "来源：W3C Trace Context、Fetch CORS 规范与 Resource Timing 跨域安全策略",
+  "actors": [
+    { "name": "浏览器 RUM SDK", "sub": "fetch + PerformanceObserver", "tone": "main" },
+    { "name": "CDN 与 API 网关", "sub": "CORS 预检与响应头放行", "tone": "contrast" },
+    { "name": "后端微服务", "sub": "提取 traceparent 续接", "tone": "base" },
+    { "name": "OTel 链路后端", "sub": "端到端 Span 合龙", "tone": "good" }
+  ],
+  "sections": [
+    { "at": 0, "label": "阶段一：自定义标头触发 CORS 预检，漏配 Allow-Headers 会让真实 POST 直接被浏览器拦截" },
+    { "at": 2, "label": "阶段二：透传 W3C traceparent，凭 Timing-Allow-Origin 解锁跨域 DNS/TLS/TTFB 明细" }
+  ],
+  "messages": [
+    { "from": "浏览器 RUM SDK", "to": "CDN 与 API 网关", "text": "OPTIONS /v1/checkout (Request-Headers: traceparent)" },
+    { "from": "CDN 与 API 网关", "to": "浏览器 RUM SDK", "text": "204 No Content · Allow-Headers: traceparent · Max-Age: 86400", "reply": true },
+    { "from": "浏览器 RUM SDK", "to": "CDN 与 API 网关", "text": "POST /v1/checkout · traceparent: 00-4bf9...01" },
+    { "from": "CDN 与 API 网关", "to": "后端微服务", "text": "透传 traceparent，创建网关子 Span" },
+    { "from": "后端微服务", "to": "CDN 与 API 网关", "text": "200 OK · Server-Timing: db;dur=48.2, app;dur=92.5", "reply": true },
+    { "from": "CDN 与 API 网关", "to": "浏览器 RUM SDK", "text": "200 OK · Timing-Allow-Origin: https://shop.example.com", "reply": true },
+    { "from": "浏览器 RUM SDK", "to": "OTel 链路后端", "text": "页面隐藏时 sendBeacon 上报前端 Span 与 LCP/INP" },
+    { "from": "后端微服务", "to": "OTel 链路后端", "text": "OTLP 导出服务端 Span，按同一 trace_id 拼接瀑布图" }
+  ]
+}

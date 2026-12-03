@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 658" width="1200" height="658">
+<rect x="0" y="0" width="1200" height="658" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Mimir 三可用区哈希环靠 W=2 与 R=2 法定数容忍单区故障</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">每个 Ingester 注册 512 个虚拟 Token 且跨三可用区复制；AZ-c 整体失联时读写均不中断亦不丢数</text>
+<text x="113.6" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">边缘推流</text>
+<text x="356.8" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">无状态路由</text>
+<text x="600" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">三区 Ingester 环</text>
+<text x="843.2" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">对象存储与网关</text>
+<text x="1086.4" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">法定数查询</text>
+<polyline points="191.2,401 269.2,401" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="269.2,395 279.2,401 269.2,407" fill="#8F959E"/>
+<polyline points="434.4,401 475.4,401 475.4,261 512.4,261" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="512.4,255 522.4,261 512.4,267" fill="#8F959E"/>
+<polyline points="434.4,401 512.4,401" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="512.4,395 522.4,401 512.4,407" fill="#8F959E"/>
+<polyline points="434.4,401 475.4,401 475.4,541 512.4,541" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="512.4,535 522.4,541 512.4,547" fill="#8F959E"/>
+<polyline points="677.6,261 718.6,261 718.6,331 755.6,331" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="755.6,325 765.6,331 755.6,337" fill="#8F959E"/>
+<polyline points="677.6,401 718.6,401 718.6,331 755.6,331" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="755.6,325 765.6,331 755.6,337" fill="#8F959E"/>
+<polyline points="920.8,471 998.8,471" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="998.8,465 1008.8,471 998.8,477" fill="#8F959E"/>
+<polyline points="626.5,204 626.5,182 1059.9,182 1059.9,404" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1053.9,404 1059.9,414 1065.9,404" fill="#8F959E"/>
+<polyline points="626.5,344 626.5,174 1048.1,174 1048.1,404" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1042.1,404 1048.1,414 1054.1,404" fill="#8F959E"/>
+<polyline points="843.2,388 843.2,404" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="837.2,404 843.2,414 849.2,404" fill="#8F959E"/>
+<rect x="40" y="348" width="147.2" height="106" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="113.6" y="385.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Remote</text>
+<text x="113.6" y="407.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Write</text>
+<text x="113.6" y="427.2" font-size="12" fill="#646A73" text-anchor="middle">Snappy 批压缩推流</text>
+<rect x="283.2" y="348" width="147.2" height="106" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="356.8" y="396.4" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">Distributor</text>
+<text x="356.8" y="416.2" font-size="12" fill="#646A73" text-anchor="middle">RF=3 · W=2 法定数</text>
+<rect x="526.4" y="208" width="147.2" height="106" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="600" y="245.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Ingester</text>
+<text x="600" y="267.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">AZ-a</text>
+<text x="600" y="287.2" font-size="12" fill="#646A73" text-anchor="middle">512 Token · 2 h 块</text>
+<rect x="526.4" y="348" width="147.2" height="106" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="600" y="385.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Ingester</text>
+<text x="600" y="407.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">AZ-b</text>
+<text x="600" y="427.2" font-size="12" fill="#646A73" text-anchor="middle">512 Token · 2 h 块</text>
+<rect x="526.4" y="488" width="147.2" height="106" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="600" y="525.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Ingester</text>
+<text x="600" y="547.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">AZ-c</text>
+<text x="600" y="567.2" font-size="12" fill="#646A73" text-anchor="middle">整区断网 · 自动绕行</text>
+<rect x="769.6" y="278" width="147.2" height="106" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="843.2" y="305.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">S3 +</text>
+<text x="843.2" y="327.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Compactor</text>
+<text x="843.2" y="347.7" font-size="12" fill="#646A73" text-anchor="middle">Split-Merge K=4</text>
+<text x="843.2" y="366.7" font-size="12" fill="#646A73" text-anchor="middle">分片</text>
+<rect x="769.6" y="418" width="147.2" height="106" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="843.2" y="455.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Store</text>
+<text x="843.2" y="477.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Gateway</text>
+<text x="843.2" y="497.2" font-size="12" fill="#646A73" text-anchor="middle">块稀疏索引常驻</text>
+<rect x="1012.8" y="418" width="147.2" height="106" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="1086.4" y="456.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Querier 汇聚</text>
+<text x="1086.4" y="476.7" font-size="12" fill="#646A73" text-anchor="middle">近期 R=2 + 历史块</text>
+<text x="1086.4" y="495.7" font-size="12" fill="#646A73" text-anchor="middle">合并</text>
+<text x="40" y="634" font-size="12" fill="#646A73" data-role="source">来源：Grafana Mimir 哈希环复制协议与 Split-and-Merge Compactor 设计文档</text>
+</svg>

@@ -1,0 +1,76 @@
+{
+  "type": "tree",
+  "title": "线上链路断链、漏采与状态池爆内存四向排障决策树",
+  "subtitle": "围绕 Tier-1 哈希环、Tier-2 状态池指标与后端导出背压快速收敛根因",
+  "source": "来源：OTel tailsamplingprocessor 与 loadbalancingexporter 内部遥测指标手册",
+  "root": {
+    "label": "链路追踪异常",
+    "sub": "查 :8888/metrics",
+    "tone": "main",
+    "children": [
+      {
+        "label": "调用树断链",
+        "sub": "缺根或孤儿 Span",
+        "tone": "risk",
+        "children": [
+          {
+            "label": "Tier-1 偏斜",
+            "sub": "误挂 ClusterIP 缺 DNS",
+            "tone": "base"
+          },
+          {
+            "label": "Tier-2 重哈希",
+            "sub": "扩缩容切碎 15 s 在途链",
+            "tone": "base"
+          }
+        ]
+      },
+      {
+        "label": "慢错链漏采",
+        "sub": "有 500 无 Trace",
+        "tone": "contrast",
+        "children": [
+          {
+            "label": "池满驱逐",
+            "sub": "活跃链超 num_traces",
+            "tone": "base"
+          },
+          {
+            "label": "晚到超时",
+            "sub": "跨度超 15 s 等待窗",
+            "tone": "base"
+          }
+        ]
+      },
+      {
+        "label": "137 OOMKill",
+        "sub": "RSS 顶穿上限",
+        "tone": "risk",
+        "children": [
+          {
+            "label": "状态池低估",
+            "sub": "未留 80% GOMEMLIMIT",
+            "tone": "base"
+          },
+          {
+            "label": "错误风暴",
+            "sub": "40% 报错缺令牌桶封顶",
+            "tone": "base"
+          }
+        ]
+      },
+      {
+        "label": "错误率虚高",
+        "sub": "面板报 60.5%",
+        "tone": "good",
+        "children": [
+          {
+            "label": "分流错位",
+            "sub": "spanmetrics 误置尾采后",
+            "tone": "base"
+          }
+        ]
+      }
+    ]
+  }
+}

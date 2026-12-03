@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 606" width="1200" height="606">
+<rect x="0" y="0" width="1200" height="606" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">按单调性、可合并性与精度分流遥测指标原语</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">埋点与看板评审时顺着四个问题走到底，杜绝拿 Gauge 记增量、拿 Summary 聚集群分位数</text>
+<rect x="130.3" y="305.5" width="200" height="59" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="230.3" y="330.4" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">待观测生产信号</text>
+<text x="230.3" y="350.2" font-size="12" fill="#646A73" text-anchor="middle">先问数值语义与聚合目标</text>
+<polyline points="330.3,335 410.3,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="410.3,193 410.3,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="410.3,193 490.3,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="490.3" y="163.5" width="204" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="592.3" y="188.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">单调只增累计事件</text>
+<text x="592.3" y="208.2" font-size="12" fill="#646A73" text-anchor="middle">请求数 / 错误数 / 字节数</text>
+<polyline points="694.3,193 774.3,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="774.3,157.5 774.3,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="774.3,157.5 854.3,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="854.3" y="128" width="215.4" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="962" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">长驻进程用 Counter</text>
+<text x="962" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">配合 Created 时间戳防漏首增</text>
+<polyline points="774.3,228.5 854.3,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="854.3" y="199" width="215.4" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="962" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">短命任务推事件流</text>
+<text x="962" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">禁靠 15 s 拉取赌重启间隔</text>
+<polyline points="410.3,335 490.3,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="490.3" y="305.5" width="204" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="592.3" y="330.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">可升可降瞬时水位</text>
+<text x="592.3" y="350.2" font-size="12" fill="#646A73" text-anchor="middle">队列深度 / 并发连接 / 温度</text>
+<polyline points="694.3,335 774.3,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="774.3,299.5 774.3,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="774.3,299.5 854.3,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="854.3" y="270" width="215.4" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="962" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">稳态水位用 Gauge</text>
+<text x="962" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">禁对 Gauge 调用 rate()</text>
+<polyline points="774.3,370.5 854.3,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="854.3" y="341" width="215.4" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="962" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">亚秒微突发抓极值</text>
+<text x="962" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">附加窗口高水位或 ≥4 Hz 采样</text>
+<polyline points="410.3,477 490.3,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="490.3" y="447.5" width="204" height="59" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="592.3" y="472.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">跨实例时延与大小分布</text>
+<text x="592.3" y="492.2" font-size="12" fill="#646A73" text-anchor="middle">SLO P99 / 响应体字节分布</text>
+<polyline points="694.3,477 774.3,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="774.3,441.5 774.3,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="774.3,441.5 854.3,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="854.3" y="412" width="215.4" height="59" rx="8" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="node"/>
+<text x="962" y="436.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">集群聚合用指数直方图</text>
+<text x="962" y="456.7" font-size="12" fill="#646A73" text-anchor="middle">Native Histogram / DDSketch</text>
+<polyline points="774.3,512.5 854.3,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="854.3" y="483" width="215.4" height="59" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="962" y="507.9" font-size="14" fill="#1F2329" text-anchor="middle">压测探针强制开环调度</text>
+<text x="962" y="527.7" font-size="12" fill="#646A73" text-anchor="middle">HDRHistogram 补齐排队等待</text>
+<text x="40" y="582" font-size="12" fill="#646A73" data-role="source">来源：OpenTelemetry Metrics API 规范与本文第 6 章 Runbook</text>
+</svg>

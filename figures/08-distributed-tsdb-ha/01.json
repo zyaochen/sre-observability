@@ -1,0 +1,51 @@
+{
+  "type": "flow",
+  "title": "层级 Federation 全量拉取在千万序列下引发单点 OOM",
+  "subtitle": "当边缘 20 个集群各产生 500,000 活跃序列时，顶层通过 HTTP /federate 全量汇聚的四步崩溃链路",
+  "source": "来源：Prometheus Federation 官方文档与 tools/arith.py cardinality 算例",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "边缘分片抓取",
+      "metric": "20 × 500k",
+      "lines": [
+        "单集群 500,000 序列 (15 s)",
+        "单机 Head 仅占 1.43 GiB"
+      ],
+      "tone": "good"
+    },
+    {
+      "title": "顶层 /federate",
+      "metric": "1.8 GB 响应",
+      "lines": [
+        "10,000,000 序列单流拉取",
+        "明文解析阻塞 HTTP 连接"
+      ],
+      "tone": "contrast"
+    },
+    {
+      "title": "全局 Head 驻留",
+      "metric": "28.61 GiB",
+      "lines": [
+        "3072 B/序列挤爆单机内存",
+        "拉取超 60 s 致时间戳漂移"
+      ],
+      "tone": "risk",
+      "emph": true
+    },
+    {
+      "title": "双活副本翻倍",
+      "metric": "2x 重复点",
+      "lines": [
+        "prom-a 与 prom-b 同时拉取",
+        "原生无去重致 sum() 翻倍"
+      ],
+      "tone": "risk"
+    }
+  ],
+  "callout": {
+    "label": "架构出路",
+    "text": "严禁顶层二次抓取原始序列：要么按 Monarch 下沉本地评估仅上送聚合结果，要么拆成无状态读写分片 + 对象存储 2 h 块合并",
+    "tone": "main"
+  }
+}

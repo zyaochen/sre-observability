@@ -1,0 +1,62 @@
+{
+  "type": "flow",
+  "title": "前 60 秒先验遥测自身可信度，六步排除假绿灯与监控失明",
+  "subtitle": "未排除断流、评估滞后与背压拒收前，严禁轻信全绿面板或盲敲全表扫描",
+  "source": "来源：本文第 1.1 节可观测性黄金 60 秒自检法与 OBS-03/05/09/13/16 规范",
+  "direction": "right",
+  "per_row": 3,
+  "numbered": true,
+  "steps": [
+    {
+      "title": "DMS + up 探活",
+      "lines": [
+        "核 Watchdog 180 s 心跳",
+        "查 up == 0 目标断流率"
+      ],
+      "metric": "0-10 s",
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "Ruler 评估延迟",
+      "lines": [
+        "查 missed_iterations == 0",
+        "核心组评估耗时 < 1 s"
+      ],
+      "metric": "10-20 s"
+    },
+    {
+      "title": "网关背压拒收",
+      "lines": [
+        "核 receiver_refused == 0",
+        "盯 75% 内存墙与 WAL"
+      ],
+      "metric": "20-30 s"
+    },
+    {
+      "title": "存储拒写积压",
+      "lines": [
+        "查 discarded_samples == 0",
+        "列式活跃 Part < 150"
+      ],
+      "metric": "30-40 s",
+      "tone": "risk"
+    },
+    {
+      "title": "多点拨测对质",
+      "lines": [
+        "全球 3-of-5 多数派判据",
+        "边缘流量跌 > 35% 寻呼"
+      ],
+      "metric": "40-50 s"
+    },
+    {
+      "title": "变更交集联查",
+      "lines": [
+        "扫前 30 min 发布与开关",
+        "得分 ≥ 0.60 优先回滚"
+      ],
+      "metric": "50-60 s"
+    }
+  ]
+}

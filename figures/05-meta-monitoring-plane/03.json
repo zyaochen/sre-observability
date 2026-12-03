@@ -1,0 +1,24 @@
+{
+  "type": "sequence",
+  "title": "常亮 Watchdog 在异构云反转静默为最高级寻呼",
+  "subtitle": "把“有故障才发包”反转为“无心跳即拉响”：任一环节断电、断网或进程死锁都会在 180 s 内触发寻呼",
+  "source": "来源：Prometheus Watchdog 规则约定与跨云 Dead Man's Switch 心跳续租时序",
+  "actors": [
+    { "name": "Prometheus", "sub": "15 s 评估 vector(1)", "tone": "base" },
+    { "name": "Alertmanager", "sub": "60 s 周期重发心跳", "tone": "main" },
+    { "name": "异构云 DMS 哨兵", "sub": "180 s 倒计时 TTL", "tone": "good" },
+    { "name": "独立寻呼网关", "sub": "PSTN 语音 / 短信", "tone": "risk" }
+  ],
+  "sections": [
+    { "at": 0, "label": "常态运行：永真规则每 60 s 跨云续租，压制外部倒计时" },
+    { "at": 3, "label": "生产与监控共死：0 条数据包离境，TTL 归零自动反转拉响 Pager" }
+  ],
+  "messages": [
+    { "from": "Prometheus", "to": "Alertmanager", "text": "每 15 s 推送常亮告警 Watchdog (severity=none)" },
+    { "from": "Alertmanager", "to": "异构云 DMS 哨兵", "text": "group_wait=0s, repeat_interval=60s 跨公网 POST" },
+    { "from": "异构云 DMS 哨兵", "to": "Alertmanager", "text": "200 OK · 重置倒计时窗口至 180 s", "reply": true },
+    { "from": "Prometheus", "to": "Alertmanager", "text": "t=0 s 主干网拥塞或集群全灭，外发流量掉至 0 B/s" },
+    { "from": "异构云 DMS 哨兵", "to": "异构云 DMS 哨兵", "text": "连续漏收 3 个 60 s 周期，t=180 s 租约到期" },
+    { "from": "异构云 DMS 哨兵", "to": "独立寻呼网关", "text": "触发 P0 元告警：主监控平面失联，立即启用带外通道" }
+  ]
+}

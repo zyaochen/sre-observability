@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">每词项分配 10 比特即可让 Bloom 过滤器跳过 99.18% 无关颗粒</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">最优哈希数 k = round(b · ln 2) 下，每唯一词项位宽 b (bits/elem) 与颗粒跳过率、假阳性率关系</text>
+<text x="40" y="140" font-size="12" fill="#646A73">百分比（%）</text>
+<line x1="79.6" y1="452" x2="941.2" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="79.6" y1="392" x2="941.2" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="396" font-size="12" fill="#646A73" text-anchor="end">25</text>
+<line x1="79.6" y1="332" x2="941.2" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="336" font-size="12" fill="#646A73" text-anchor="end">50</text>
+<line x1="79.6" y1="272" x2="941.2" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="276" font-size="12" fill="#646A73" text-anchor="end">75</text>
+<line x1="79.6" y1="212" x2="941.2" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="216" font-size="12" fill="#646A73" text-anchor="end">100</text>
+<line x1="79.6" y1="152" x2="941.2" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="156" font-size="12" fill="#646A73" text-anchor="end">125</text>
+<text x="79.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">4 (k=3)</text>
+<text x="251.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">6 (k=4)</text>
+<text x="424.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">8 (k=6)</text>
+<text x="596.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">10 (k=7)</text>
+<text x="768.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">12 (k=8)</text>
+<text x="941.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">16 (k=11)</text>
+<text x="510.4" y="498" font-size="12" fill="#646A73" text-anchor="middle">每唯一词项分配位宽 b (bits/elem) 与最优哈希函数数 k</text>
+<polyline points="79.6,247.3 251.9,225.5 424.2,217.2 596.5,214 768.9,212.7 941.2,212.1" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="79.6" cy="247.3" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="87.6" y="267.3" font-size="12" fill="#245BDB" font-weight="bold">85.31%</text>
+<circle cx="251.9" cy="225.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="251.9" y="213.5" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">94.39%</text>
+<circle cx="424.2" cy="217.2" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="424.2" y="205.2" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">97.84%</text>
+<circle cx="596.5" cy="214" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="596.5" y="202" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">99.18%</text>
+<circle cx="768.9" cy="212.7" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="768.9" y="200.7" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">99.69%</text>
+<circle cx="941.2" cy="212.1" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,416.7 251.9,438.5 424.2,446.8 596.5,450 768.9,451.3 941.2,451.9" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="79.6" cy="416.7" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="251.9" cy="438.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="424.2" cy="446.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="596.5" cy="450" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="768.9" cy="451.3" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="941.2" cy="451.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="953.2" y="213.1" font-size="13" fill="#245BDB" font-weight="bold">颗粒跳过率 (1 - FP)</text>
+<text x="953.2" y="229.1" font-size="12" fill="#245BDB">99.95%</text>
+<text x="953.2" y="456.4" font-size="13" fill="#D83931" font-weight="bold">假阳性误读率 (FP)</text>
+<text x="596.5" y="236" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">甜点 b=10, k=7：跳过 99.18% (FP 0.82%)</text>
+<text x="87.6" y="406.7" font-size="13" fill="#D83931" font-weight="bold">b=4 假阳性达 14.69%，b=16 压至 0.05%</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：Bloom (1970) 假阳性率公式与 tools/arith.py bloom_skip 复算</text>
+</svg>

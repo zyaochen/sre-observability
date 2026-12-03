@@ -1,0 +1,87 @@
+# Online edition of book/, published to GitHub Pages by .github/workflows/pages.yml.
+# Local preview: pip install -r docs-site/requirements.txt && mkdocs serve
+site_name: SRE-Observability
+site_url: https://zyaochen.github.io/sre-observability/
+site_description: SRE 的可观测性工程体系：从遥测数学与 OpenTelemetry 采集背压、eBPF 零侵入探针、分布式 TSDB 与高基数治理、列式日志与尾部采样链路、全集群持续剖析与信号关联，讲到万卡 GPU/RDMA 毫秒遥测、大模型/Agent 追踪与可观测 FinOps。22 篇，附排障清单与复算脚本。
+repo_url: https://github.com/zyaochen/sre-observability
+repo_name: zyaochen/sre-observability
+edit_uri: blob/main/book/
+docs_dir: book
+site_dir: site
+copyright: <a href="https://zyaochen.github.io/">zyaochen</a> · MIT
+
+theme:
+  name: material
+  custom_dir: docs-site/overrides
+  language: zh
+  features:
+    - navigation.instant
+    - navigation.instant.progress
+    - navigation.sections
+    - navigation.path
+    - navigation.footer
+    - navigation.top
+    - navigation.tracking
+    - search.highlight
+    - content.action.view
+    - content.code.copy
+    - toc.follow
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle: { icon: material/weather-night, name: 切换到暗色 }
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle: { icon: material/weather-sunny, name: 切换到亮色 }
+  font: false
+  icon:
+    repo: fontawesome/brands/github
+
+plugins:
+  - search:
+      # lunr.zh needs a server-side segmenter; split on every CJK character instead.
+      lang: en
+      separator: '[\s\u200b\-_,:!=\[\]()"`/]+|\.(?!\d)|&[lg]t;|(?!\b)(?=[A-Z][a-z])|(?<=[\u3400-\u9fff])|(?=[\u3400-\u9fff])'
+
+hooks:
+  - docs-site/hooks.py
+
+markdown_extensions:
+  - tables
+  - attr_list
+  - md_in_html
+  - admonition
+  - footnotes
+  - toc:
+      permalink: true
+      slugify: !!python/object/apply:pymdownx.slugs.slugify {kwds: {case: lower}}
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.superfences:
+      custom_fences:
+        - name: math
+          class: arithmatex
+          format: !!python/object/apply:pymdownx.arithmatex.arithmatex_fenced_format {kwds: {mode: generic, tag: pre}}
+  - pymdownx.arithmatex:
+      generic: true
+      inline_syntax: [round]
+      block_syntax: [dollar, square]
+
+extra:
+  katex: true
+  repo_prefix: "book"
+  nav_stages:
+    信号与采集: 信号与采集层 · 遥测数学、OTel 上下文、Collector 背压、eBPF 探针与元监控独立面
+    时序与高基数: 时序与高基数层 · Gorilla 引擎、高基数护栏、分布式 TSDB 与 PromQL 慢查询治理
+    日志与链路: 日志与链路层 · 高吞吐日志治理、列式存储引擎、尾部采样链路与黑盒拨测 RUM
+    持续剖析与关联: 持续剖析与关联层 · 全集群 eBPF 剖析、Exemplar 一跳闭环、变更定界与战情看板
+    AI 遥测与成本: AI 遥测与成本层 · 万卡 GPU/RDMA 毫秒遥测、大模型/Agent 追踪与可观测 FinOps
+    索引: 索引 · 可观测性排障清单总表、公开监控失明案例库与可观测算术速查
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/zyaochen

@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 556" width="1200" height="556">
+<rect x="0" y="0" width="1200" height="556" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">边缘毫秒采样配 Flight Recorder，兼顾万卡零干扰与秒级定界</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">三种万卡训练遥测架构在慢节点检出能力、单步性能损耗与日增数据量上的工程对比</text>
+<rect x="40" y="128" width="357.3" height="364" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="71" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="71" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">①</text>
+<text x="90" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">✗ 常规 15 s 指标轮询</text>
+<rect x="90" y="181" width="200.9" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="190.5" y="197.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">漏检 99.33% 微突发且误判网络</text>
+<text x="90" y="223.6" font-size="13" fill="#646A73">nvidia-smi + 基础 Exporter</text>
+<line x1="60" y1="276" x2="377.3" y2="276" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="310" font-size="14" fill="#646A73">算力口径</text>
+<text x="377.3" y="310" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">仅看 GPU-Util 虚标 100%</text>
+<line x1="60" y1="324" x2="377.3" y2="324" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="348" font-size="14" fill="#646A73">瞬态捕获</text>
+<text x="377.3" y="348" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">100 ms 尖峰漏检 99.33%</text>
+<line x1="60" y1="362" x2="377.3" y2="362" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="386" font-size="14" fill="#646A73">慢卡归因</text>
+<text x="377.3" y="386" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">健康卡空等误判网络慢</text>
+<line x1="60" y1="400" x2="377.3" y2="400" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="424" font-size="14" fill="#646A73">训练损耗</text>
+<text x="377.3" y="424" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">＜ 0.1% (零侵入)</text>
+<line x1="60" y1="438" x2="377.3" y2="438" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="462" font-size="14" fill="#646A73">日增存储</text>
+<text x="377.3" y="462" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">2.32 GB/day (信号失真)</text>
+<rect x="421.3" y="128" width="357.3" height="364" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="452.3" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="452.3" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">②</text>
+<text x="471.3" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">✗ 常驻全量算子追踪</text>
+<rect x="471.3" y="181" width="161.9" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="552.3" y="197.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">开销拖慢训练且存储爆炸</text>
+<text x="471.3" y="223.6" font-size="13" fill="#646A73">7×24 开启 Kineto / nsys</text>
+<line x1="441.3" y1="276" x2="758.7" y2="276" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="310" font-size="14" fill="#646A73">算力口径</text>
+<text x="758.7" y="310" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">逐核函数纳秒时间线</text>
+<line x1="441.3" y1="324" x2="758.7" y2="324" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="348" font-size="14" fill="#646A73">瞬态捕获</text>
+<text x="758.7" y="348" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">缺交换机 PFC 毫秒对齐</text>
+<line x1="441.3" y1="362" x2="758.7" y2="362" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="386" font-size="14" fill="#646A73">慢卡归因</text>
+<text x="758.7" y="386" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">离线解析耗时 ＞ 30 min</text>
+<line x1="441.3" y1="400" x2="758.7" y2="400" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="424" font-size="14" fill="#646A73">训练损耗</text>
+<text x="758.7" y="424" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">3%–12% 吞吐退化</text>
+<line x1="441.3" y1="438" x2="758.7" y2="438" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="462" font-size="14" fill="#646A73">日增存储</text>
+<text x="758.7" y="462" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">＞ 80 TB/day 追踪文件</text>
+<rect x="802.7" y="128" width="357.3" height="364" rx="12" fill="#F0F4FF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="814.7" y="127" width="333.3" height="3" rx="1.5" fill="#3370FF" data-role="colorline"/>
+<circle cx="833.7" cy="157" r="11" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="card-id"/>
+<text x="833.7" y="162" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">③</text>
+<text x="852.7" y="168.5" font-size="20" fill="#245BDB" font-weight="bold" data-role="card-title">✓ 毫秒环存 + Flight</text>
+<text x="852.7" y="199.5" font-size="20" fill="#245BDB" font-weight="bold" data-role="card-title">Recorder</text>
+<rect x="852.7" y="212" width="198.8" height="24" rx="12" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1" data-role="pill"/>
+<text x="952" y="228.2" font-size="12" fill="#245BDB" text-anchor="middle" data-role="pill">＜ 0.5% 损耗 · 10 s 内精准定位</text>
+<text x="852.7" y="254.6" font-size="13" fill="#646A73">DCGM Profiling + 2048 槽环存</text>
+<line x1="822.7" y1="276" x2="1140" y2="276" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="310" font-size="14" fill="#646A73">算力口径</text>
+<text x="1140" y="310" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">Tensor 管线真实激活率</text>
+<line x1="822.7" y1="324" x2="1140" y2="324" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="348" font-size="14" fill="#646A73">瞬态捕获</text>
+<text x="1140" y="348" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">50 ms 环存 100% 保真</text>
+<line x1="822.7" y1="362" x2="1140" y2="362" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="386" font-size="14" fill="#646A73">慢卡归因</text>
+<text x="1140" y="386" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">凭入障极差秒级分慢算慢网</text>
+<line x1="822.7" y1="400" x2="1140" y2="400" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="424" font-size="14" fill="#646A73">训练损耗</text>
+<text x="1140" y="424" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">＜ 0.5% (异步事件+环存)</text>
+<line x1="822.7" y1="438" x2="1140" y2="438" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="462" font-size="14" fill="#646A73">日增存储</text>
+<text x="1140" y="462" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">2.32 GB/day + 按需切片</text>
+<text x="40" y="532" font-size="12" fill="#646A73" data-role="source">来源：Meta Llama-3 训练集群运维报告、MegaScale (NSDI 2024) 与本文算例</text>
+</svg>

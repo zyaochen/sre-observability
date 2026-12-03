@@ -1,0 +1,35 @@
+{
+  "type": "flow",
+  "title": "带上下文变量的三跳确定性下钻，90 秒内从烧钱告警收敛到阻塞锁",
+  "subtitle": "每次点击自动透传 region、cell、service 与锁定时间窗 [from, to]，杜绝手工抄写时间戳",
+  "source": "来源：Grafana / Perses Data Links 上下文传递规范与本文第 2 章排障走查",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "L0 全局指挥盘",
+      "metric": "0 ~ 15 s",
+      "lines": ["checkout 14.4x 烧钱", "锁定 cell=use1-az2"],
+      "tone": "main"
+    },
+    {
+      "title": "L1 服务与依赖盘",
+      "metric": "15 ~ 45 s",
+      "lines": ["入站 P99 升至 820 ms", "redis-cart 出站占 790 ms"],
+      "tone": "contrast"
+    },
+    {
+      "title": "L2 实例 USE 盘",
+      "metric": "45 ~ 75 s",
+      "lines": ["shard-03 队列深 512", "单核软中断达 98%"],
+      "tone": "risk",
+      "emph": true
+    },
+    {
+      "title": "Exemplar 火焰图",
+      "metric": "75 ~ 90 s",
+      "lines": ["跳入 Trace 4bf92f", "定位大 Key 过期阻塞"],
+      "tone": "good"
+    }
+  ],
+  "labels": ["透传 cell 与时间窗", "下钻慢依赖叶子", "点击 P99 散点"]
+}

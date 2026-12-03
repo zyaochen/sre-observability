@@ -1,0 +1,32 @@
+{
+  "type": "line",
+  "title": "开启软限拒收与 GOMEMLIMIT 可平抑故障期内存尖峰",
+  "subtitle": "故障期 Span 流量突增 3 倍时，4096 MiB 容器在裸跑连环 OOM 重启与四级水位防护下的常驻内存轨迹",
+  "source": "来源：本文 4096 MiB 采集网关 3 倍流量洪峰压测算例",
+  "x": {
+    "labels": ["0 s", "10 s", "20 s", "30 s", "40 s", "50 s", "60 s", "70 s"],
+    "title": "故障流量突增时间轴"
+  },
+  "y": {
+    "title": "容器常驻内存 RSS",
+    "min": 0,
+    "max": 4500,
+    "unit": " MiB"
+  },
+  "series": [
+    {
+      "name": "裸跑无防护 (越过 4096 MiB 连环 OOM)",
+      "values": [2146, 2680, 3450, 4120, 420, 2950, 4150, 450],
+      "tone": "risk"
+    },
+    {
+      "name": "memory_limiter + GOMEMLIMIT 3276 MiB",
+      "values": [2146, 2458, 2890, 3050, 2980, 2760, 2320, 2146],
+      "tone": "good"
+    }
+  ],
+  "notes": [
+    { "series": 0, "index": 3, "text": "4120 MiB 触发 OOM 重启" },
+    { "series": 1, "index": 1, "text": "2458 MiB 启动背压拒收" }
+  ]
+}

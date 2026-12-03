@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 542" width="1200" height="542">
+<rect x="0" y="0" width="1200" height="542" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">四条循环依赖链让生产雪崩瞬间锁死监控平面</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">监控组件寄宿在被观测的生产集群、主干网与认证域内，底层死点同时切断业务流量与告警外发</text>
+<text x="180" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">观测与通告面</text>
+<text x="600" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">共享生产底座</text>
+<text x="1020" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">值班失明后果</text>
+<polyline points="294,190.5 476,190.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,184.5 486,190.5 476,196.5" fill="#8F959E"/>
+<polyline points="294,275.5 476,275.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,269.5 486,275.5 476,281.5" fill="#8F959E"/>
+<polyline points="294,360.5 476,360.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,354.5 486,360.5 476,366.5" fill="#8F959E"/>
+<polyline points="294,445.5 476,445.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,439.5 486,445.5 476,451.5" fill="#8F959E"/>
+<polyline points="714,190.5 896,190.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,184.5 906,190.5 896,196.5" fill="#8F959E"/>
+<polyline points="714,275.5 896,275.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,269.5 906,275.5 896,281.5" fill="#8F959E"/>
+<polyline points="714,360.5 896,360.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,354.5 906,360.5 896,366.5" fill="#8F959E"/>
+<polyline points="714,445.5 896,445.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,439.5 906,445.5 896,451.5" fill="#8F959E"/>
+<rect x="70" y="158" width="220" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="180" y="185.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Grafana 看板</text>
+<text x="180" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">排障唯一可视入口</text>
+<rect x="70" y="243" width="220" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="180" y="270.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Alertmanager</text>
+<text x="180" y="290.7" font-size="12" fill="#646A73" text-anchor="middle">Webhook 寻呼网关</text>
+<rect x="70" y="328" width="220" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="180" y="355.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">OTel 采集流</text>
+<text x="180" y="375.7" font-size="12" fill="#646A73" text-anchor="middle">指标日志实时上送</text>
+<rect x="70" y="413" width="220" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="180" y="440.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Status Page</text>
+<text x="180" y="460.7" font-size="12" fill="#646A73" text-anchor="middle">外部客户状态通告</text>
+<rect x="490" y="158" width="220" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="600" y="185.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">企业 SSO</text>
+<text x="600" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">同区 K8s OIDC 挂死</text>
+<rect x="490" y="243" width="220" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="600" y="270.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">CoreDNS/CNI</text>
+<text x="600" y="290.7" font-size="12" fill="#646A73" text-anchor="middle">Overlay 路由瘫痪</text>
+<rect x="490" y="328" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="node"/>
+<text x="600" y="355.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">Spine 主干网</text>
+<text x="600" y="375.7" font-size="12" fill="#646A73" text-anchor="middle">拥塞丢包率 ＞95%</text>
+<rect x="490" y="413" width="220" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="600" y="440.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">us-east-1 S3</text>
+<text x="600" y="460.7" font-size="12" fill="#646A73" text-anchor="middle">同区对象存储不可写</text>
+<rect x="910" y="158" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="1020" y="185.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">401/504 拒登</text>
+<text x="1020" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">值班员被挡在门外</text>
+<rect x="910" y="243" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="node"/>
+<text x="1020" y="270.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">0 条告警外发</text>
+<text x="1020" y="290.7" font-size="12" fill="#646A73" text-anchor="middle">寻呼静默误判平安</text>
+<rect x="910" y="328" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="1020" y="355.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">面板断崖空白</text>
+<text x="1020" y="375.7" font-size="12" fill="#646A73" text-anchor="middle">自动扩缩容误判负载</text>
+<rect x="910" y="413" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="1020" y="440.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">假绿灯锁死</text>
+<text x="1020" y="460.7" font-size="12" fill="#646A73" text-anchor="middle">缓存旧图标谎报正常</text>
+<text x="40" y="518" font-size="12" fill="#646A73" data-role="source">来源：Google SRE Book 第 10 章与公开云厂商控制面耦合复盘模型</text>
+</svg>

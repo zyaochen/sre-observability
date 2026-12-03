@@ -1,0 +1,14 @@
+{
+  "type": "bars",
+  "title": "共因耦合使条件失明率从 0.10% 飙升至 85.02%",
+  "subtitle": "设独立监控年故障率 p_ind=0.10%，按 IEC 61508 β 因子模型计算生产故障发生时的条件监控失明率",
+  "source": "来源：IEC 61508 共因失效 β 因子模型与本文第 1.2 节条件概率复算",
+  "unit": "%",
+  "rows": [
+    { "label": "同 K8s 共享 CNI/SSO (β=0.85)", "value": 85.02, "tone": "risk", "note": "十次大故障瞎八次半" },
+    { "label": "同可用区共享 NAT/DNS (β=0.35)", "value": 35.07, "tone": "contrast", "note": "出口网关单点共死" },
+    { "label": "同云跨 Region 共享 IAM (β=0.08)", "value": 8.09, "tone": "base", "note": "全局控制面耦合" },
+    { "label": "异构云 + 独立 ASN 解耦 (β=0)", "value": 0.10, "tone": "good", "note": "退化为纯独立故障率" }
+  ],
+  "ref": { "value": 0.10, "label": "零耦合基线 0.10%" }
+}

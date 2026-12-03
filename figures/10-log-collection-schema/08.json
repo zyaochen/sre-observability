@@ -1,0 +1,49 @@
+{
+  "type": "line",
+  "title": "结构化 8:1 压缩将 30 天日志月成本压降 87.5%",
+  "subtitle": "留存 30 天、对象存储 $23/TB-mo、跨可用区流量 $0.01/GB 口径下，日产 4–20 TB 日志月度总开销对比",
+  "source": "来源：tools/arith.py log_cost 复算模型 (OBS-22 公式组 5)",
+  "x": {
+    "labels": [
+      "4 TB/d",
+      "8 TB/d",
+      "10 TB/d",
+      "16 TB/d",
+      "20 TB/d"
+    ],
+    "title": "日均原始日志产生量"
+  },
+  "y": {
+    "title": "月度存储与跨区传输总成本",
+    "min": 0,
+    "max": 21000,
+    "unit": " USD"
+  },
+  "series": [
+    {
+      "name": "未压缩明文传输与原样存储 (1:1)",
+      "values": [3960, 7920, 9900, 15840, 19800],
+      "tone": "risk",
+      "labels": true
+    },
+    {
+      "name": "行式 JSON 通用压缩 (4:1)",
+      "values": [990, 1980, 2475, 3960, 4950],
+      "tone": "contrast"
+    },
+    {
+      "name": "结构化列式 + ZSTD 压缩 (8:1)",
+      "values": [495, 990, 1237.5, 1980, 2475],
+      "tone": "main",
+      "area": true,
+      "labels": true
+    }
+  ],
+  "notes": [
+    {
+      "series": 2,
+      "index": 2,
+      "text": "10 TB/d 月开销 $1,237.50"
+    }
+  ]
+}

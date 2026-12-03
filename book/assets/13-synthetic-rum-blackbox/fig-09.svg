@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 743" width="1200" height="743">
+<rect x="0" y="0" width="1200" height="743" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">客户端白屏或超时投诉但源站全绿的三路定界决策树</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">外部报障而服务端 5xx ＜ 0.1% 时，先查区域 QPS 同比跌落，再按拨测协议层、浏览器层与真机长尾二分收敛</text>
+<rect x="86.1" y="369.8" width="240" height="81" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="node"/>
+<text x="206.1" y="394.6" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">用户报障但源站 5xx ＜</text>
+<text x="206.1" y="416.6" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">0.1%</text>
+<text x="206.1" y="436.4" font-size="12" fill="#646A73" text-anchor="middle">核对区域 QPS 周同比跌落与多 POP 拨测矩阵</text>
+<polyline points="326.1,410.2 406.1,410.2" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="406.1,228.5 406.1,592" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="406.1,228.5 486.1,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="486.1" y="199" width="227.8" height="59" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="600" y="223.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Blackbox 探测失败</text>
+<text x="600" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">probe_success == 0</text>
+<polyline points="713.9,228.5 793.9,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="793.9,157.5 793.9,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="793.9,157.5 873.9,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="873.9" y="128" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="993.9" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">resolve ＞ 500 ms 或报错</text>
+<text x="993.9" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">权威 DNS / NS 委派故障</text>
+<polyline points="793.9,228.5 873.9,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="873.9" y="199" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="993.9" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">connect 超时且单 ASN</text>
+<text x="993.9" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">BGP 劫持或运营商黑洞</text>
+<polyline points="793.9,299.5 873.9,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="873.9" y="270" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="993.9" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">TLS 报错或证书 ＜ 0 d</text>
+<text x="993.9" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">CDN 边缘证书过期/OCSP</text>
+<polyline points="406.1,422.5 486.1,422.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="486.1" y="393" width="227.8" height="59" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="600" y="417.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">HTTP 200 但浏览器失败</text>
+<text x="600" y="437.7" font-size="12" fill="#646A73" text-anchor="middle">Playwright 断言未过</text>
+<polyline points="713.9,422.5 793.9,422.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="793.9,381.5 793.9,463.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="793.9,381.5 873.9,381.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="873.9" y="341" width="240" height="81" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="993.9" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">SyntaxError / Chunk</text>
+<text x="993.9" y="387.9" font-size="14" fill="#1F2329" text-anchor="middle">404</text>
+<text x="993.9" y="407.7" font-size="12" fill="#646A73" text-anchor="middle">静态产物缺失或灰度错位</text>
+<polyline points="793.9,463.5 873.9,463.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="873.9" y="434" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="993.9" y="458.9" font-size="14" fill="#1F2329" text-anchor="middle">OPTIONS 预检被拒</text>
+<text x="993.9" y="478.7" font-size="12" fill="#646A73" text-anchor="middle">漏配 Allow-Headers: traceparent</text>
+<polyline points="406.1,592 486.1,592" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="486.1" y="562.5" width="227.8" height="59" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="600" y="587.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">拨测全绿仅部分真机慢</text>
+<text x="600" y="607.2" font-size="12" fill="#646A73" text-anchor="middle">下钻 RUM 分位数与 Trace</text>
+<polyline points="713.9,592 793.9,592" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="793.9,545.5 793.9,638.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="793.9,545.5 873.9,545.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="873.9" y="505" width="240" height="81" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="993.9" y="529.9" font-size="14" fill="#1F2329" text-anchor="middle">LCP ＞ 2,500 ms 且</text>
+<text x="993.9" y="551.9" font-size="14" fill="#1F2329" text-anchor="middle">TTFB 高</text>
+<text x="993.9" y="571.7" font-size="12" fill="#646A73" text-anchor="middle">凭 trace_id 定位慢后端</text>
+<polyline points="793.9,638.5 873.9,638.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="873.9" y="598" width="240" height="81" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="993.9" y="622.9" font-size="14" fill="#1F2329" text-anchor="middle">INP ＞ 200 ms 或 CLS</text>
+<text x="993.9" y="644.9" font-size="14" fill="#1F2329" text-anchor="middle">＞ 0.1</text>
+<text x="993.9" y="664.7" font-size="12" fill="#646A73" text-anchor="middle">查 Long Animation Frames</text>
+<text x="40" y="719" font-size="12" fill="#646A73" data-role="source">来源：本书第 5 章黑盒拨测与 RUM 联合排障手册</text>
+</svg>

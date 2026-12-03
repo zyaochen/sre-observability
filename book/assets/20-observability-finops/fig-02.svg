@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">未压缩跨可用区传输费高达 S3 列存月租的 3.48 至 6.96 倍</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">10 TB/day 原始日志留存 30 d（裸量 300 TB，8:1 ZSTD 落盘 37.50 TB）五种架构月度账单对比</text>
+<text x="361.4" y="148.5" font-size="14" fill="#1F2329" text-anchor="end">双跳跨 AZ 裸传 ($0.04/GB) + S3 裸存 (300 TB)</text>
+<rect x="375.4" y="129.6" width="784.6" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="375.4" y="129.6" width="347.7" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="731.1" y="148.1" font-size="13" fill="#D83931" font-weight="bold">18,900 USD/mo</text>
+<text x="866.3" y="148.1" font-size="13" fill="#646A73">· 存储 $6,900.00 + 双跳网络 $12,000.00</text>
+<text x="361.4" y="190.5" font-size="14" fill="#1F2329" text-anchor="end">单跳双向跨 AZ 裸传 ($0.02/GB) + 8:1 列存</text>
+<rect x="375.4" y="171.6" width="784.6" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="375.4" y="171.6" width="126.3" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="509.6" y="190.1" font-size="13" fill="#D83931" font-weight="bold">6862.5 USD/mo</text>
+<text x="644.9" y="190.1" font-size="13" fill="#646A73">· 存储 $862.50 + 双向跨区 $6,000.00 (6.96x)</text>
+<text x="361.4" y="232.5" font-size="14" fill="#1F2329" text-anchor="end">单向跨 AZ 计费 ($0.01/GB) + 8:1 列存</text>
+<rect x="375.4" y="213.6" width="784.6" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="375.4" y="213.6" width="71.1" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="454.4" y="232.1" font-size="13" fill="#D46B08" font-weight="bold">3862.5 USD/mo</text>
+<text x="589.7" y="232.1" font-size="13" fill="#646A73">· 存储 $862.50 + 单向跨区 $3,000.00 (3.48x)</text>
+<text x="361.4" y="274.5" font-size="14" fill="#1F2329" text-anchor="end">边缘 8:1 ZSTD 压缩 + 双向跨 AZ ($0.02/GB)</text>
+<rect x="375.4" y="255.6" width="784.6" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="375.4" y="255.6" width="29.7" height="28" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="413" y="274.1" font-size="13" fill="#245BDB" font-weight="bold">1612.5 USD/mo</text>
+<text x="548.3" y="274.1" font-size="13" fill="#646A73">· 存储 $862.50 + 压缩跨区 $750.00</text>
+<text x="361.4" y="316.5" font-size="14" fill="#1F2329" text-anchor="end">同 AZ 拓扑汇聚 + 8:1 ZSTD 经网关端点写 S3</text>
+<rect x="375.4" y="297.6" width="784.6" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="375.4" y="297.6" width="15.9" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="399.2" y="316.1" font-size="13" fill="#2EA121" font-weight="bold">862.5 USD/mo</text>
+<text x="524.6" y="316.1" font-size="13" fill="#646A73">· 跨区流量 $0 + S3 列存 $862.50</text>
+<line x1="391.2" y1="123.6" x2="391.2" y2="331.6" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="391.2" y="349.6" font-size="12" fill="#646A73" text-anchor="middle">S3 8:1 列存纯存储月租 $862.50/mo</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：AWS EC2 跨 AZ 流量定价 ($0.01–$0.02/GB)、S3 ($23/TB-mo) 与 tools/arith.py log_cost</text>
+</svg>

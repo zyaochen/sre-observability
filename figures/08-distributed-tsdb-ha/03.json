@@ -1,0 +1,44 @@
+{
+  "type": "timeline",
+  "title": "Thanos 惩罚去重在主副本断流超 30 s 时切流并消除双计",
+  "subtitle": "15 s 抓取周期下，prom-a 在 90 s–180 s 因 OOM 重启断流 90 s；惩罚窗口满 30 s 后在 120 s 平滑切至 prom-b",
+  "source": "来源：Thanos pkg/dedup 惩罚去重状态机源码与 15 s 抓取周期算例",
+  "axis": {
+    "min": 0,
+    "max": 300,
+    "ticks": [0, 60, 90, 120, 180, 240, 300],
+    "unit": " s"
+  },
+  "lanes": [
+    {
+      "label": "副本 prom-a",
+      "spans": [
+        { "start": 0, "end": 90, "text": "正常抓取 (15 s)", "tone": "good" },
+        { "start": 90, "end": 180, "text": "OOM 断流 90 s", "tone": "risk", "dashed": true },
+        { "start": 180, "end": 300, "text": "恢复上报 (被抑制)", "tone": "base" }
+      ]
+    },
+    {
+      "label": "副本 prom-b",
+      "spans": [
+        { "start": 0, "end": 300, "text": "全程连续抓取 (15 s 间隔零缺口)", "tone": "good" }
+      ]
+    },
+    {
+      "label": "去重输出流",
+      "spans": [
+        { "start": 0, "end": 120, "text": "选 prom-a (含 30 s 宽限)", "tone": "main" },
+        { "start": 120, "end": 300, "text": "120 s 切至 prom-b (剥离 replica 标签)", "tone": "main", "emph": true }
+      ]
+    }
+  ],
+  "markers": [
+    { "at": 90, "label": "90 s 断流", "tone": "risk" },
+    { "at": 180, "label": "180 s 重启恢复", "tone": "base" }
+  ],
+  "legend": [
+    { "label": "去重选中主序列", "tone": "main" },
+    { "label": "健康上报流", "tone": "good" },
+    { "label": "副本重启缺口", "tone": "risk", "style": "dashed" }
+  ]
+}

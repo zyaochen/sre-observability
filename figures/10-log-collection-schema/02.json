@@ -1,0 +1,89 @@
+{
+  "type": "graph",
+  "title": "无锁环形队列与分级丢弃切断日志向业务传播反压",
+  "subtitle": "请求协程微秒级无锁入队即刻返回；缓冲越过 80% 水位优先丢弃 DEBUG/INFO，100% 留存 ERROR 现场",
+  "source": "来源：Log4j2 AsyncLogger (LMAX Disruptor) 与 Rust tracing-appender 架构设计",
+  "stages": [
+    {
+      "name": "业务热路径",
+      "nodes": [
+        {
+          "id": "rpc",
+          "title": "RPC 工作线程",
+          "sub": "CAS 入队 < 1 μs",
+          "tone": "main"
+        }
+      ]
+    },
+    {
+      "name": "进程内有界缓冲",
+      "nodes": [
+        {
+          "id": "ring",
+          "title": "无锁 RingBuffer",
+          "sub": "8192 槽位 · 16 MiB",
+          "tone": "main",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "水位感知分流",
+      "nodes": [
+        {
+          "id": "keep",
+          "title": "ERROR / WARN",
+          "sub": "水位 < 100% 保真留存",
+          "tone": "good"
+        },
+        {
+          "id": "drop",
+          "title": "DEBUG / INFO",
+          "sub": "水位 ≥ 80% 主动丢弃",
+          "tone": "contrast"
+        }
+      ]
+    },
+    {
+      "name": "异步刷盘与观测",
+      "nodes": [
+        {
+          "id": "flush",
+          "title": "独立刷盘线程",
+          "sub": "攒批 256 KiB writev",
+          "tone": "base"
+        },
+        {
+          "id": "metric",
+          "title": "丢弃计数指标",
+          "sub": "dropped_logs_total",
+          "tone": "base"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "rpc",
+      "to": "ring"
+    },
+    {
+      "from": "ring",
+      "to": "keep"
+    },
+    {
+      "from": "ring",
+      "to": "drop",
+      "dashed": true
+    },
+    {
+      "from": "keep",
+      "to": "flush"
+    },
+    {
+      "from": "drop",
+      "to": "metric",
+      "dashed": true
+    }
+  ]
+}

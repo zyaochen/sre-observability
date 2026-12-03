@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 439" width="1200" height="439">
+<rect x="0" y="0" width="1200" height="439" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">观测排障误操作会致盲或反噬生产，须守住只读与限流边界</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">对比四类典型值班监控误操作与标准零副作用替代方案</text>
+<rect x="40" y="128" width="548" height="247" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="469.7" y="148" width="98.3" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="518.8" y="164.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">二次放大事故</text>
+<circle cx="71" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="71" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">①</text>
+<text x="90" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">✗ 诱发致盲与反噬的动作</text>
+<line x1="60" y1="197" x2="568" y2="197" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="231" font-size="14" fill="#646A73">基数排障</text>
+<text x="568" y="231" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">敲 {__name__=~".+"} 全表扫崩 TSDB</text>
+<line x1="60" y1="245" x2="568" y2="245" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="269" font-size="14" fill="#646A73">内核抓包</text>
+<text x="568" y="269" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">挂 pid -1 全机 libssl 或 Go uretprobe</text>
+<line x1="60" y1="283" x2="568" y2="283" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="307" font-size="14" fill="#646A73">日志调优</text>
+<text x="568" y="307" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">在线切同步 DEBUG 塞满 64 KiB 管道</text>
+<line x1="60" y1="321" x2="568" y2="321" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="345" font-size="14" fill="#646A73">回放死锁</text>
+<text x="568" y="345" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">OOM 循环时盲删 wal/ 抹除告警基线</text>
+<rect x="612" y="128" width="548" height="247" rx="12" fill="#F0F4FF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="624" y="127" width="524" height="3" rx="1.5" fill="#3370FF" data-role="colorline"/>
+<rect x="1041.7" y="148" width="98.3" height="24" rx="12" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1" data-role="pill"/>
+<text x="1090.8" y="164.2" font-size="12" fill="#245BDB" text-anchor="middle" data-role="pill">生产标准规范</text>
+<circle cx="643" cy="157" r="11" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="card-id"/>
+<text x="643" y="162" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">②</text>
+<text x="662" y="168.5" font-size="20" fill="#245BDB" font-weight="bold" data-role="card-title">✓ 零副作用的值班动作</text>
+<line x1="632" y1="197" x2="1140" y2="197" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="231" font-size="14" fill="#646A73">基数排障</text>
+<text x="1140" y="231" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">调 /api/v1/status/tsdb 毫秒读统计</text>
+<line x1="632" y1="245" x2="1140" y2="245" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="269" font-size="14" fill="#646A73">内核抓包</text>
+<text x="1140" y="269" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">绑目标 PID 入口 uprobe 锁 ＜ 2.0% CPU</text>
+<line x1="632" y1="283" x2="1140" y2="283" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="307" font-size="14" fill="#646A73">日志调优</text>
+<text x="1140" y="307" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">8192 槽异步队列满 80% 先丢 DEBUG</text>
+<line x1="632" y1="321" x2="1140" y2="321" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="345" font-size="14" fill="#646A73">回放死锁</text>
+<text x="1140" y="345" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">临时扩 2x 内存配 85% GOMEMLIMIT</text>
+<text x="40" y="415" font-size="12" fill="#646A73" data-role="source">来源：Prometheus TSDB / Linux eBPF / OpenTelemetry 生产值班红线整理</text>
+</svg>

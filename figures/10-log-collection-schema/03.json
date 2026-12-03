@@ -1,0 +1,54 @@
+{
+  "type": "sequence",
+  "title": "copytruncate 轮转在拷贝与截断间隙永久丢失增量日志",
+  "subtitle": "cp 读完旧文件末尾到 truncate(0) 清零之间存在数百毫秒无锁竞态窗口，期间新追加日志被直接抹除",
+  "source": "来源：Linux logrotate(8) 官方手册与 VFS 文件偏移量语义",
+  "actors": [
+    {
+      "name": "应用进程",
+      "sub": "fd 偏移 100 MiB"
+    },
+    {
+      "name": "宿主文件系统",
+      "sub": "inode #40921",
+      "tone": "main"
+    },
+    {
+      "name": "logrotate",
+      "sub": "copytruncate 模式",
+      "tone": "risk"
+    },
+    {
+      "name": "采集 Agent",
+      "sub": "已读 offset 99 MiB"
+    }
+  ],
+  "messages": [
+    {
+      "from": "logrotate",
+      "to": "宿主文件系统",
+      "text": "cp 全量读取前 100 MiB 写出至 app.log.1"
+    },
+    {
+      "from": "应用进程",
+      "to": "宿主文件系统",
+      "text": "竞态窗口继续追加 2 MiB 新日志 (100→102 MiB)"
+    },
+    {
+      "from": "logrotate",
+      "to": "宿主文件系统",
+      "text": "truncate(0) 原地清零，新增 2 MiB 字节永久蒸发"
+    },
+    {
+      "from": "应用进程",
+      "to": "宿主文件系统",
+      "text": "若未开 O_APPEND，将在 102 MiB 偏移造出稀疏零洞"
+    },
+    {
+      "from": "采集 Agent",
+      "to": "宿主文件系统",
+      "text": "发现长度 < 99 MiB 归零重读，仍漏掉截断前增量",
+      "reply": true
+    }
+  ]
+}

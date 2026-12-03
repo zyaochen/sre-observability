@@ -1,0 +1,39 @@
+{
+  "type": "table",
+  "title": "多租户遥测配额四级水位、自动降级动作与 MTTD/MTTR 安全护栏",
+  "subtitle": "把部门级 Showback / Chargeback 账单归因与网关硬限流联动，守住核心排障信号零误杀红线",
+  "source": "来源：FinOps Foundation FOCUS 1.0 成本归因规范与 Grafana Mimir 多租户配额实践",
+  "columns": ["水位分级", "观测税率 / 配额触发线", "网关自动化动作", "账单归因与分摊", "MTTD / MTTR 安全护栏"],
+  "highlight_row": 3,
+  "tone": "risk",
+  "rows": [
+    [
+      "绿区 (健康巡航)",
+      "观测税 4%–8% 且配额 < 70%",
+      "全量放行既定采集策略",
+      "月度 Showback 账单透明公示",
+      { "text": "P1 事故 MTTD ≤ 3 min", "tone": "good", "bold": true }
+    ],
+    [
+      "黄区 (膨胀预警)",
+      "配额达 70%–90% 或周增 > 20%",
+      "自动生成 Top-10 僵尸序列单",
+      "推送团队负责人 7 d 内认领",
+      "告警与 SLO 绑定序列锁白名单"
+    ],
+    [
+      "橙区 (柔性限流)",
+      "配额达 90%–100% 或税率 > 12%",
+      { "text": "自动折叠 DEBUG 并抽样 10%", "tone": "contrast", "bold": true },
+      "超基线用量计入部门 Chargeback",
+      "ERROR 日志与慢链路 100% 保底"
+    ],
+    [
+      "红区 (雪崩熔断)",
+      { "text": "超配额 > 100% (如 500k 序列墙)", "tone": "risk", "bold": true },
+      { "text": "拒绝新增序列 (HTTP 429)", "tone": "risk", "bold": true },
+      "冻结非核心配额扩容直至清退",
+      { "text": "预聚合黄金指标通道永不断流", "tone": "good", "bold": true }
+    ]
+  ]
+}

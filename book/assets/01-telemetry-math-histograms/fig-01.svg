@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 464" width="1200" height="464">
+<rect x="0" y="0" width="1200" height="464" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">从采样外推到宽桶插值，四道算术失真吞掉毛刺</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">生产请求进入监控看板前经过四次有损变换，任一环节选错原语都会制造假绿灯或误告警</text>
+<rect x="40" y="128" width="1120" height="46" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="callout"/>
+<rect x="40" y="128" width="4" height="46" rx="2" fill="#3370FF"/>
+<text x="60" y="155.9" font-size="14" fill="#245BDB" font-weight="bold">校准方向：</text>
+<text x="148" y="155.9" font-size="14" fill="#1F2329">高频或事件驱动计数器 + 开环拨测 + 指数相对误差直方图（DDSketch / Native Histogram）跨实例按桶合并</text>
+<rect x="40" y="198" width="238" height="202" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="254" cy="224" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="254" y="228.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">1</text>
+<text x="60" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">周期采样与压测</text>
+<text x="60" y="275.1" font-size="26" fill="#646A73" font-weight="bold">96.67% 漏采</text>
+<text x="60" y="307.9" font-size="14" fill="#646A73">15 s 抓取遇 0.5 s 微突发</text>
+<text x="60" y="329.9" font-size="14" fill="#646A73">闭环压测协同漏记排队请求</text>
+<rect x="334" y="198" width="238" height="202" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="548" cy="224" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="548" y="228.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">2</text>
+<text x="354" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">计数器边界外推</text>
+<text x="354" y="275.1" font-size="26" fill="#646A73" font-weight="bold">1.33x 外推</text>
+<text x="354" y="307.9" font-size="14" fill="#646A73">rate(x[1m]) 仅覆 45 s 跨度</text>
+<text x="354" y="329.9" font-size="14" fill="#646A73">单窗 ≥2 次重置漏算 2.65%</text>
+<rect x="628" y="198" width="238" height="202" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="step"/>
+<circle cx="842" cy="224" r="13" fill="#FFF1E0" stroke="#FF8800" stroke-width="2"/>
+<text x="842" y="228.5" font-size="13" fill="#D46B08" font-weight="bold" text-anchor="middle">3</text>
+<text x="648" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">均值与分位误聚</text>
+<text x="648" y="275.1" font-size="26" fill="#D46B08" font-weight="bold">avg = 12 ms</text>
+<text x="648" y="307.9" font-size="14" fill="#646A73">98% 快请求掩盖 2% 半秒</text>
+<text x="648" y="329.9" font-size="14" fill="#646A73">卡顿</text>
+<text x="648" y="351.9" font-size="14" fill="#646A73">跨 Pod 算 avg(p99) 数学非法</text>
+<rect x="922" y="198" width="238" height="202" rx="12" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="step"/>
+<circle cx="1136" cy="224" r="13" fill="#FEF1F1" stroke="#F54A45" stroke-width="2"/>
+<text x="1136" y="228.5" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">4</text>
+<text x="942" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">宽桶线性插值</text>
+<text x="942" y="275.1" font-size="26" fill="#D83931" font-weight="bold">955 ms 虚报</text>
+<text x="942" y="307.9" font-size="14" fill="#646A73">(100, 1000] ms 宽桶均匀</text>
+<text x="942" y="329.9" font-size="14" fill="#646A73">假设</text>
+<text x="942" y="351.9" font-size="14" fill="#646A73">真实 P99 = 120 ms 放大近</text>
+<text x="942" y="373.9" font-size="14" fill="#646A73">8 倍</text>
+<polyline points="284,299 318,299" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="318,293 328,299 318,305" fill="#8F959E"/>
+<polyline points="578,299 612,299" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="612,293 622,299 612,305" fill="#8F959E"/>
+<polyline points="872,299 906,299" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="906,293 916,299 906,305" fill="#8F959E"/>
+<text x="40" y="440" font-size="12" fill="#646A73" data-role="source">来源：Prometheus / OpenTelemetry 规范与 tools/arith.py 算例</text>
+</svg>

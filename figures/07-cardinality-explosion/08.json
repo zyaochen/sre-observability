@@ -1,0 +1,34 @@
+{
+  "type": "line",
+  "title": "四层护栏叠加自适应预聚合，稳态内存从 37.77 压至 10.57 GiB",
+  "subtitle": "同一 50 服务集群逐步上线四层防御后，稳态与滚动发布期（50%/h 轮转）Head 内存变化（GiB）",
+  "source": "来源：Grafana Adaptive Metrics 公开基准与 tools/arith.py 算例（3072 B/序列）",
+  "x": {
+    "labels": ["裸埋点基线", "SDK 收敛", "抓取重写", "网关配额", "自适应聚合"],
+    "title": "治理防线演进阶段"
+  },
+  "y": {
+    "title": "Head 内存",
+    "min": 0,
+    "max": 85,
+    "unit": "GiB"
+  },
+  "series": [
+    {
+      "name": "发布期峰值",
+      "values": [75.53, 48.07, 34.33, 20.09, 14.28],
+      "tone": "risk",
+      "labels": true
+    },
+    {
+      "name": "稳态常驻",
+      "values": [37.77, 24.03, 17.17, 14.88, 10.57],
+      "tone": "main",
+      "labels": true
+    }
+  ],
+  "notes": [
+    { "series": 0, "index": 0, "text": "击穿 64 GiB 触发 OOM" },
+    { "series": 1, "index": 4, "text": "削减 72% 至 369.6 万条" }
+  ]
+}

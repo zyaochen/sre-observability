@@ -1,0 +1,37 @@
+{
+  "type": "line",
+  "title": "15 秒常规抓取对 100 ms 功率尖峰漏检率高达 99.33%",
+  "subtitle": "不同采样周期下，20 ms 瞬态掉压、50 ms PFC 微突发与 100 ms 功率阶跃（600W→1000W）的漏检率",
+  "source": "来源：tools/arith.py nyquist_scrape 复算结果（Nyquist 无混叠门槛分别为 100 Hz、40 Hz 与 20 Hz）",
+  "x": {
+    "labels": ["15 s", "5 s", "1 s", "500 ms", "200 ms"],
+    "title": "节点侧硬件遥测采样周期"
+  },
+  "y": {
+    "title": "瞬态毛刺漏检概率",
+    "min": 0,
+    "max": 100,
+    "unit": "%"
+  },
+  "series": [
+    {
+      "name": "20 ms 瞬态掉压尖峰",
+      "values": [99.87, 99.6, 98.0, 96.0, 90.0],
+      "tone": "risk"
+    },
+    {
+      "name": "50 ms PFC 队列微突发",
+      "values": [99.67, 99.0, 95.0, 90.0, 75.0],
+      "tone": "contrast"
+    },
+    {
+      "name": "100 ms 功率阶跃 (600→1000W)",
+      "values": [99.33, 98.0, 90.0, 80.0, 50.0],
+      "tone": "main"
+    }
+  ],
+  "notes": [
+    { "series": 2, "index": 0, "text": "15 s 漏检 99.33% (检出 0.67%)" },
+    { "series": 2, "index": 4, "text": "200 ms 仍漏检 50.0%" }
+  ]
+}

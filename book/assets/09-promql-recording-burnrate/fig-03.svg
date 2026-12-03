@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 442" width="1200" height="442">
+<rect x="0" y="0" width="1200" height="442" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">优雅下线写 StaleNaN 秒级截断，意外断流则僵持 5 m 回溯窗</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Prometheus 瞬时向量选择器默认回溯 5 m（lookback-delta），两类断流路径产生截然不同的幽灵尾迹</text>
+<rect x="40" y="128" width="1120" height="46" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="callout"/>
+<rect x="40" y="128" width="4" height="46" rx="2" fill="#FF8800"/>
+<text x="60" y="155.9" font-size="14" fill="#D46B08" font-weight="bold">参数耦合：</text>
+<text x="148" y="155.9" font-size="14" fill="#1F2329">--query.lookback-delta 默认 5 m；若业务抓取周期设为 2 m～3 m，单次丢包即触碰 5 m 盲区，须同步调大回溯窗</text>
+<rect x="40" y="198" width="238" height="180" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="step"/>
+<circle cx="254" cy="224" r="13" fill="#E4FAE1" stroke="#34C724" stroke-width="2"/>
+<text x="254" y="228.5" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">1</text>
+<text x="60" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">稳态周期抓取</text>
+<text x="60" y="275.1" font-size="26" fill="#2EA121" font-weight="bold">15 s 步长</text>
+<text x="60" y="307.9" font-size="14" fill="#646A73">目标正常返回指标样本</text>
+<text x="60" y="329.9" font-size="14" fill="#646A73">选择器回溯最近有效点</text>
+<rect x="334" y="198" width="238" height="180" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="step"/>
+<circle cx="548" cy="224" r="13" fill="#E1EAFF" stroke="#3370FF" stroke-width="2"/>
+<text x="548" y="228.5" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">2</text>
+<text x="354" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">优雅下线或失败</text>
+<text x="354" y="275.1" font-size="26" fill="#245BDB" font-weight="bold">StaleNaN</text>
+<text x="354" y="307.9" font-size="14" fill="#646A73">写入 0x7ff0000000000002</text>
+<text x="354" y="329.9" font-size="14" fill="#646A73">瞬时查询立即截断旧值</text>
+<rect x="628" y="198" width="238" height="180" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="step"/>
+<circle cx="842" cy="224" r="13" fill="#FFF1E0" stroke="#FF8800" stroke-width="2"/>
+<text x="842" y="228.5" font-size="13" fill="#D46B08" font-weight="bold" text-anchor="middle">3</text>
+<text x="648" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">意外断流无标记</text>
+<text x="648" y="275.1" font-size="26" fill="#D46B08" font-weight="bold">5 m 幽灵值</text>
+<text x="648" y="307.9" font-size="14" fill="#646A73">Remote Write 中断或网关</text>
+<text x="648" y="329.9" font-size="14" fill="#646A73">残留</text>
+<text x="648" y="351.9" font-size="14" fill="#646A73">旧样本在 5 m 窗内反复回显</text>
+<rect x="922" y="198" width="238" height="180" rx="12" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="step"/>
+<circle cx="1136" cy="224" r="13" fill="#FEF1F1" stroke="#F54A45" stroke-width="2"/>
+<text x="1136" y="228.5" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">4</text>
+<text x="942" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">长间隔误判过期</text>
+<text x="942" y="275.1" font-size="26" fill="#D83931" font-weight="bold">＞ 5 m 断崖</text>
+<text x="942" y="307.9" font-size="14" fill="#646A73">抓取间隔 ＞ 2 m 遇单次丢包</text>
+<text x="942" y="329.9" font-size="14" fill="#646A73">超 5 m 回溯上限致曲线断裂</text>
+<polyline points="284,288 318,288" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="318,282 328,288 318,294" fill="#8F959E"/>
+<polyline points="578,288 612,288" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="612,282 622,288 612,294" fill="#8F959E"/>
+<polyline points="872,288 906,288" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="906,282 916,288 906,294" fill="#8F959E"/>
+<text x="40" y="418" font-size="12" fill="#646A73" data-role="source">来源：Prometheus TSDB Staleness 规范与 value.StaleNaN 常量定义</text>
+</svg>

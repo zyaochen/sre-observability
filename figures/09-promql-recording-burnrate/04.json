@@ -1,0 +1,43 @@
+{
+  "type": "bars",
+  "title": "细步长子查询 1h:10s 求值 360 次，扫点量冲破 50M 熔断线",
+  "subtitle": "以 50,000 条活跃序列（15 s 抓取）评估 1 h 峰值吞吐为例（对数坐标，单位：百万样本 M）",
+  "source": "来源：Prometheus --query.max-samples=50000000 默认阈值与本文 2.2 节算例",
+  "unit": "M",
+  "log": true,
+  "ref": {
+    "value": 50,
+    "label": "max-samples 50M 熔断线"
+  },
+  "rows": [
+    {
+      "label": "预聚合规则直查 (500 条 × 60 点)",
+      "value": 0.03,
+      "tone": "good",
+      "note": "仅 30,000 点 · 毫秒级返回"
+    },
+    {
+      "label": "原始序列 1 h 范围扫描 (50k × 240 点)",
+      "value": 12.0,
+      "tone": "main",
+      "note": "12,000,000 原始样本基准"
+    },
+    {
+      "label": "粗步长子查询 [1h:1m] (60 次求值)",
+      "value": 60.0,
+      "tone": "contrast",
+      "note": "60M 样本 · 突破 50M 报错"
+    },
+    {
+      "label": "细步长子查询 [1h:10s] (360 次求值)",
+      "value": 360.0,
+      "tone": "risk",
+      "note": "360M 样本 · 30x 重复解码 OOM"
+    }
+  ],
+  "callout": {
+    "label": "治理铁律",
+    "text": "严禁在战情大盘对原始高基数指标套用 :10s 子查询；先用 Recording Rule 每 60 s 落盘 rate5m，再做 max_over_time",
+    "tone": "main"
+  }
+}

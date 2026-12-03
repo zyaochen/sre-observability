@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 424" width="1200" height="424">
+<rect x="0" y="0" width="1200" height="424" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">两小时窗口截断与三级指数块合并消除磁盘碎片</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Head 积满 3 h（1.5 × 2 h）切出前 2 h 持久化块；后台 Compactor 按 3 倍步长流式归并索引与数据块</text>
+<line x1="327.2" y1="144" x2="327.2" y2="324" stroke="#3370FF" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="327.2" y="138" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">3 h 首次截断</text>
+<line x1="482.1" y1="144" x2="482.1" y2="324" stroke="#FF8800" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="482.1" y="138" font-size="12" fill="#D46B08" font-weight="bold" text-anchor="middle">6 h L2 合并</text>
+<line x1="1101.3" y1="144" x2="1101.3" y2="324" stroke="#34C724" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="1101.3" y="138" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">18 h L3 合并</text>
+<text x="158.4" y="172" font-size="14" fill="#1F2329" text-anchor="end">Head 内存窗口</text>
+<rect x="173.4" y="150" width="152.8" height="34" rx="6" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="span"/>
+<rect x="947.5" y="150" width="152.8" height="34" rx="6" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
+<text x="1023.9" y="171.5" font-size="13" fill="#245BDB" text-anchor="middle">常驻近 2–3 h 热写窗口</text>
+<text x="158.4" y="216" font-size="14" fill="#1F2329" text-anchor="end">L1 初始块 (2h)</text>
+<rect x="173.4" y="194" width="101.2" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="224" y="215.5" font-size="13" fill="#646A73" text-anchor="middle">2h 块 #1</text>
+<rect x="276.6" y="194" width="101.2" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="327.2" y="215.5" font-size="13" fill="#646A73" text-anchor="middle">2h 块 #2</text>
+<rect x="379.8" y="194" width="101.2" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="430.5" y="215.5" font-size="13" fill="#646A73" text-anchor="middle">2h 块 #3</text>
+<text x="158.4" y="260" font-size="14" fill="#1F2329" text-anchor="end">L2 归并块 (6h)</text>
+<rect x="173.4" y="238" width="307.6" height="34" rx="6" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5" data-role="span"/>
+<text x="327.2" y="259.5" font-size="13" fill="#D46B08" text-anchor="middle">3 个 2h 块流式归并为 6h 块 #A</text>
+<rect x="483.1" y="238" width="307.6" height="34" rx="6" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5" data-role="span"/>
+<text x="636.9" y="259.5" font-size="13" fill="#D46B08" text-anchor="middle">6h 块 #B</text>
+<rect x="792.7" y="238" width="307.6" height="34" rx="6" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5" data-role="span"/>
+<text x="946.5" y="259.5" font-size="13" fill="#D46B08" text-anchor="middle">6h 块 #C</text>
+<text x="158.4" y="304" font-size="14" fill="#1F2329" text-anchor="end">L3 归并块 (18h)</text>
+<rect x="173.4" y="282" width="926.8" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="636.9" y="303.5" font-size="13" fill="#2EA121" text-anchor="middle">3 个 6h 块归并为 18h 大块（Tombstones ＞5% 物理重写清理）</text>
+<polyline points="172.4,334 1119.3,334" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1119.3,328 1129.3,334 1119.3,340" fill="#8F959E"/>
+<line x1="172.4" y1="330" x2="172.4" y2="334" stroke="#8F959E" stroke-width="1.5"/>
+<text x="172.4" y="354" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<line x1="275.6" y1="330" x2="275.6" y2="334" stroke="#8F959E" stroke-width="1.5"/>
+<text x="275.6" y="354" font-size="12" fill="#646A73" text-anchor="middle">2</text>
+<line x1="327.2" y1="330" x2="327.2" y2="334" stroke="#8F959E" stroke-width="1.5"/>
+<text x="327.2" y="354" font-size="12" fill="#646A73" text-anchor="middle">3</text>
+<line x1="378.8" y1="330" x2="378.8" y2="334" stroke="#8F959E" stroke-width="1.5"/>
+<text x="378.8" y="354" font-size="12" fill="#646A73" text-anchor="middle">4</text>
+<line x1="482.1" y1="330" x2="482.1" y2="334" stroke="#8F959E" stroke-width="1.5"/>
+<text x="482.1" y="354" font-size="12" fill="#646A73" text-anchor="middle">6</text>
+<line x1="791.7" y1="330" x2="791.7" y2="334" stroke="#8F959E" stroke-width="1.5"/>
+<text x="791.7" y="354" font-size="12" fill="#646A73" text-anchor="middle">12</text>
+<line x1="1101.3" y1="330" x2="1101.3" y2="334" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1101.3" y="354" font-size="12" fill="#646A73" text-anchor="middle">18</text>
+<text x="1137.3" y="338.5" font-size="12" fill="#646A73">h</text>
+<text x="40" y="400" font-size="12" fill="#646A73" data-role="source">来源：Prometheus TSDB Exponential Block Ranges ([2h, 6h, 18h, 54h]) 默认策略</text>
+</svg>

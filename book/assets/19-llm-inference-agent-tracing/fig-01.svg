@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 466" width="1200" height="466">
+<rect x="0" y="0" width="1200" height="466" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">同为 3950 ms 响应，传统 HTTP 耗时掩盖首字卡死与吐字顿挫</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">横轴为端到端流式时间 (0–3950.0 ms)；三条 SSE 流返回相同总耗时，用户体验却相差 18 倍</text>
+<rect x="40" y="129" width="14" height="14" rx="3" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5"/>
+<text x="62" y="141" font-size="13" fill="#646A73">首字 TTFT 达标</text>
+<rect x="192.3" y="129" width="14" height="14" rx="3" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5"/>
+<text x="214.3" y="141" font-size="13" fill="#646A73">稳定 Decode 吐字</text>
+<rect x="354.4" y="129" width="14" height="14" rx="3" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5"/>
+<text x="376.4" y="141" font-size="13" fill="#646A73">抢占引发 TPOT 顿挫</text>
+<rect x="534.3" y="129" width="14" height="14" rx="3" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5"/>
+<text x="556.3" y="141" font-size="13" fill="#646A73">排队/Prefill 白屏卡死</text>
+<line x1="290" y1="186" x2="290" y2="366" stroke="#3370FF" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="290" y="180" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">TTFT 阈值 500 ms</text>
+<text x="162.4" y="214" font-size="14" fill="#1F2329" text-anchor="end">传统 HTTP 指标</text>
+<rect x="177.4" y="192" width="896.1" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="625.4" y="213.5" font-size="13" fill="#646A73" text-anchor="middle">http.server.request.duration = 3950.0 ms (200 OK)</text>
+<text x="162.4" y="258" font-size="14" fill="#1F2329" text-anchor="end">健康流 (201 词)</text>
+<rect x="177.4" y="236" width="77.6" height="34" rx="6" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5" data-role="span"/>
+<rect x="256.9" y="236" width="816.5" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="665.2" y="257.5" font-size="13" fill="#2EA121" text-anchor="middle">Decode 200 步 × 18 ms = 3600 ms (50.89 tok/s)</text>
+<text x="162.4" y="302" font-size="14" fill="#1F2329" text-anchor="end">首字冻结 (11 词)</text>
+<rect x="177.4" y="280" width="862" height="34" rx="6" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="span"/>
+<text x="608.3" y="301.5" font-size="13" fill="#D83931" text-anchor="middle">排队 + Prefill 冻结 3800 ms (2.78 tok/s)</text>
+<rect x="1041.3" y="280" width="32.1" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="162.4" y="346" font-size="14" fill="#1F2329" text-anchor="end">中途顿挫 (41 词)</text>
+<rect x="177.4" y="324" width="77.6" height="34" rx="6" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5" data-role="span"/>
+<rect x="256.9" y="324" width="816.5" height="34" rx="6" fill="#FFF1E0" stroke="#FF8800" stroke-width="2" data-role="span"/>
+<text x="665.2" y="345.5" font-size="13" fill="#D46B08" text-anchor="middle">抢占卡顿 40 步 × 90 ms = 3600 ms (10.38 tok/s)</text>
+<polyline points="176.4,376 1103.8,376" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1103.8,370 1113.8,376 1103.8,382" fill="#8F959E"/>
+<line x1="176.4" y1="372" x2="176.4" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="176.4" y="396" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<line x1="255.9" y1="372" x2="255.9" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="255.9" y="396" font-size="12" fill="#646A73" text-anchor="middle">350</text>
+<line x1="403.7" y1="372" x2="403.7" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="403.7" y="396" font-size="12" fill="#646A73" text-anchor="middle">1,000</text>
+<line x1="631.1" y1="372" x2="631.1" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="631.1" y="396" font-size="12" fill="#646A73" text-anchor="middle">2,000</text>
+<line x1="1074.4" y1="372" x2="1074.4" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1074.4" y="396" font-size="12" fill="#646A73" text-anchor="middle">3,950</text>
+<text x="1121.8" y="380.5" font-size="12" fill="#646A73"> ms</text>
+<text x="40" y="442" font-size="12" fill="#646A73" data-role="source">来源：OpenTelemetry GenAI 规范与 tools/arith.py llm_stream 复算</text>
+</svg>

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 466" width="1200" height="466">
+<rect x="0" y="0" width="1200" height="466" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">100 倍燃烧率下 8.64 分钟触发告警，故障恢复后 4.28 分钟消警</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">99.9% (30 d) SLO、14.4x 阈值配 60 min 长窗与 5 min 短窗的触发及复位时序</text>
+<rect x="40" y="129" width="14" height="14" rx="3" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5"/>
+<text x="62" y="141" font-size="13" fill="#646A73">故障与告警激活</text>
+<rect x="190.5" y="129" width="14" height="14" rx="3" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5"/>
+<text x="212.5" y="141" font-size="13" fill="#646A73">短窗在位判定</text>
+<rect x="327.1" y="129" width="14" height="14" rx="3" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5"/>
+<text x="349.1" y="141" font-size="13" fill="#646A73">止血与快速消警</text>
+<line x1="559.9" y1="186" x2="559.9" y2="366" stroke="#F54A45" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="559.9" y="180" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">8.64 min 触发</text>
+<line x1="913.4" y1="186" x2="913.4" y2="366" stroke="#34C724" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="913.4" y="180" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">恢复 +4.28 min 消警</text>
+<text x="146.1" y="214" font-size="14" fill="#1F2329" text-anchor="end">真实故障注入</text>
+<rect x="161.1" y="192" width="553.3" height="34" rx="6" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="span"/>
+<text x="437.8" y="213.5" font-size="13" fill="#D83931" text-anchor="middle">100x 燃烧率持续 12 min</text>
+<rect x="716.4" y="192" width="368.2" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="900.5" y="213.5" font-size="13" fill="#2EA121" text-anchor="middle">错误率归零</text>
+<text x="146.1" y="258" font-size="14" fill="#1F2329" text-anchor="end">长窗 (60 min)</text>
+<rect x="161.1" y="236" width="397.8" height="34" rx="6" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
+<text x="360" y="257.5" font-size="13" fill="#646A73" text-anchor="middle">爬升 ＜ 14.4x</text>
+<rect x="560.9" y="236" width="523.6" height="34" rx="6" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5" data-role="span"/>
+<text x="822.7" y="257.5" font-size="13" fill="#D46B08" text-anchor="middle">长窗维持 ＞ 14.4x 拖尾</text>
+<text x="146.1" y="302" font-size="14" fill="#1F2329" text-anchor="end">短窗 (5 min)</text>
+<rect x="161.1" y="280" width="31.3" height="34" rx="6" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
+<rect x="194.4" y="280" width="718" height="34" rx="6" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5" data-role="span"/>
+<text x="553.4" y="301.5" font-size="13" fill="#245BDB" text-anchor="middle">短窗 ＞ 14.4x</text>
+<rect x="914.4" y="280" width="170.1" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="999.5" y="301.5" font-size="13" fill="#2EA121" text-anchor="middle">4.28 min 后跌破阈值</text>
+<text x="146.1" y="346" font-size="14" fill="#1F2329" text-anchor="end">AND 组合告警</text>
+<rect x="560.9" y="324" width="351.5" height="34" rx="6" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="span"/>
+<text x="736.7" y="345.5" font-size="13" fill="#D83931" text-anchor="middle">8.64 min 触发（耗预算 2.00%），16.28 min 消警</text>
+<polyline points="160.1,376 1103.6,376" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1103.6,370 1113.6,376 1103.6,382" fill="#8F959E"/>
+<line x1="160.1" y1="372" x2="160.1" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="160.1" y="396" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<line x1="391.5" y1="372" x2="391.5" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="391.5" y="396" font-size="12" fill="#646A73" text-anchor="middle">5</text>
+<line x1="559.9" y1="372" x2="559.9" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="559.9" y="396" font-size="12" fill="#646A73" text-anchor="middle">8.64</text>
+<line x1="715.4" y1="372" x2="715.4" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="715.4" y="396" font-size="12" fill="#646A73" text-anchor="middle">12</text>
+<line x1="913.4" y1="372" x2="913.4" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="913.4" y="396" font-size="12" fill="#646A73" text-anchor="middle">16.28</text>
+<line x1="1085.6" y1="372" x2="1085.6" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1085.6" y="396" font-size="12" fill="#646A73" text-anchor="middle">20</text>
+<text x="1121.6" y="380.5" font-size="12" fill="#646A73">min</text>
+<text x="40" y="442" font-size="12" fill="#646A73" data-role="source">来源：Google SRE Workbook 第 5 章与 tools/arith.py burn_alert 复算输出</text>
+</svg>

@@ -1,0 +1,35 @@
+{
+  "type": "compare",
+  "title": "观测排障误操作会致盲或反噬生产，须守住只读与限流边界",
+  "subtitle": "对比四类典型值班监控误操作与标准零副作用替代方案",
+  "source": "来源：Prometheus TSDB / Linux eBPF / OpenTelemetry 生产值班红线整理",
+  "cards": [
+    {
+      "id": "①",
+      "icon": "✗",
+      "title": "诱发致盲与反噬的动作",
+      "tone": "base",
+      "verdict": "二次放大事故",
+      "rows": [
+        ["基数排障", "敲 {__name__=~\".+\"} 全表扫崩 TSDB"],
+        ["内核抓包", "挂 pid -1 全机 libssl 或 Go uretprobe"],
+        ["日志调优", "在线切同步 DEBUG 塞满 64 KiB 管道"],
+        ["回放死锁", "OOM 循环时盲删 wal/ 抹除告警基线"]
+      ]
+    },
+    {
+      "id": "②",
+      "icon": "✓",
+      "title": "零副作用的值班动作",
+      "primary": true,
+      "tone": "main",
+      "verdict": "生产标准规范",
+      "rows": [
+        ["基数排障", "调 /api/v1/status/tsdb 毫秒读统计"],
+        ["内核抓包", "绑目标 PID 入口 uprobe 锁 < 2.0% CPU"],
+        ["日志调优", "8192 槽异步队列满 80% 先丢 DEBUG"],
+        ["回放死锁", "临时扩 2x 内存配 85% GOMEMLIMIT"]
+      ]
+    }
+  ]
+}

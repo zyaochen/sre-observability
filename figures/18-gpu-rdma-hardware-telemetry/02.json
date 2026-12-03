@@ -1,0 +1,16 @@
+{
+  "type": "table",
+  "title": "DCGM 硬件剖析指标穿透粗粒度假象，直指算子与通信瓶颈",
+  "subtitle": "对比传统 NVML 状态采样（203）与硬件 PMU 级 Profiling 指标（1002–1012）的物理口径及异常指纹",
+  "source": "来源：NVIDIA DCGM Field Identifiers (1001–1012) 与 GPM 硬件计数器手册",
+  "highlight_row": 3,
+  "columns": ["DCGM 指标名 (Field ID)", "硬件采样源", "真实物理口径", "健康预训练区间", "屏障阻塞 / 故障指纹"],
+  "rows": [
+    ["DEV_GPU_UTIL (203)", "NVML 内核采样", "窗口内任一引擎执行核函数时间比", "95%–100%", "死锁或空转仍虚标 100%"],
+    ["PROF_SM_ACTIVE (1002)", "GPC 硬件 PMU", "至少驻留 1 个 Warp 的 SM 周期均值", "85%–98%", "NCCL 自旋期仍高达 98.5%"],
+    ["PROF_SM_OCCUPANCY (1003)", "SM 调度器 PMU", "驻留 Warp 数除以单 SM 上限 64", "35%–65%", "单 Warp 轮询跌至 3.1%"],
+    ["PIPE_TENSOR_ACTIVE (1004)", "Tensor 管线 PMU", "HMMA/WGMMA 矩阵指令发射周期比", "50%–75%", "屏障等待骤降至 < 3% (2.4%)"],
+    ["PROF_DRAM_ACTIVE (1005)", "HBM 控制器 PMU", "HBM3 数据总线读写激活周期占比", "40%–70%", "访存受限 > 80% · 屏障 4.2%"],
+    ["NVLINK / PCIE_TX (1011/1009)", "NVLink / PCIe 计数器", "机内 NVLink 与主机 PCIe 发送字节率", "按拓扑阶段脉动", "慢边重传跌破正常值 20%"]
+  ]
+}

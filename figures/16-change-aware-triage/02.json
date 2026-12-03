@@ -1,0 +1,50 @@
+{
+  "type": "timeline",
+  "title": "传统盲查耗时 42 min，统一变更流在 5 s 内锁定肇事开关",
+  "subtitle": "动态开关灰度 10% 流量引发 Burn Rate 14.4x 告警时，人工跨系统翻找与自动关联的恢复耗时对比",
+  "source": "来源：Google SRE Workbook 变更故障复盘与本文第 1 章时序算例",
+  "axis": {
+    "min": 0,
+    "max": 45,
+    "ticks": [0, 6, 18, 35, 42, 45],
+    "unit": "min"
+  },
+  "lanes": [
+    {
+      "label": "动态开关控制面",
+      "spans": [
+        { "start": 0, "end": 4, "text": "开启 checkout.v2 (10%)", "tone": "contrast" }
+      ]
+    },
+    {
+      "label": "SLO 烧钱率告警",
+      "spans": [
+        { "start": 0, "end": 4, "text": "14.4x 累积", "tone": "base" },
+        { "start": 4, "end": 42, "text": "告警触发后预算持续燃烧 38 min", "tone": "risk", "dashed": true }
+      ]
+    },
+    {
+      "label": "传统人工盲查",
+      "spans": [
+        { "start": 4, "end": 18, "text": "盲翻日志与火焰图 14 min", "tone": "base" },
+        { "start": 18, "end": 35, "text": "跨群问询 Git 发布 17 min", "tone": "base" },
+        { "start": 35, "end": 42, "text": "查出开关回滚", "tone": "risk", "emph": true }
+      ]
+    },
+    {
+      "label": "变更感知定界",
+      "spans": [
+        { "start": 4, "end": 6, "text": "5 s 命中开关 · 6 min 止血", "tone": "good", "emph": true }
+      ]
+    }
+  ],
+  "markers": [
+    { "at": 6, "label": "6 min 自动定界恢复", "tone": "good" },
+    { "at": 42, "label": "42 min 人工盲查恢复", "tone": "risk" }
+  ],
+  "legend": [
+    { "label": "变更下发动作", "tone": "contrast" },
+    { "label": "SLO 燃烧与滞后", "tone": "risk" },
+    { "label": "5 s 定界快速恢复", "tone": "good" }
+  ]
+}

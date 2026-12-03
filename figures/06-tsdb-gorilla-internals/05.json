@@ -1,0 +1,45 @@
+{
+  "type": "layers",
+  "title": "磁盘块 index 四层结构把标签交集压进微秒级",
+  "subtitle": "从查询器入口到物理 Chunk 偏移的四级寻址；精确匹配走定长有序整数归并，通配正则被迫扫底层字典",
+  "source": "来源：Prometheus tsdb/index/index.go 磁盘索引格式规范 v2",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "偏移目录层",
+      "note": "热页常驻",
+      "tone": "main",
+      "items": [
+        { "label": "Postings Offset 表", "sub": "按 (name, value) 二分定位倒排链文件偏移", "tone": "main", "emph": true },
+        { "label": "Label Index 目录", "sub": "记录各标签名拥有的去重值区间", "tone": "base" }
+      ]
+    },
+    {
+      "name": "倒排链表层",
+      "note": "微秒级求交",
+      "tone": "good",
+      "items": [
+        { "label": "Postings 升序数组", "sub": "大端定长 4 B (32-bit SeriesRef) 连续排列", "tone": "good", "emph": true },
+        { "label": "双指针跳表归并", "sub": "Intersect / Merge / Without 零字符串比较", "tone": "base" }
+      ]
+    },
+    {
+      "name": "序列元数据",
+      "note": "16 B 对齐",
+      "tone": "contrast",
+      "items": [
+        { "label": "Series 段记录", "sub": "SeriesRef × 16 B 直算文件偏移，无需二级目录", "tone": "contrast" },
+        { "label": "Chunk 元数据对", "sub": "保存 [minT, maxT] 与 chunks/ 段物理偏移", "tone": "base" }
+      ]
+    },
+    {
+      "name": "全局符号表",
+      "note": "全扫高危区",
+      "tone": "risk",
+      "items": [
+        { "label": "Symbol 字符串池", "sub": "全块去重字典序 UTF-8 字符串（百万级高基数值）", "tone": "risk" },
+        { "label": "未锚定正则陷阱", "sub": ".*abc.* 逐条解码比对引发 mmap Major Fault 风暴", "tone": "risk" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "type": "sequence",
+  "title": "CUDA Event 拆解入障偏斜，Flight Recorder 秒级锁定慢卡",
+  "subtitle": "无需开启高开销全量 nsys 追踪，凭入障时间戳极差与 2048 槽环形缓冲即可区分慢算与慢网",
+  "source": "来源：PyTorch NCCL Flight Recorder 机制与 MegaScale (NSDI 2024) 遥测实践",
+  "actors": [
+    { "name": "健康卡群", "sub": "16,383 Ranks", "tone": "good" },
+    { "name": "慢卡 7142", "sub": "1125 MHz 降频", "tone": "risk" },
+    { "name": "FlightBuf", "sub": "2048 槽环形缓冲", "tone": "main" },
+    { "name": "Watchdog", "sub": "节点守护协程", "tone": "contrast" },
+    { "name": "定界引擎", "sub": "跨 Rank 对齐分析", "tone": "main" }
+  ],
+  "sections": [
+    { "at": 0, "label": "阶段一：低开销 CUDA Event 记录每步计算与入障时刻" },
+    { "at": 3, "label": "阶段二：步长退化或 600 s 超时前导出环存精准定界" }
+  ],
+  "messages": [
+    { "from": "健康卡群", "to": "FlightBuf", "text": "t=145 ms 写入 AllReduce seq=8042 入障记录" },
+    { "from": "慢卡 7142", "to": "FlightBuf", "text": "t=385 ms 才完成 GEMM 写入 seq=8042 入障记录" },
+    { "from": "健康卡群", "to": "慢卡 7142", "text": "385..420 ms 全员汇合执行 35 ms 环形归约" },
+    { "from": "Watchdog", "to": "FlightBuf", "text": "检出步长 420 ms > 阈值 220 ms (或卡死预警) 读取摘要" },
+    { "from": "FlightBuf", "to": "定界引擎", "text": "上报各 Rank t_compute 与 Δt_enter 分布摘要", "reply": true },
+    { "from": "定界引擎", "to": "Watchdog", "text": "锁定 max(t_enter) 离群点 Rank 7142 (晚到 +240 ms)", "reply": true }
+  ]
+}

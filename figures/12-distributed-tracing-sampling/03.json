@@ -1,0 +1,102 @@
+{
+  "type": "graph",
+  "title": "双层网关按 TraceID 一致性哈希将同链 Span 聚齐单实例",
+  "subtitle": "Tier-1 无状态路由层经 Headless DNS 发现全体 Tier-2 Pod，用 100 虚拟节点哈希环保证全树同宿",
+  "source": "来源：OTel loadbalancingexporter 与 tailsamplingprocessor 双层参考架构",
+  "stages": [
+    {
+      "name": "多机业务源",
+      "nodes": [
+        {
+          "id": "svc1",
+          "title": "网关 Pod A",
+          "sub": "t=0 ms 产 Span #1",
+          "tone": "base"
+        },
+        {
+          "id": "svc7",
+          "title": "库存 Pod B",
+          "sub": "t=400 ms 产 #7 (500)",
+          "tone": "risk"
+        }
+      ]
+    },
+    {
+      "name": "Tier-1 无状态层",
+      "nodes": [
+        {
+          "id": "lb1",
+          "title": "Router #1",
+          "sub": "hash(TraceID)→#0",
+          "tone": "main"
+        },
+        {
+          "id": "lb2",
+          "title": "Router #2",
+          "sub": "100 虚拟节点同靶",
+          "tone": "main"
+        }
+      ]
+    },
+    {
+      "name": "Tier-2 有状态池",
+      "nodes": [
+        {
+          "id": "ts1",
+          "title": "Sampler-0",
+          "sub": "收齐 #1..#7 等 15 s",
+          "tone": "main",
+          "emph": true
+        },
+        {
+          "id": "ts2",
+          "title": "Sampler-1",
+          "sub": "其余分片留 1.0%",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "链路存储底座",
+      "nodes": [
+        {
+          "id": "store",
+          "title": "Tempo / CH",
+          "sub": "107.35 GB/day 落盘",
+          "tone": "good"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "svc1",
+      "to": "lb1"
+    },
+    {
+      "from": "svc7",
+      "to": "lb2"
+    },
+    {
+      "from": "lb1",
+      "to": "ts1"
+    },
+    {
+      "from": "lb2",
+      "to": "ts1"
+    },
+    {
+      "from": "lb2",
+      "to": "ts2",
+      "dashed": true
+    },
+    {
+      "from": "ts1",
+      "to": "store"
+    },
+    {
+      "from": "ts2",
+      "to": "store"
+    }
+  ]
+}

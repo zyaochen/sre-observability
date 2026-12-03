@@ -1,0 +1,33 @@
+{
+  "type": "line",
+  "title": "每词项分配 10 比特即可让 Bloom 过滤器跳过 99.18% 无关颗粒",
+  "subtitle": "最优哈希数 k = round(b · ln 2) 下，每唯一词项位宽 b (bits/elem) 与颗粒跳过率、假阳性率关系",
+  "source": "来源：Bloom (1970) 假阳性率公式与 tools/arith.py bloom_skip 复算",
+  "x": {
+    "labels": ["4 (k=3)", "6 (k=4)", "8 (k=6)", "10 (k=7)", "12 (k=8)", "16 (k=11)"],
+    "title": "每唯一词项分配位宽 b (bits/elem) 与最优哈希函数数 k"
+  },
+  "y": {
+    "title": "百分比",
+    "min": 0,
+    "max": 108,
+    "unit": "%"
+  },
+  "series": [
+    {
+      "name": "颗粒跳过率 (1 - FP)",
+      "values": [85.31, 94.39, 97.84, 99.18, 99.69, 99.95],
+      "tone": "main",
+      "labels": true
+    },
+    {
+      "name": "假阳性误读率 (FP)",
+      "values": [14.69, 5.61, 2.16, 0.82, 0.31, 0.05],
+      "tone": "risk"
+    }
+  ],
+  "notes": [
+    { "series": 0, "index": 3, "text": "甜点 b=10, k=7：跳过 99.18% (FP 0.82%)" },
+    { "series": 1, "index": 0, "text": "b=4 假阳性达 14.69%，b=16 压至 0.05%" }
+  ]
+}

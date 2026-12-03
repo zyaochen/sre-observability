@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">高频 TLS uprobe 在八万 RPS 处击穿 2% CPU 预算红线</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">8 vCPU 节点上每请求触发 2 次探针事件时，三类采集路径随节点吞吐上升的整机 CPU 占比（%）</text>
+<text x="40" y="140" font-size="12" fill="#646A73">整机 CPU 占比（%）</text>
+<line x1="72.4" y1="452" x2="840.8" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="62.4" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="72.4" y1="352" x2="840.8" y2="352" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="356" font-size="12" fill="#646A73" text-anchor="end">10</text>
+<line x1="72.4" y1="252" x2="840.8" y2="252" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="256" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<line x1="72.4" y1="152" x2="840.8" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="156" font-size="12" fill="#646A73" text-anchor="end">30</text>
+<text x="72.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">10k RPS</text>
+<text x="264.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">50k RPS</text>
+<text x="456.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">100k RPS</text>
+<text x="648.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">200k RPS</text>
+<text x="840.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">400k RPS</text>
+<text x="456.6" y="498" font-size="12" fill="#646A73" text-anchor="middle">单节点请求吞吐 (RPS)</text>
+<polyline points="72.4,451.8 264.5,451.1 456.6,450.1 648.7,448.2 840.8,444.5" fill="none" stroke="#34C724" stroke-width="2.5"/>
+<circle cx="72.4" cy="451.8" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="264.5" cy="451.1" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="456.6" cy="450.1" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="464.6" y="440.1" font-size="12" fill="#2EA121" font-weight="bold">0.19%</text>
+<circle cx="648.7" cy="448.2" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="648.7" y="436.2" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">0.38%</text>
+<circle cx="840.8" cy="444.5" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<polyline points="72.4,449.5 264.5,439.5 456.6,427 648.7,402 840.8,352" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="72.4" cy="449.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="264.5" cy="439.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="272.5" y="429.5" font-size="12" fill="#245BDB" font-weight="bold">1.25%</text>
+<circle cx="456.6" cy="427" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="456.6" y="415" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">2.5%</text>
+<circle cx="648.7" cy="402" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="648.7" y="390" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">5%</text>
+<circle cx="840.8" cy="352" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<polyline points="72.4,445 264.5,417 456.6,382 648.7,312 840.8,172" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="72.4" cy="445" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="264.5" cy="417" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="264.5" y="405" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">3.5%</text>
+<circle cx="456.6" cy="382" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="456.6" y="370" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">7%</text>
+<circle cx="648.7" cy="312" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="648.7" y="334" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">14%</text>
+<circle cx="840.8" cy="172" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="852.8" y="173" font-size="13" fill="#D83931" font-weight="bold">TLS uprobe 全拷 16 KiB (5.6 μs/请求)</text>
+<text x="852.8" y="189" font-size="12" fill="#D83931">28%</text>
+<text x="852.8" y="353" font-size="13" fill="#245BDB" font-weight="bold">TLS uprobe 截断 256 B (2.0 μs/请求)</text>
+<text x="852.8" y="369" font-size="12" fill="#245BDB">10%</text>
+<text x="852.8" y="445.5" font-size="13" fill="#2EA121" font-weight="bold">Tracepoint 套接字 (150 ns/请求)</text>
+<text x="852.8" y="461.5" font-size="12" fill="#2EA121">0.75%</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：本文 8 vCPU 节点探针开销算例（红线门禁为整机 2.0% CPU）</text>
+</svg>

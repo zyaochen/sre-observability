@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 512" width="1200" height="512">
+<rect x="0" y="0" width="1200" height="512" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">三层区域自治架构将跨洋遥测带宽压缩 2000 倍且断网不断警</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">借鉴 Google Monarch 区域自治原则：原始序列不出可用区，跨洋专线仅汇聚 60 s 步长的服务级 SLO 指标</text>
+<rect x="40" y="128" width="904.8" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#245BDB" font-weight="bold">全球汇聚层</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">0.04 MB/s</text>
+<rect x="196" y="144" width="236.3" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="314.1" y="167" font-size="14" fill="#1F2329" text-anchor="middle">全球战情总览</text>
+<text x="314.1" y="187" font-size="12" fill="#646A73" text-anchor="middle">仅收 20,000 条 SLO</text>
+<rect x="444.3" y="144" width="236.3" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="562.4" y="167" font-size="14" fill="#1F2329" text-anchor="middle">跨洋 2000x 压缩</text>
+<text x="562.4" y="187" font-size="12" fill="#646A73" text-anchor="middle">月传仅 103.68 GB</text>
+<rect x="692.5" y="144" width="236.3" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="810.7" y="167" font-size="14" fill="#1F2329" text-anchor="middle">GSLB 切流判据</text>
+<text x="810.7" y="187" font-size="12" fill="#646A73" text-anchor="middle">聚合区域 Burn Rate</text>
+<polyline points="492.4,219 492.4,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="486.4,231 492.4,241 498.4,231" fill="#8F959E"/>
+<rect x="40" y="244" width="904.8" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="284.8" font-size="18" fill="#2EA121" font-weight="bold">区域底座层</text>
+<text x="60" y="306.2" font-size="12" fill="#646A73">零跨洋流量费</text>
+<rect x="196" y="260" width="236.3" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="314.1" y="283" font-size="14" fill="#1F2329" text-anchor="middle">区域时序底座</text>
+<text x="314.1" y="303" font-size="12" fill="#646A73" text-anchor="middle">留存 14 d 原始块</text>
+<rect x="444.3" y="260" width="236.3" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="562.4" y="283" font-size="14" fill="#1F2329" text-anchor="middle">同区 S3 归档</text>
+<text x="562.4" y="303" font-size="12" fill="#646A73" text-anchor="middle">365 d 降采样块</text>
+<rect x="692.5" y="260" width="236.3" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="810.7" y="283" font-size="14" fill="#1F2329" text-anchor="middle">区域 Ruler</text>
+<text x="810.7" y="303" font-size="12" fill="#646A73" text-anchor="middle">评估跨 AZ 容量告警</text>
+<polyline points="492.4,335 492.4,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="486.4,347 492.4,357 498.4,347" fill="#8F959E"/>
+<rect x="40" y="360" width="904.8" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="400.8" font-size="18" fill="#646A73" font-weight="bold">边缘自治层</text>
+<text x="60" y="422.2" font-size="12" fill="#646A73">10M 原始序列</text>
+<rect x="196" y="376" width="236.3" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="314.1" y="399" font-size="14" fill="#1F2329" text-anchor="middle">双副本边缘抓取</text>
+<text x="314.1" y="419" font-size="12" fill="#646A73" text-anchor="middle">15 s 采集 · 断网可警</text>
+<rect x="444.3" y="376" width="236.3" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="562.4" y="399" font-size="14" fill="#1F2329" text-anchor="middle">边缘预聚合规则</text>
+<text x="562.4" y="419" font-size="12" fill="#646A73" text-anchor="middle">500:1 收敛 × 60 s</text>
+<rect x="692.5" y="376" width="236.3" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="810.7" y="399" font-size="14" fill="#1F2329" text-anchor="middle">规避全量直推</text>
+<text x="810.7" y="419" font-size="12" fill="#646A73" text-anchor="middle">免除 80.0 MB/s 推流</text>
+<rect x="956.8" y="128" width="203.2" height="320" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="side"/>
+<text x="1058.4" y="162" font-size="18" fill="#D83931" font-weight="bold" text-anchor="middle">全量直推反模式</text>
+<rect x="972.8" y="184" width="171.2" height="44" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1"/>
+<text x="1058.4" y="211" font-size="14" fill="#1F2329" text-anchor="middle">直推 80.0 MB/s</text>
+<rect x="972.8" y="238" width="171.2" height="44" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1"/>
+<text x="1058.4" y="265" font-size="14" fill="#1F2329" text-anchor="middle">月传 207.36 TB</text>
+<rect x="972.8" y="292" width="171.2" height="44" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1"/>
+<text x="1058.4" y="319" font-size="14" fill="#1F2329" text-anchor="middle">光缆断连即失明</text>
+<text x="40" y="488" font-size="12" fill="#646A73" data-role="source">来源：Google Monarch (VLDB 2020) 与 tools/arith.py recording_speedup 200000 400 24 15 60</text>
+</svg>

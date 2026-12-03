@@ -1,0 +1,37 @@
+{
+  "type": "compare",
+  "title": "rename+create 配合 inode 位点持久化实现轮转零丢行",
+  "subtitle": "对比原地截断与原子重命名两类文件轮转机制在 Linux VFS 层面的丢数窗口、I/O 放大与断点续传能力",
+  "source": "来源：Vector file source、Fluent Bit tail 与 OTel filelog 接收器规范",
+  "cards": [
+    {
+      "id": "①",
+      "title": "copytruncate 原地截断",
+      "subtitle": "免重开句柄 · 有损折中方案",
+      "tone": "base",
+      "verdict": "✗ 必丢竞态窗口增量 · 2 倍写放大",
+      "rows": [
+        ["inode 标识变化", "原 inode #40921 始终不变"],
+        ["竞态丢数窗口", "cp 至 truncate 间丢数 (如 2 MiB)"],
+        ["磁盘 I/O 开销", "拷贝 100 MiB 产生 2 倍突发写放大"],
+        ["稀疏空洞风险", "缺 O_APPEND 时产生 102 MiB 零字节洞"],
+        ["Agent 续传判据", "仅靠文件长度缩小猜测，无法精确对齐"]
+      ]
+    },
+    {
+      "id": "②",
+      "title": "rename+create 原子切换",
+      "subtitle": "Kubelet CRI 与生产守护进程标准",
+      "primary": true,
+      "tone": "main",
+      "verdict": "✓ 目录项原子切换 · 0 B 数据丢失",
+      "rows": [
+        ["inode 标识变化", "旧 #40921 改名 .1，新建 #40988"],
+        ["竞态丢数窗口", "0 B 丢失 · 采集器读尽旧 inode 后释放"],
+        ["磁盘 I/O 开销", "rename 系统调用 O(1) · 零数据块拷贝"],
+        ["句柄切换方式", "CRI 流式重开或发 SIGHUP 通知进程"],
+        ["Agent 续传判据", "按 (dev, inode) + 首行 256 B 指纹续传"]
+      ]
+    }
+  ]
+}

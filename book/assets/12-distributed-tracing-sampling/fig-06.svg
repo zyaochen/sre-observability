@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">故障期 5xx 飙至 40%，无上限尾采引发 16.3 倍写放大</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">对比单纯「错误 100% 留存」与「composite 令牌桶封顶 15,000 spans/s」在异常率跳变时的日均等效落盘速率</text>
+<text x="40" y="140" font-size="12" fill="#646A73">等效日落盘速率（GB/day）</text>
+<line x1="90.6" y1="452" x2="963.1" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="80.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="90.6" y1="377" x2="963.1" y2="377" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="381" font-size="12" fill="#646A73" text-anchor="end">500</text>
+<line x1="90.6" y1="302" x2="963.1" y2="302" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="306" font-size="12" fill="#646A73" text-anchor="end">1,000</text>
+<line x1="90.6" y1="227" x2="963.1" y2="227" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="231" font-size="12" fill="#646A73" text-anchor="end">1,500</text>
+<line x1="90.6" y1="152" x2="963.1" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="156" font-size="12" fill="#646A73" text-anchor="end">2,000</text>
+<text x="90.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">0.5%</text>
+<text x="308.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">1.5% 稳态</text>
+<text x="526.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">5.0%</text>
+<text x="745" y="474" font-size="12" fill="#646A73" text-anchor="middle">15.0%</text>
+<text x="963.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">40.0% 雪崩</text>
+<text x="526.9" y="498" font-size="12" fill="#646A73" text-anchor="middle">集群慢错链路占比 p_bad</text>
+<polyline points="90.6,442.3 308.8,435.9 526.9,413.4 745,349.3 963.1,188.9" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="90.6" cy="442.3" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="98.6" y="432.3" font-size="12" fill="#D83931" font-weight="bold">64.58GB/day</text>
+<circle cx="308.8" cy="435.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="308.8" y="423.9" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">107.35GB/day</text>
+<circle cx="526.9" cy="413.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="526.9" y="435.4" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">257.04GB/day</text>
+<circle cx="745" cy="349.3" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="753" y="369.3" font-size="12" fill="#D83931" font-weight="bold">684.72GB/day</text>
+<circle cx="963.1" cy="188.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="90.6,442.3 308.8,435.9 526.9,413.4 745,403.4 963.1,403.4" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="90.6" cy="442.3" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="308.8" cy="435.9" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="526.9" cy="413.4" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="518.9" y="403.4" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="end">257.04GB/day</text>
+<circle cx="745" cy="403.4" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="745" y="391.4" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">324GB/day</text>
+<circle cx="963.1" cy="403.4" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="975.1" y="189.9" font-size="13" fill="#D83931" font-weight="bold">无上限 100% 留错</text>
+<text x="975.1" y="205.9" font-size="12" fill="#D83931">1753.92GB/day</text>
+<text x="975.1" y="404.4" font-size="13" fill="#245BDB" font-weight="bold">Composite 封顶 7.5%</text>
+<text x="975.1" y="420.4" font-size="12" fill="#245BDB">324GB/day</text>
+<text x="955.1" y="178.9" font-size="13" fill="#D83931" font-weight="bold" text-anchor="end">留存飙至 40.60% · 打爆后端</text>
+<text x="955.1" y="423.4" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="end">封顶 15,000 spans/s (324 GB/day)</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：tools/arith.py tail_sample（200,000 spans/s，250 B/span）与 OTel composite 限流策略算例</text>
+</svg>

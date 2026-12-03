@@ -1,0 +1,34 @@
+{
+  "type": "cycle",
+  "title": "把监控失明复盘转化为季度红蓝演练与 FinOps 门禁的五步闭环",
+  "subtitle": "每季度验证带外逃生、高基数熔断与零查询清退，守住 < 8% 基建成本占比",
+  "source": "来源：本文第 6 章可观测底座季度审计与混沌演练闭环规范",
+  "center": "零失明与高信噪比",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "拔网测 DMS 心跳",
+      "sub": "阻断 Watchdog 验 180 s 寻呼",
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "压测基数与背压",
+      "sub": "注入毒丸验 75% 内存拒收"
+    },
+    {
+      "title": "审计信号保真度",
+      "sub": "查 DDSketch 误差与 45 s 四跳"
+    },
+    {
+      "title": "清退零查询僵尸",
+      "sub": "回收 60% 废标压账单至 < 8%",
+      "tone": "good"
+    },
+    {
+      "title": "演练破窗逃生道",
+      "sub": "断 SSO 验 60 s 静态状态页",
+      "tone": "contrast"
+    }
+  ]
+}

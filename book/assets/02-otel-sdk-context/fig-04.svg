@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 600" width="1200" height="600">
+<rect x="0" y="0" width="1200" height="600" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">出向客户端未按域名白名单剥离，Baggage 直泄三方 SaaS</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">上方为全局 Propagator 默认外发导致敏感标签越界；下方为出向 Egress 白名单拦截闭环</text>
+<line x1="180" y1="186" x2="180" y2="536" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="80" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="180" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">API 网关</text>
+<text x="180" y="172" font-size="12" fill="#646A73" text-anchor="middle">注入租户染色标</text>
+<line x1="460" y1="186" x2="460" y2="536" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="360" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="460" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">订单服务</text>
+<text x="460" y="172" font-size="12" fill="#646A73" text-anchor="middle">透传 Context</text>
+<line x1="740" y1="186" x2="740" y2="536" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="640" y="128" width="200" height="58" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="actor"/>
+<text x="740" y="153" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">出向拦截器</text>
+<text x="740" y="172" font-size="12" fill="#646A73" text-anchor="middle">域名白名单校验</text>
+<line x1="1020" y1="186" x2="1020" y2="536" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="920" y="128" width="200" height="58" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="actor"/>
+<text x="1020" y="153" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">外部支付 SaaS</text>
+<text x="1020" y="172" font-size="12" fill="#646A73" text-anchor="middle">不可信公网域</text>
+<rect x="40" y="204" width="288.6" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="184.3" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">反例：全局默认 Propagator 无差别向公网注入</text>
+<line x1="336.6" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="254.6" font-size="13" fill="#1F2329">RPC 携 traceparent +</text>
+<text x="190" y="274.6" font-size="13" fill="#1F2329">baggage(uid,tenant)</text>
+<polyline points="180,283 448,283" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,277 458,283 448,289" fill="#8F959E"/>
+<text x="470" y="315.6" font-size="13" fill="#1F2329">HTTPS 请求原样泄出 uid 与内部拓扑</text>
+<polyline points="460,324 1008,324" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,318 1018,324 1008,330" fill="#8F959E"/>
+<text x="1010" y="356.6" font-size="13" fill="#1F2329" text-anchor="end">三方网关日志明文落盘敏感字段</text>
+<polyline points="1020,365 472,365" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="472,359 462,365 472,371" fill="#8F959E"/>
+<rect x="40" y="381" width="287.2" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="183.6" y="397.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">正例：出向 Egress 仅对信任域后缀保留传播头</text>
+<line x1="335.2" y1="393" x2="1160" y2="393" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="431.6" font-size="13" fill="#1F2329">RPC 携受控 baggage (≤180 B 配额)</text>
+<polyline points="180,440 448,440" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,434 458,440 448,446" fill="#8F959E"/>
+<text x="470" y="472.6" font-size="13" fill="#1F2329">匹配公网域名非信任域白名单</text>
+<polyline points="460,481 728,481" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,475 738,481 728,487" fill="#8F959E"/>
+<text x="750" y="513.5" font-size="13" fill="#1F2329">剥离 baggage 与 tracestate 后外发</text>
+<polyline points="740,522 1008,522" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,516 1018,522 1008,528" fill="#8F959E"/>
+<text x="40" y="576" font-size="12" fill="#646A73" data-role="source">来源：W3C Baggage Security &amp; Privacy Considerations</text>
+</svg>

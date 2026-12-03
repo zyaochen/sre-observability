@@ -1,0 +1,39 @@
+{
+  "type": "graph",
+  "title": "有界队列满载即非阻塞丢弃，故障网关绝不卡死业务",
+  "subtitle": "业务线程只做无锁/CAS 入队；导出超时与重连全部隔离在单后台 Worker 线程内",
+  "source": "来源：OpenTelemetry SDK BatchSpanProcessor 规范默认参数",
+  "stages": [
+    {
+      "name": "业务工作线程",
+      "nodes": [
+        { "id": "biz", "title": "span.end()", "sub": "CAS 非阻塞 <100 ns", "tone": "main", "emph": true }
+      ]
+    },
+    {
+      "name": "内存环形缓冲",
+      "nodes": [
+        { "id": "ring", "title": "有界队列", "sub": "默认 2048 槽容量", "tone": "main" },
+        { "id": "drop", "title": "满载直接丢弃", "sub": "满槽返回 · dropped+1", "tone": "contrast" }
+      ]
+    },
+    {
+      "name": "后台导出线程",
+      "nodes": [
+        { "id": "wrk", "title": "Batch Worker", "sub": "满 512 条或 5000 ms", "tone": "base" }
+      ]
+    },
+    {
+      "name": "采集网关",
+      "nodes": [
+        { "id": "col", "title": "OTel Collector", "sub": "单批超时 30000 ms", "tone": "risk" }
+      ]
+    }
+  ],
+  "edges": [
+    { "from": "biz", "to": "ring" },
+    { "from": "biz", "to": "drop", "dashed": true },
+    { "from": "ring", "to": "wrk" },
+    { "from": "wrk", "to": "col" }
+  ]
+}

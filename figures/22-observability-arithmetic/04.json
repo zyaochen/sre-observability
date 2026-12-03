@@ -1,0 +1,37 @@
+{
+  "type": "line",
+  "title": "查询扇出扩至 64 分片时，1% 单分片慢查放大为 47.44% 根慢查",
+  "subtitle": "单分片长尾概率 p=1.0% 与 p=0.2% 下，Scatter-Gather 根节点触尾概率曲线",
+  "source": "来源：Dean & Barroso CACM 2013 与 tools/arith.py fanout 复算输出",
+  "x": {
+    "labels": ["1", "4", "8", "16", "32", "64", "128"],
+    "title": "并行查询分片数 k"
+  },
+  "y": {
+    "title": "根查询触尾概率",
+    "unit": "%",
+    "min": 0,
+    "max": 80
+  },
+  "series": [
+    {
+      "name": "单分片慢查 p=1.0%",
+      "values": [1.0, 3.94, 7.73, 14.85, 27.5, 47.44, 72.38],
+      "tone": "risk",
+      "labels": true
+    },
+    {
+      "name": "单分片慢查 p=0.2%",
+      "values": [0.2, 0.8, 1.59, 3.15, 6.21, 12.03, 22.61],
+      "tone": "main",
+      "labels": true
+    }
+  ],
+  "notes": [
+    {
+      "series": 0,
+      "index": 5,
+      "text": "64 分片达 47.44%"
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">四层护栏叠加自适应预聚合，稳态内存从 37.77 压至 10.57 GiB</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">同一 50 服务集群逐步上线四层防御后，稳态与滚动发布期（50%/h 轮转）Head 内存变化（GiB）</text>
+<text x="40" y="140" font-size="12" fill="#646A73">Head 内存（GiB）</text>
+<line x1="79.6" y1="452" x2="1056" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="79.6" y1="392" x2="1056" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="396" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<line x1="79.6" y1="332" x2="1056" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="336" font-size="12" fill="#646A73" text-anchor="end">40</text>
+<line x1="79.6" y1="272" x2="1056" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="276" font-size="12" fill="#646A73" text-anchor="end">60</text>
+<line x1="79.6" y1="212" x2="1056" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="216" font-size="12" fill="#646A73" text-anchor="end">80</text>
+<line x1="79.6" y1="152" x2="1056" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="156" font-size="12" fill="#646A73" text-anchor="end">100</text>
+<text x="79.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">裸埋点基线</text>
+<text x="323.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">SDK 收敛</text>
+<text x="567.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">抓取重写</text>
+<text x="811.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">网关配额</text>
+<text x="1056" y="474" font-size="12" fill="#646A73" text-anchor="middle">自适应聚合</text>
+<text x="567.8" y="498" font-size="12" fill="#646A73" text-anchor="middle">治理防线演进阶段</text>
+<polyline points="79.6,225.4 323.7,307.8 567.8,349 811.9,391.7 1056,409.2" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="79.6" cy="225.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="87.6" y="215.4" font-size="12" fill="#D83931" font-weight="bold">75.53GiB</text>
+<circle cx="323.7" cy="307.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="323.7" y="329.8" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">48.07GiB</text>
+<circle cx="567.8" cy="349" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="567.8" y="337" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">34.33GiB</text>
+<circle cx="811.9" cy="391.7" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="811.9" y="379.7" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">20.09GiB</text>
+<circle cx="1056" cy="409.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,338.7 323.7,379.9 567.8,400.5 811.9,407.4 1056,420.3" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="79.6" cy="338.7" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="87.6" y="328.7" font-size="12" fill="#245BDB" font-weight="bold">37.77GiB</text>
+<circle cx="323.7" cy="379.9" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="323.7" y="367.9" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">24.03GiB</text>
+<circle cx="567.8" cy="400.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="567.8" y="388.5" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">17.17GiB</text>
+<circle cx="811.9" cy="407.4" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="811.9" y="429.4" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">14.88GiB</text>
+<circle cx="1056" cy="420.3" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="1068" y="410.2" font-size="13" fill="#D83931" font-weight="bold">发布期峰值</text>
+<text x="1068" y="426.2" font-size="12" fill="#D83931">14.28GiB</text>
+<text x="1068" y="444.2" font-size="13" fill="#245BDB" font-weight="bold">稳态常驻</text>
+<text x="1068" y="460.2" font-size="12" fill="#245BDB">10.57GiB</text>
+<text x="1048" y="440.3" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="end">削减 72% 至 369.6 万条</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：Grafana Adaptive Metrics 公开基准与 tools/arith.py 算例（3072 B/序列）</text>
+</svg>

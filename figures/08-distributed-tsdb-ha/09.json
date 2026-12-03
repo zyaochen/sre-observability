@@ -1,0 +1,42 @@
+{
+  "type": "tree",
+  "title": "分布式时序故障按写入环、块合并与读扇出三路定界",
+  "subtitle": "线上出现写入 500、历史断点或查询 OOM 时，先定位所属子系统再查对应黄金指标与熔断开关",
+  "source": "来源：Thanos / Grafana Mimir / VictoriaMetrics 生产排障手册汇总",
+  "root": {
+    "label": "分布式 TSDB 生产异常",
+    "sub": "写拒收 / 曲线缺口 / 读 OOM",
+    "tone": "main",
+    "children": [
+      {
+        "label": "写入哈希环异常",
+        "sub": "Remote Write 报 5xx/429",
+        "tone": "risk",
+        "children": [
+          { "label": "心跳超时摘除", "sub": "UNHEALTHY > 1 破 W=2 法定数", "tone": "risk", "emph": true },
+          { "label": "WAL 回放卡死", "sub": "滚动间隔 < 回放耗时致连环死", "tone": "contrast" },
+          { "label": "租户序列触顶", "sub": "超 max_global_series 返 429", "tone": "base" }
+        ]
+      },
+      {
+        "label": "Compactor 停摆",
+        "sub": "S3 小块堆积 > 5,000 个",
+        "tone": "contrast",
+        "children": [
+          { "label": "多实例双写锁冲突", "sub": "halted=1 防破坏重叠块", "tone": "risk", "emph": true },
+          { "label": "工作盘容量耗尽", "sub": "合并临时空间不足 3x 最大块", "tone": "base" }
+        ]
+      },
+      {
+        "label": "查询扇出与 S3 风暴",
+        "sub": "Querier OOM / P99 > 30 s",
+        "tone": "main",
+        "children": [
+          { "label": "绕过 Query Frontend", "sub": "直连 Querier 拉 30 d 未切分", "tone": "risk", "emph": true },
+          { "label": "索引块缓存穿透", "sub": "Redis 命中率 < 85% 打爆 S3", "tone": "contrast" },
+          { "label": "无界正则全表扫", "sub": "未设 100,000 序列熔断阈值", "tone": "base" }
+        ]
+      }
+    ]
+  }
+}

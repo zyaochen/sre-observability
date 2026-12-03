@@ -1,0 +1,71 @@
+{
+  "type": "sequence",
+  "title": "入口 0 ms 盲判丢弃，400 ms 后第 7 跳报错失明",
+  "subtitle": "1% 头部采样在根网关收到请求瞬间掷出 sampled=00（99% 概率），下游即使发生 500 崩溃也无法补齐调用树",
+  "source": "来源：W3C Trace Context v1 规范（trace-flags=00/01）与 7 跳微服务调用链时序",
+  "actors": [
+    {
+      "name": "API 网关",
+      "sub": "第 1 跳 Root",
+      "tone": "main"
+    },
+    {
+      "name": "订单编排",
+      "sub": "第 2–6 跳",
+      "tone": "base"
+    },
+    {
+      "name": "库存扣减",
+      "sub": "第 7 跳 Leaf",
+      "tone": "risk"
+    },
+    {
+      "name": "Trace 后端",
+      "sub": "链路存储",
+      "tone": "base"
+    }
+  ],
+  "messages": [
+    {
+      "from": "API 网关",
+      "to": "API 网关",
+      "text": "t=0 ms 1% 头采未中 → traceparent 标 00"
+    },
+    {
+      "from": "API 网关",
+      "to": "订单编排",
+      "text": "t=5 ms 透传 00-4bf9.. (sampled=00)"
+    },
+    {
+      "from": "订单编排",
+      "to": "库存扣减",
+      "text": "t=120 ms 级联调用第 7 跳服务"
+    },
+    {
+      "from": "库存扣减",
+      "to": "库存扣减",
+      "text": "t=400 ms 锁等待超时抛出 HTTP 500"
+    },
+    {
+      "from": "库存扣减",
+      "to": "Trace 后端",
+      "text": "NonRecordingSpan 静默丢弃报错现场",
+      "reply": true
+    },
+    {
+      "from": "库存扣减",
+      "to": "订单编排",
+      "text": "t=405 ms 向上游返回 500 错误",
+      "reply": true
+    },
+    {
+      "from": "API 网关",
+      "to": "API 网关",
+      "text": "t=412 ms 指标记 500，全链路 0 条 Span"
+    }
+  ],
+  "callout": {
+    "text": "因果悖论：若让第 7 跳违规强报报错 Span，因前 6 跳已在内存丢弃，后端只能收到缺失上游参数的孤儿节点",
+    "tone": "base"
+  }
+}

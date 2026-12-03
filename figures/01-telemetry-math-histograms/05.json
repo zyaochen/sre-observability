@@ -1,0 +1,16 @@
+{
+  "type": "bars",
+  "title": "宽桶线性插值把真实 120 ms 的 P99 误报为 955 ms",
+  "subtitle": "当 80% 请求 ≤100 ms、20% 缓存未命中聚集在 105–120 ms 时，(100, 1000] ms 宽桶的插值失真对比",
+  "source": "来源：Prometheus histogram_quantile 算法与 tools/arith.py linear_hist 100 1000 0.95",
+  "unit": " ms",
+  "rows": [
+    { "label": "宽桶下界 le=100", "value": 100, "tone": "base", "note": "累计占比 80%" },
+    { "label": "真实线上 P99 时延", "value": 120, "tone": "good", "note": "缓存回源实测值" },
+    { "label": "DDSketch (α=1%) 估值", "value": 121, "tone": "main", "note": "相对误差 ≤ 1%" },
+    { "label": "桶内分位中点 (50%) 估值", "value": 550, "tone": "contrast", "note": "最大误差 450 ms" },
+    { "label": "经典宽桶 P99 线性插值", "value": 955, "tone": "risk", "note": "rank_frac=0.95 虚报" },
+    { "label": "宽桶上界 le=1000", "value": 1000, "tone": "base", "note": "累计占比 100%" }
+  ],
+  "ref": { "value": 120, "label": "真实 P99 = 120 ms" }
+}

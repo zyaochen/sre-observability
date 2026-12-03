@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">宽窗口 1h 速率平滑把 5 分钟 100% 彻底断服抹平为 8.3% 小鼓包</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">横轴为 PromQL rate() 滑动窗口或降采样步长 W，纵轴为 5 min 100% 全量断服在面板上呈现的峰值错误率</text>
+<text x="40" y="140" font-size="12" fill="#646A73">面板显示峰值错误率 (%)</text>
+<line x1="79.6" y1="452" x2="906.4" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="79.6" y1="392" x2="906.4" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="396" font-size="12" fill="#646A73" text-anchor="end">25</text>
+<line x1="79.6" y1="332" x2="906.4" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="336" font-size="12" fill="#646A73" text-anchor="end">50</text>
+<line x1="79.6" y1="272" x2="906.4" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="276" font-size="12" fill="#646A73" text-anchor="end">75</text>
+<line x1="79.6" y1="212" x2="906.4" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="216" font-size="12" fill="#646A73" text-anchor="end">100</text>
+<line x1="79.6" y1="152" x2="906.4" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="156" font-size="12" fill="#646A73" text-anchor="end">125</text>
+<text x="79.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">1m</text>
+<text x="245" y="474" font-size="12" fill="#646A73" text-anchor="middle">5m</text>
+<text x="410.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">15m</text>
+<text x="575.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">30m</text>
+<text x="741.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">1h</text>
+<text x="906.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">2h</text>
+<text x="493" y="498" font-size="12" fill="#646A73" text-anchor="middle">查询窗口或像素降采样跨度 W</text>
+<polyline points="79.6,212 245,212 410.3,372.1 575.7,411.9 741.1,432.1 906.4,441.9" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="79.6" cy="212" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="87.6" y="202" font-size="12" fill="#D83931" font-weight="bold">100%</text>
+<circle cx="245" cy="212" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="245" y="200" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">100%</text>
+<circle cx="410.3" cy="372.1" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="410.3" y="394.1" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">33.3%</text>
+<circle cx="575.7" cy="411.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="575.7" y="433.9" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">16.7%</text>
+<circle cx="741.1" cy="432.1" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="741.1" y="420.1" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">8.3%</text>
+<circle cx="906.4" cy="441.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,404 245,404 410.3,404 575.7,404 741.1,404 906.4,404" fill="none" stroke="#FF8800" stroke-width="2.5"/>
+<circle cx="79.6" cy="404" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="245" cy="404" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="410.3" cy="404" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="575.7" cy="404" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="741.1" cy="404" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="906.4" cy="404" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="918.4" y="408.5" font-size="13" fill="#D46B08" font-weight="bold">20% 战情告警视觉警戒线</text>
+<text x="918.4" y="442.9" font-size="13" fill="#D83931" font-weight="bold">5 min 全量断服显示峰值</text>
+<text x="918.4" y="458.9" font-size="12" fill="#D83931">4.2%</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：PromQL 滑动窗口均值稀释公式 min(1, Δt/W) 与本文第 3.2 节算例</text>
+</svg>

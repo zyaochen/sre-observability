@@ -1,0 +1,42 @@
+{
+  "type": "line",
+  "title": "故障期 5xx 飙至 40%，无上限尾采引发 16.3 倍写放大",
+  "subtitle": "对比单纯「错误 100% 留存」与「composite 令牌桶封顶 15,000 spans/s」在异常率跳变时的日均等效落盘速率",
+  "source": "来源：tools/arith.py tail_sample（200,000 spans/s，250 B/span）与 OTel composite 限流策略算例",
+  "x": {
+    "labels": ["0.5%", "1.5% 稳态", "5.0%", "15.0%", "40.0% 雪崩"],
+    "title": "集群慢错链路占比 p_bad"
+  },
+  "y": {
+    "title": "等效日落盘速率",
+    "min": 0,
+    "max": 1900,
+    "unit": " GB/day"
+  },
+  "series": [
+    {
+      "name": "无上限 100% 留错",
+      "values": [64.58, 107.35, 257.04, 684.72, 1753.92],
+      "tone": "risk",
+      "labels": true
+    },
+    {
+      "name": "Composite 封顶 7.5%",
+      "values": [64.58, 107.35, 257.04, 324.0, 324.0],
+      "tone": "main",
+      "labels": true
+    }
+  ],
+  "notes": [
+    {
+      "series": 0,
+      "index": 4,
+      "text": "留存飙至 40.60% · 打爆后端"
+    },
+    {
+      "series": 1,
+      "index": 4,
+      "text": "封顶 15,000 spans/s (324 GB/day)"
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">K8s ClusterIP 钉死长连接，一致性哈希恢复均衡与汇聚</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">上方反例中 HTTP/2 单连接复用锁死旧 Pod；下方正例借 Headless DNS 与哈希环兼顾扩容均衡及同链同宿</text>
+<text x="180" y="162.2" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">节点代理层</text>
+<text x="600" y="162.2" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">服务发现与路由</text>
+<text x="1020" y="162.2" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">中心网关池</text>
+<polyline points="294,209.7 476,209.7" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="476,203.7 486,209.7 476,215.7" fill="#8F959E"/>
+<polyline points="294,294.7 476,294.7" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,288.7 486,294.7 476,300.7" fill="#8F959E"/>
+<polyline points="714,209.7 896,209.7" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="896,203.7 906,209.7 896,215.7" fill="#8F959E"/>
+<polyline points="714,294.7 896,294.7" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,288.7 906,294.7 896,300.7" fill="#8F959E"/>
+<rect x="70" y="177.2" width="220" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="180" y="205.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">DaemonSet 直发</text>
+<text x="180" y="224.9" font-size="12" fill="#646A73" text-anchor="middle">HTTP/2 多路复用连接</text>
+<rect x="70" y="262.2" width="220" height="65" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="180" y="290.1" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">loadbalancing</text>
+<text x="180" y="309.9" font-size="12" fill="#646A73" text-anchor="middle">提取 TraceID / 服务名</text>
+<rect x="490" y="177.2" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="600" y="205.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">ClusterIP 虚 IP</text>
+<text x="600" y="224.9" font-size="12" fill="#646A73" text-anchor="middle">反例：L4 建连一次钉死</text>
+<rect x="490" y="262.2" width="220" height="65" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="600" y="290.1" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">Headless 哈希环</text>
+<text x="600" y="309.9" font-size="12" fill="#646A73" text-anchor="middle">DNS 轮询 · 100 虚拟节点</text>
+<rect x="910" y="177.2" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="1020" y="205.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">存量 Gateway</text>
+<text x="1020" y="224.9" font-size="12" fill="#646A73" text-anchor="middle">反例：单 Pod 吃 85% 流量</text>
+<rect x="910" y="262.2" width="220" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="1020" y="290.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">扩容 Gateway 池</text>
+<text x="1020" y="309.9" font-size="12" fill="#646A73" text-anchor="middle">流量均摊 · 同 Trace 汇聚</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Kubernetes gRPC 负载均衡机制与 OTel loadbalancingexporter 规范</text>
+</svg>

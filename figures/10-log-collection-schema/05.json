@@ -1,0 +1,43 @@
+{
+  "type": "bars",
+  "title": "多行栈合并叠 PCRE 回溯吞噬采集器逾 40% CPU",
+  "subtitle": "单节点 50,000 lines/s (均值 512 B/行) 吞吐下，五种日志格式与解析路径占 DaemonSet 1 核 CPU 配额比例",
+  "source": "来源：OTel Collector filelog 与 Vector VRL 文本解析基准算例",
+  "unit": "%",
+  "ref": {
+    "value": 40,
+    "label": "40% CPU 警戒线"
+  },
+  "rows": [
+    {
+      "label": "PCRE 贪婪正则 + 多行异常栈合并",
+      "value": 46.5,
+      "tone": "risk",
+      "note": "回溯放大 · 单核近半耗尽"
+    },
+    {
+      "label": "Grok 15 段链式提取非结构化文本",
+      "value": 38.2,
+      "tone": "contrast",
+      "note": "逐行多次子串正则扫描"
+    },
+    {
+      "label": "RE2 线性自动机定界提取",
+      "value": 16.4,
+      "tone": "base",
+      "note": "O(n) 确定性扫描无回溯"
+    },
+    {
+      "label": "源端直出结构化 JSON (SIMD 解析)",
+      "value": 6.8,
+      "tone": "main",
+      "note": "免正则 · 较 PCRE 降 85%"
+    },
+    {
+      "label": "SDK 直推二进制 OTLP Logs",
+      "value": 3.2,
+      "tone": "good",
+      "note": "零文本重解析 · 原生带 TraceID"
+    }
+  ]
+}

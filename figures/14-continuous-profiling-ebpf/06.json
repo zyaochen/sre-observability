@@ -1,0 +1,14 @@
+{
+  "type": "table",
+  "title": "多语言运行时需分别消除 Safepoint 偏差与解释器栈盲区",
+  "subtitle": "原生栈回溯直接覆盖 Go 与 C/Rust，而 JVM JIT 与 Python/V8 必须结合异步探针或运行时结构解析",
+  "source": "来源：async-profiler、OpenJDK HotSpot 与 OTel eBPF Profiler 多语言展开器文档",
+  "highlight_row": 2,
+  "columns": ["语言运行时", "默认栈帧形态", "传统剖析失真陷阱", "生产无偏采集方案", "符号映射数据源"],
+  "rows": [
+    ["C / C++ / Rust", "编译器常省略 rbp", "栈回溯在首层库函数截断", "eBPF 查 .eh_frame 或开 FP", "20 B BuildID + DWARF"],
+    ["Go (1.7+)", "编译器默认维护 FP", "cgo 跨界调用栈偶发断链", "硬件 FP 直读零侵入采集", "ELF .gopclntab 表"],
+    ["JVM (HotSpot)", "JIT 将 rbp 作通用寄存器", "Safepoint 采样漏掉纯计算热点", "AsyncGetCallTrace 或开 FP", "/tmp/perf-<pid>.map"],
+    ["Python / V8", "C 解释器循环驱动字节码", "火焰图全挤在 _PyEval_EvalFrame", "eBPF 直读 PyFrameObject 内存", "进程内 PyCodeObject 表"]
+  ]
+}

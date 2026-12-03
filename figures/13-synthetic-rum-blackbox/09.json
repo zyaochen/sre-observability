@@ -1,0 +1,41 @@
+{
+  "type": "tree",
+  "title": "客户端白屏或超时投诉但源站全绿的三路定界决策树",
+  "subtitle": "外部报障而服务端 5xx < 0.1% 时，先查区域 QPS 同比跌落，再按拨测协议层、浏览器层与真机长尾二分收敛",
+  "source": "来源：本书第 5 章黑盒拨测与 RUM 联合排障手册",
+  "root": {
+    "label": "用户报障但源站 5xx < 0.1%",
+    "sub": "核对区域 QPS 周同比跌落与多 POP 拨测矩阵",
+    "tone": "risk",
+    "children": [
+      {
+        "label": "Blackbox 探测失败",
+        "sub": "probe_success == 0",
+        "tone": "contrast",
+        "children": [
+          { "label": "resolve > 500 ms 或报错", "sub": "权威 DNS / NS 委派故障", "tone": "risk" },
+          { "label": "connect 超时且单 ASN", "sub": "BGP 劫持或运营商黑洞", "tone": "risk" },
+          { "label": "TLS 报错或证书 < 0 d", "sub": "CDN 边缘证书过期/OCSP", "tone": "risk" }
+        ]
+      },
+      {
+        "label": "HTTP 200 但浏览器失败",
+        "sub": "Playwright 断言未过",
+        "tone": "main",
+        "children": [
+          { "label": "SyntaxError / Chunk 404", "sub": "静态产物缺失或灰度错位", "tone": "contrast" },
+          { "label": "OPTIONS 预检被拒", "sub": "漏配 Allow-Headers: traceparent", "tone": "contrast" }
+        ]
+      },
+      {
+        "label": "拨测全绿仅部分真机慢",
+        "sub": "下钻 RUM 分位数与 Trace",
+        "tone": "good",
+        "children": [
+          { "label": "LCP > 2,500 ms 且 TTFB 高", "sub": "凭 trace_id 定位慢后端", "tone": "base" },
+          { "label": "INP > 200 ms 或 CLS > 0.1", "sub": "查 Long Animation Frames", "tone": "base" }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "type": "bars",
+  "title": "随机抖动时间戳与高熵浮点令单样本膨胀 6.68 倍",
+  "subtitle": "10,000,000 条活跃序列、15 s 采集间隔（每日 576 亿样本）下不同数据特征的 Gorilla 单点字节开销",
+  "source": "来源：Prometheus chunkenc/xor.go 编码规则与 tools/arith.py gorilla 复算",
+  "unit": " B/sample",
+  "rows": [
+    {
+      "label": "Gorilla 稳态抓取 (59% 同值, 96% D=0)",
+      "value": 1.366,
+      "tone": "good",
+      "note": "78.70 GB/day (11.71x)"
+    },
+    {
+      "label": "高频递增 Counter (15% 同值, 22 bit)",
+      "value": 2.521,
+      "tone": "main",
+      "note": "145.22 GB/day (6.35x)"
+    },
+    {
+      "label": "未取整浮点比值 (5% 同值, 54 bit 尾数)",
+      "value": 6.584,
+      "tone": "contrast",
+      "note": "379.22 GB/day (2.43x)"
+    },
+    {
+      "label": "客户端抖动时间戳 + 高熵随机浮点",
+      "value": 9.125,
+      "tone": "risk",
+      "note": "525.60 GB/day (膨胀 6.68x)"
+    },
+    {
+      "label": "未压缩原始元组 (int64 + float64)",
+      "value": 16.0,
+      "tone": "base",
+      "note": "921.60 GB/day (1.00x)"
+    }
+  ],
+  "ref": {
+    "value": 1.366,
+    "label": "稳态基线 1.366 B/sample"
+  }
+}

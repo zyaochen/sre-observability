@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 464" width="1200" height="464">
+<rect x="0" y="0" width="1200" height="464" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">双峰时延均值掩盖超时，跨实例平均 P99 失真</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">对比同一集群 1,000 QPS 下的四种统计口径：算术均值与跨 Pod 平均分位数均会漏报长尾故障</text>
+<rect x="40" y="128" width="1120" height="272" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="41" y="338" width="1118" height="61" rx="11" fill="#F0FBEF"/>
+<rect x="41" y="338" width="11" height="11" fill="#F0FBEF"/>
+<rect x="1148" y="338" width="11" height="11" fill="#F0FBEF"/>
+<line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="234" x2="1159" y2="234" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="276" x2="1159" y2="276" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="338" x2="1159" y2="338" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="338" x2="1159" y2="338" stroke="#8EE085" stroke-width="1"/>
+<rect x="40" y="128" width="1120" height="272" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">线上场景与流量分布</text>
+<text x="515.9" y="155" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">算术均值 avg</text>
+<text x="639.9" y="155" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">中位数 P50</text>
+<text x="750.2" y="155" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">P95 时延</text>
+<text x="868.2" y="155" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">真实全局 P99</text>
+<text x="952.8" y="155" font-size="14" fill="#1F2329" font-weight="bold">错误口径结果</text>
+<text x="58" y="207.9" font-size="14" fill="#1F2329">单峰健康基线（全缓存命中）</text>
+<text x="515.9" y="207.9" font-size="14" fill="#1F2329" text-anchor="middle">12 ms</text>
+<text x="639.9" y="207.9" font-size="14" fill="#1F2329" text-anchor="middle">11 ms</text>
+<text x="750.2" y="207.9" font-size="14" fill="#1F2329" text-anchor="middle">18 ms</text>
+<text x="868.2" y="207.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">22 ms</text>
+<text x="952.8" y="196.9" font-size="14" fill="#1F2329">avg = 12 ms（偶然吻</text>
+<text x="952.8" y="218.9" font-size="14" fill="#1F2329">合）</text>
+<text x="58" y="259.9" font-size="14" fill="#1F2329">双峰锁争用（98% 2 ms + 2% 502 ms）</text>
+<text x="515.9" y="259.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">12 ms</text>
+<text x="639.9" y="259.9" font-size="14" fill="#1F2329" text-anchor="middle">2 ms</text>
+<text x="750.2" y="259.9" font-size="14" fill="#1F2329" text-anchor="middle">2 ms</text>
+<text x="868.2" y="259.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">502 ms</text>
+<text x="952.8" y="259.9" font-size="14" fill="#1F2329">看 avg/P95 误判全绿</text>
+<text x="58" y="300.9" font-size="14" fill="#1F2329">热点分片（1 Pod 910 QPS 慢 + 9 Pod 10</text>
+<text x="58" y="322.9" font-size="14" fill="#1F2329">QPS 快）</text>
+<text x="515.9" y="311.9" font-size="14" fill="#1F2329" text-anchor="middle">82 ms</text>
+<text x="639.9" y="311.9" font-size="14" fill="#1F2329" text-anchor="middle">10 ms</text>
+<text x="750.2" y="300.9" font-size="14" fill="#1F2329" text-anchor="middle">780</text>
+<text x="750.2" y="322.9" font-size="14" fill="#1F2329" text-anchor="middle">ms</text>
+<text x="868.2" y="311.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">850 ms</text>
+<text x="952.8" y="311.9" font-size="14" fill="#D83931" font-weight="bold">avg(p99) = 99 ms</text>
+<text x="58" y="373.9" font-size="14" fill="#2EA121" font-weight="bold">直方图按桶求和再求分位数（正确姿势）</text>
+<text x="515.9" y="373.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">82 ms</text>
+<text x="639.9" y="373.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">10 ms</text>
+<text x="750.2" y="362.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">780</text>
+<text x="750.2" y="384.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">ms</text>
+<text x="868.2" y="373.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">850 ms</text>
+<text x="952.8" y="373.9" font-size="14" fill="#2EA121" font-weight="bold">误差 ≤ 1%（指数桶）</text>
+<text x="40" y="440" font-size="12" fill="#646A73" data-role="source">来源：本文第 1 章双峰混合分布与 10 实例偏斜流量算例</text>
+</svg>

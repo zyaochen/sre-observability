@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 466" width="1200" height="466">
+<rect x="0" y="0" width="1200" height="466" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Java 线程池丢弃 ThreadLocal，子任务退化为孤儿 Span</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">t=12 ms 跨线程提交时若未包装 ExecutorService，工作线程读到空槽位并另起新 TraceID</text>
+<rect x="40" y="129" width="14" height="14" rx="3" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5"/>
+<text x="62" y="141" font-size="13" fill="#646A73">入口主链 T1</text>
+<rect x="169.7" y="129" width="14" height="14" rx="3" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5"/>
+<text x="191.7" y="141" font-size="13" fill="#646A73">断链孤儿 T2</text>
+<rect x="299.3" y="129" width="14" height="14" rx="3" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5"/>
+<text x="321.3" y="141" font-size="13" fill="#646A73">快照包装修复</text>
+<line x1="363" y1="186" x2="363" y2="366" stroke="#FF8800" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="363" y="180" font-size="12" fill="#D46B08" font-weight="bold" text-anchor="middle">12 ms 提交异步池</text>
+<text x="167.4" y="214" font-size="14" fill="#1F2329" text-anchor="end">HTTP 线程 nio-1</text>
+<rect x="182.4" y="192" width="179.6" height="34" rx="6" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="span"/>
+<rect x="364" y="192" width="648.7" height="34" rx="6" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
+<text x="688.4" y="213.5" font-size="13" fill="#646A73" text-anchor="middle">future.get() 阻塞等待</text>
+<text x="167.4" y="258" font-size="14" fill="#1F2329" text-anchor="end">裸池 worker-4</text>
+<rect x="364" y="236" width="542.8" height="34" rx="6" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="span"/>
+<text x="635.4" y="257.5" font-size="13" fill="#D83931" text-anchor="middle">槽位为空 → 新建孤儿根 T2</text>
+<text x="167.4" y="302" font-size="14" fill="#1F2329" text-anchor="end">下游库存 RPC</text>
+<rect x="454.8" y="280" width="391.5" height="34" rx="6" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="span"/>
+<text x="650.5" y="301.5" font-size="13" fill="#D83931" text-anchor="middle">收到 T2 头，与主链 T1 彻底断联</text>
+<text x="167.4" y="346" font-size="14" fill="#1F2329" text-anchor="end">Context 包装池</text>
+<rect x="364" y="324" width="542.8" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="635.4" y="345.5" font-size="13" fill="#2EA121" text-anchor="middle">捕获快照挂载恢复 → 延续 T1 父子边</text>
+<polyline points="181.4,376 1107.4,376" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1107.4,370 1117.4,376 1107.4,382" fill="#8F959E"/>
+<line x1="181.4" y1="372" x2="181.4" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="181.4" y="396" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<line x1="332.7" y1="372" x2="332.7" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="332.7" y="396" font-size="12" fill="#646A73" text-anchor="middle">10</text>
+<line x1="484.1" y1="372" x2="484.1" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="484.1" y="396" font-size="12" fill="#646A73" text-anchor="middle">20</text>
+<line x1="635.4" y1="372" x2="635.4" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="635.4" y="396" font-size="12" fill="#646A73" text-anchor="middle">30</text>
+<line x1="786.7" y1="372" x2="786.7" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="786.7" y="396" font-size="12" fill="#646A73" text-anchor="middle">40</text>
+<line x1="938.1" y1="372" x2="938.1" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="938.1" y="396" font-size="12" fill="#646A73" text-anchor="middle">50</text>
+<line x1="1089.4" y1="372" x2="1089.4" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1089.4" y="396" font-size="12" fill="#646A73" text-anchor="middle">60</text>
+<text x="1125.4" y="380.5" font-size="12" fill="#646A73">ms</text>
+<text x="40" y="442" font-size="12" fill="#646A73" data-role="source">来源：OpenTelemetry Java Context.taskWrapping 机制与时序算例</text>
+</svg>

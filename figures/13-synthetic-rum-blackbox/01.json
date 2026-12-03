@@ -1,0 +1,41 @@
+{
+  "type": "flow",
+  "title": "五道前置屏障拦截请求，源站 5xx 错误率恒为 0.00%",
+  "subtitle": "请求在抵达反向代理前被丢弃或静默中断时，服务端成功率的分子与分母同步归零，维持 100.00% 假绿灯",
+  "source": "来源：IETF BGP/DNS/TLS 协议栈分层与服务端可用性 SLI 盲区模型",
+  "per_row": 3,
+  "numbered": true,
+  "steps": [
+    {
+      "title": "BGP 与运营商网",
+      "lines": ["前缀劫持或省际路由黑洞", "TCP SYN 半途静默丢弃"],
+      "metric": "抵达源站 0%",
+      "tone": "risk"
+    },
+    {
+      "title": "权威 DNS 解析",
+      "lines": ["NS 委派断裂返回 SERVFAIL", "终端卡死在域名寻址阶段"],
+      "metric": "解析失败 100%",
+      "tone": "risk"
+    },
+    {
+      "title": "CDN 边缘 TLS",
+      "lines": ["边缘证书过期或 OCSP 失效", "ClientHello 在边缘被拒"],
+      "metric": "握手直接断连",
+      "tone": "contrast"
+    },
+    {
+      "title": "前端 JS 产物",
+      "lines": ["入口 HTML 正常返回 200", "主包语法错误致页面白屏"],
+      "metric": "API 调用 0 次",
+      "tone": "contrast"
+    },
+    {
+      "title": "源站网关与服务",
+      "lines": ["仅统计已进入网关的流量", "0 个错误请求让告警静默"],
+      "metric": "SLI 100.00%",
+      "tone": "good",
+      "emph": true
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 792" width="1200" height="792">
+<rect x="0" y="0" width="1200" height="792" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">大模型流式卡顿、KV 抢占与 Agent 死循环排障决策树</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">线上告警触发后先分流引擎层（TTFT/TPOT/KV）与编排层（循环次数/单轮成本）</text>
+<rect x="99.3" y="401.2" width="231.6" height="59" rx="8" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2" data-role="node"/>
+<text x="215.1" y="426.1" font-size="14" fill="#646A73" font-weight="bold" text-anchor="middle">LLM / Agent 线上异常</text>
+<text x="215.1" y="445.9" font-size="12" fill="#646A73" text-anchor="middle">查 Goodput 达标率与千轮成本突变</text>
+<polyline points="330.9,430.8 410.9,430.8" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="410.9,198.5 410.9,663" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="410.9,198.5 490.9,198.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="490.9" y="169" width="209.7" height="59" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="595.8" y="193.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">TTFT P99 ＞ 500 ms</text>
+<text x="595.8" y="213.7" font-size="12" fill="#646A73" text-anchor="middle">首字白屏卡顿</text>
+<polyline points="700.7,198.5 780.7,198.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780.7,157.5 780.7,239.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780.7,157.5 860.7,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860.7" y="128" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="980.7" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">waiting 队列积压 ＞ 0</text>
+<text x="980.7" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">长上下文占满算力 → 拆 PD 或限流</text>
+<polyline points="780.7,239.5 860.7,239.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860.7" y="199" width="240" height="81" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="980.7" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">prefix_cache 命中 ＜</text>
+<text x="980.7" y="245.9" font-size="14" fill="#1F2329" text-anchor="middle">40%</text>
+<text x="980.7" y="265.7" font-size="12" fill="#646A73" text-anchor="middle">轮询打散缓存 → 改前缀哈希路由</text>
+<polyline points="410.9,373.5 490.9,373.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="490.9" y="344" width="209.7" height="59" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="595.8" y="368.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">TPOT P99 ＞ 25 ms</text>
+<text x="595.8" y="388.7" font-size="12" fill="#646A73" text-anchor="middle">中途吐字顿挫</text>
+<polyline points="700.7,373.5 780.7,373.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780.7,332.5 780.7,414.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780.7,332.5 860.7,332.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860.7" y="292" width="240" height="81" rx="8" fill="#FFF1E0" stroke="#FF8800" stroke-width="2" data-role="node"/>
+<text x="980.7" y="316.9" font-size="14" fill="#D46B08" font-weight="bold" text-anchor="middle">gpu_cache_usage ＞</text>
+<text x="980.7" y="338.9" font-size="14" fill="#D46B08" font-weight="bold" text-anchor="middle">85%</text>
+<text x="980.7" y="358.7" font-size="12" fill="#646A73" text-anchor="middle">抢占重算激增 → 降 max_num_seqs</text>
+<polyline points="780.7,414.5 860.7,414.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860.7" y="385" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="980.7" y="409.9" font-size="14" fill="#1F2329" text-anchor="middle">KV 水位低但 ITL 尖刺</text>
+<text x="980.7" y="429.7" font-size="12" fill="#646A73" text-anchor="middle">大 Prefill 插队 → 缩 chunked 块至 512</text>
+<polyline points="410.9,521 490.9,521" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="490.9" y="491.5" width="209.7" height="59" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="595.8" y="516.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">单轮成本 ＞ 0.80 美元</text>
+<text x="595.8" y="536.2" font-size="12" fill="#646A73" text-anchor="middle">Agent 编排失控</text>
+<polyline points="700.7,521 780.7,521" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780.7,485.5 780.7,556.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780.7,485.5 860.7,485.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860.7" y="456" width="240" height="59" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="node"/>
+<text x="980.7" y="480.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">args_hash 连续重复 ＞ 2</text>
+<text x="980.7" y="500.7" font-size="12" fill="#646A73" text-anchor="middle">工具静默软错 → 强制抛错并硬熔断</text>
+<polyline points="780.7,556.5 860.7,556.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860.7" y="527" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="980.7" y="551.9" font-size="14" fill="#1F2329" text-anchor="middle">子 Agent 扇出深度 ＞ 3</text>
+<text x="980.7" y="571.7" font-size="12" fill="#646A73" text-anchor="middle">递归爆炸 → 锁 max_depth=3 共享额度</text>
+<polyline points="410.9,663 490.9,663" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="490.9" y="633.5" width="209.7" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="595.8" y="658.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">链路断层或网关 OOM</text>
+<text x="595.8" y="678.2" font-size="12" fill="#646A73" text-anchor="middle">遥测管道自障</text>
+<polyline points="700.7,663 780.7,663" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780.7,627.5 780.7,698.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780.7,627.5 860.7,627.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860.7" y="598" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="980.7" y="622.9" font-size="14" fill="#1F2329" text-anchor="middle">chat Span 耗时仅数毫秒</text>
+<text x="980.7" y="642.7" font-size="12" fill="#646A73" text-anchor="middle">生成器返回即关 Span → 移至流尾 [DONE]</text>
+<polyline points="780.7,698.5 860.7,698.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860.7" y="669" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="980.7" y="693.9" font-size="14" fill="#1F2329" text-anchor="middle">Collector 堆内存飙升</text>
+<text x="980.7" y="713.7" font-size="12" fill="#646A73" text-anchor="middle">关 capture_content 改哈希指针外置</text>
+<text x="40" y="768" font-size="12" fill="#646A73" data-role="source">来源：本文第 1–5 章指标体系与第 6 章 12 项量化 Runbook 汇总</text>
+</svg>

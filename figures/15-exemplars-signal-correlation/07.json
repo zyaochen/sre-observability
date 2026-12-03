@@ -1,0 +1,37 @@
+{
+  "type": "compare",
+  "title": "Span 级剖析隔离单请求热点，避免低频长尾被全局均值淹没",
+  "subtitle": "8 核容器 60 s 聚合窗口（合计 480,000 ms 核时）下，对比全进程火焰图与 Span Profiles 的长尾定位精度",
+  "source": "来源：Grafana Pyroscope Span Profiles 架构与 8 核 60 s 窗口信噪比算例",
+  "cards": [
+    {
+      "id": "①",
+      "title": "进程级全局火焰图",
+      "subtitle": "仅按 PID / 容器聚合 · 60 s 窗",
+      "tone": "base",
+      "verdict": "单次尖峰仅占 0.11% · 极易淹没",
+      "rows": [
+        ["聚合维度", "整个 Pod 内全部并发线程混叠"],
+        ["长尾信噪比", "520 ms 热点仅占 480,000 ms 的 0.11%"],
+        ["Off-CPU 噪音", "空闲连接池 epoll 淹没 240 ms 锁等待"],
+        ["采集端开销", "仅读内核 PID · 0 B 线程扩展状态"],
+        ["典型用途", "常态集群 CPU 削峰与全局热点优化"]
+      ]
+    },
+    {
+      "id": "②",
+      "title": "Span Profiles 绑定剖析",
+      "subtitle": "TLS / BPF 透传活跃 span_id",
+      "primary": true,
+      "tone": "main",
+      "verdict": "100% 纯度剥离 800 ms 慢调用栈",
+      "rows": [
+        ["聚合维度", "按 {trace_id, span_id} 过滤专属栈样本"],
+        ["长尾信噪比", "51 个 PMU 样本 100% 聚焦当前慢 Span"],
+        ["Off-CPU 噪音", "精准隔离该 Span 自身的 240 ms 锁竞争"],
+        ["采集端开销", "切换 Span 写 24 B 槽位 · <15 ns/次"],
+        ["典型用途", "P99 毛刺定界、锁争用与尾延迟根因定位"]
+      ]
+    }
+  ]
+}

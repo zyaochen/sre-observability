@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 672" width="1200" height="672">
+<rect x="0" y="0" width="1200" height="672" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">闭环压测协同漏记排队请求，真实 P99 被低估百倍</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">100 req/s（每 10 ms 一笔）运行 100 s，服务端发生一次 2,000 ms GC 停顿时的闭环与开环观测差异</text>
+<line x1="226.7" y1="186" x2="226.7" y2="608" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="126.7" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="226.7" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">闭环压测器</text>
+<text x="226.7" y="172" font-size="12" fill="#646A73" text-anchor="middle">等响应再发下一笔</text>
+<line x1="600" y1="186" x2="600" y2="608" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="500" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="600" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">开环真实流量</text>
+<text x="600" y="172" font-size="12" fill="#646A73" text-anchor="middle">固定每 10 ms 到达</text>
+<line x1="973.3" y1="186" x2="973.3" y2="608" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="873.3" y="128" width="200" height="58" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="actor"/>
+<text x="973.3" y="153" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">被测服务端</text>
+<text x="973.3" y="172" font-size="12" fill="#646A73" text-anchor="middle">常态 10 ms / 停顿 2,000 ms</text>
+<rect x="40" y="204" width="330.8" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="205.4" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">闭环压测（Coordinated Omission）：停顿期主动停发</text>
+<line x1="378.8" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="236.7" y="254.6" font-size="13" fill="#1F2329">t=50.00 s 发第 5,001 笔，撞上 2,000 ms GC</text>
+<polyline points="226.7,263 961.3,263" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="961.3,257 971.3,263 961.3,269" fill="#8F959E"/>
+<text x="236.7" y="295.6" font-size="13" fill="#1F2329">阻塞等待响应，本该发出的 199 笔被静默取消</text>
+<polyline points="226.7,304 252.7,304 252.7,322 240.7,322" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="240.7,316 230.7,322 240.7,328" fill="#8F959E"/>
+<text x="963.3" y="362.6" font-size="13" fill="#1F2329" text-anchor="end">t=52.00 s 返回 1 笔 2,000 ms；全窗 9,801 笔报 P99 =</text>
+<text x="963.3" y="382.6" font-size="13" fill="#1F2329" text-anchor="end">10 ms</text>
+<polyline points="973.3,391 238.7,391" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="238.7,385 228.7,391 238.7,397" fill="#8F959E"/>
+<rect x="40" y="407" width="368.8" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="224.4" y="423.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">开环到达（真实用户体验）：停顿期 200 笔请求全部入队等待</text>
+<line x1="416.8" y1="419" x2="1160" y2="419" stroke="#EFF0F1" stroke-width="1"/>
+<text x="610" y="457.6" font-size="13" fill="#1F2329">t=50.00..51.99 s 按时涌入 200 笔请求堆积在队列</text>
+<polyline points="600,466 961.3,466" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="961.3,460 971.3,466 961.3,472" fill="#8F959E"/>
+<text x="963.3" y="498.6" font-size="13" fill="#1F2329" text-anchor="end">200 笔排队耗时依次为 2,000 ms 递减至 10 ms</text>
+<polyline points="973.3,507 947.3,507 947.3,525 959.3,525" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="959.3,519 969.3,525 959.3,531" fill="#8F959E"/>
+<text x="963.3" y="565.5" font-size="13" fill="#1F2329" text-anchor="end">全窗 10,000 笔中前 100 笔 ≥1,010 ms，真实 P99 =</text>
+<text x="963.3" y="585.5" font-size="13" fill="#1F2329" text-anchor="end">1,010 ms</text>
+<polyline points="973.3,594 612,594" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="612,588 602,594 612,600" fill="#8F959E"/>
+<text x="40" y="648" font-size="12" fill="#646A73" data-role="source">来源：Gil Tene Coordinated Omission 模型与本文 10,000 请求复算</text>
+</svg>

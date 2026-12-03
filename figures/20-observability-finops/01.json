@@ -1,0 +1,69 @@
+{
+  "type": "layers",
+  "title": "跨区传输与高基数热内存合计吞噬超 65% 可观测月度账单",
+  "subtitle": "月度云底座 $1,200,000、观测总账单 $180,000（15.00% 观测税）的全链路五层单价拆解",
+  "source": "来源：FinOps Foundation 云原生遥测成本模型与 Coinbase $65M 公开账单复盘",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "边缘探针层",
+      "note": "占比 8%",
+      "tone": "base",
+      "items": [
+        { "label": "SDK 序列化开销", "sub": "占业务宿主机 1%–3% CPU" },
+        { "label": "DaemonSet 缓冲", "sub": "单节点预留 256 MiB 内存" },
+        { "label": "eBPF 内核采样", "sub": "RingBuf 开销门禁 < 1% CPU" }
+      ]
+    },
+    {
+      "name": "跨区网络层",
+      "note": "占比 27%",
+      "tone": "risk",
+      "items": [
+        { "label": "跨 AZ 双向计费", "sub": "单向 $0.01/GB 往返 $0.02/GB" },
+        { "label": "网关二次转发", "sub": "双跳跨区叠加至 $0.04/GB" },
+        { "label": "未压缩文本放大", "sub": "裸流量费达 S3 存储 3x–5x" }
+      ]
+    },
+    {
+      "name": "汇聚路由层",
+      "note": "占比 15%",
+      "tone": "contrast",
+      "items": [
+        { "label": "OTel 网关集群", "sub": "正则解析与敏感字段脱敏" },
+        { "label": "Tail Sampling", "sub": "按 TraceID 驻留内存 15 s" },
+        { "label": "Kafka 削峰队列", "sub": "3 副本跨区同步复制放大" }
+      ]
+    },
+    {
+      "name": "热索引内存",
+      "note": "占比 38%",
+      "tone": "risk",
+      "items": [
+        { "label": "TSDB Head 内存", "sub": "每活跃序列常驻约 3,072 B" },
+        { "label": "零查询僵尸序列", "sub": "60%–85% 序列 90 d 零读取" },
+        { "label": "SaaS 自定义指标", "sub": "按每 100 条 $5/mo 阶梯溢价" }
+      ]
+    },
+    {
+      "name": "冷对象存储",
+      "note": "占比 12%",
+      "tone": "good",
+      "items": [
+        { "label": "S3 标准对象桶", "sub": "持久化单价仅 $23/TB-mo" },
+        { "label": "ZSTD 列式压缩", "sub": "8:1–12:1 同构压实落盘" },
+        { "label": "TTL 整块淘汰", "sub": "30 d 到期零重写 I/O 删除" }
+      ]
+    }
+  ],
+  "side": {
+    "title": "四大成本真相",
+    "tone": "main",
+    "items": [
+      "观测税常飙至 10%–30%",
+      "Coinbase 年账单达 $65M",
+      "裸跨区费超存储 3x–5x",
+      "僵尸暗数据占 60%–85%"
+    ]
+  }
+}

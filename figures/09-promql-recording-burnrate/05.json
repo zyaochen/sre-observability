@@ -1,0 +1,48 @@
+{
+  "type": "layers",
+  "title": "三级 Recording Rule 金字塔将 24 h 大盘扫点量压缩 500 至 2000 倍",
+  "subtitle": "遵循 level:metric:operations 命名规范逐层剥离 pod 与 instance 高基数标签",
+  "source": "来源：Prometheus Recording Rules 最佳实践与 tools/arith.py recording_speedup",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "L1 战情层",
+      "note": "2000.0x 加速",
+      "tone": "main",
+      "items": [
+        { "label": "服务级 SLO 比率", "sub": "400 条序列 · 60 s 步长" },
+        { "label": "24 h 仅扫 576,000 点", "sub": "较原始层压缩 2000.0x" },
+        { "label": "多窗口告警直读", "sub": "单轮评估耗时 < 0.2 s" }
+      ]
+    },
+    {
+      "name": "L2 汇聚层",
+      "note": "500.0x 加速",
+      "tone": "good",
+      "items": [
+        { "label": "命名空间×状态码", "sub": "1,600 条序列 · 剥离 pod" },
+        { "label": "24 h 扫 2,304,000 点", "sub": "较原始层加速 500.0x" },
+        { "label": "独立保存分子分母", "sub": "禁止直接对比率求均值" }
+      ]
+    },
+    {
+      "name": "L3 原始层",
+      "note": "1.152B 样本",
+      "tone": "base",
+      "items": [
+        { "label": "Pod 级原始计数器", "sub": "200,000 条序列 · 15 s" },
+        { "label": "24 h 含 1,152,000,000 点", "sub": "直查触发 50M 样本熔断" },
+        { "label": "仅限单实例下钻", "sub": "保留 le 桶供预聚合" }
+      ]
+    }
+  ],
+  "side": {
+    "title": "聚合口径红线",
+    "tone": "risk",
+    "items": [
+      "禁 avg(rate/rate)",
+      "先 sum(rate) 再相除",
+      "直方图须保留 le 桶"
+    ]
+  }
+}

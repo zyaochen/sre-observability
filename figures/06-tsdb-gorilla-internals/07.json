@@ -1,0 +1,39 @@
+{
+  "type": "line",
+  "title": "裸回放 2h WAL 耗 12 分钟且内存冲至 1.84 倍",
+  "subtitle": "稳态 64 GiB 堆内存 Prometheus 实例崩溃重启：全量 WAL 重放引发短命切片与 GC 峰值，停机快照 1.8 分钟恢复",
+  "source": "来源：Prometheus WAL Checkpoint + Memory Snapshot on Shutdown 压测模型",
+  "x": {
+    "labels": ["0", "1.8", "4", "6", "8", "10", "12"],
+    "title": "实例重启后经过时间 (min)"
+  },
+  "y": {
+    "title": "进程驻留内存 RSS",
+    "min": 0,
+    "max": 128,
+    "unit": " GiB"
+  },
+  "series": [
+    {
+      "name": "传统全量 WAL 回放",
+      "values": [4, 45, 86, 118, 102, 74, 64],
+      "tone": "risk",
+      "labels": true
+    },
+    {
+      "name": "停机内存快照恢复",
+      "values": [4, 66, 64, 64, 64, 64, 64],
+      "tone": "main",
+      "labels": true
+    },
+    {
+      "name": "稳态基线 (64 GiB)",
+      "values": [64, 64, 64, 64, 64, 64, 64],
+      "tone": "contrast"
+    }
+  ],
+  "notes": [
+    { "series": 0, "index": 3, "text": "峰值 118 GiB (1.84x) 撞破 112 GiB 限额 OOM" },
+    { "series": 1, "index": 1, "text": "1.8 min 恢复就绪 (峰值 66 GiB)" }
+  ]
+}

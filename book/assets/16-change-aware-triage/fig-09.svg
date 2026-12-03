@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 606" width="1200" height="606">
+<rect x="0" y="0" width="1200" height="606" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">生产告警触发后的变更感知自动定界与止血决策树</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">先在 5 s 内检索变更窗口，再并行运行双门禁统计检验、高维切片下钻与依赖图收敛</text>
+<rect x="140" y="305.5" width="200" height="59" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="240" y="330.4" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">SLO 烧钱告警触发</text>
+<text x="240" y="350.2" font-size="12" fill="#646A73" text-anchor="middle">5 s 内启动三路定界</text>
+<polyline points="340,335 420,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="420,193 420,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="420,193 500,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="500" y="163.5" width="200" height="59" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="600" y="188.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">命中窗口内变更?</text>
+<text x="600" y="208.2" font-size="12" fill="#646A73" text-anchor="middle">[-30 min, +2 min] 交集</text>
+<polyline points="700,193 780,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,157.5 780,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,157.5 860,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="128" width="200" height="59" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="node"/>
+<text x="960" y="152.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">p＜0.01 且 |d|≥0.20</text>
+<text x="960" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">立即回滚发布或开关</text>
+<polyline points="780,228.5 860,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="199" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="960" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">p＜0.01 但 |d|＜0.20</text>
+<text x="960" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">豁免大样本微漂移</text>
+<polyline points="420,335 500,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="500" y="305.5" width="200" height="59" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="600" y="330.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">高维切片偏斜?</text>
+<text x="600" y="350.2" font-size="12" fill="#646A73" text-anchor="middle">RR≥10x 且覆盖≥10%</text>
+<polyline points="700,335 780,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,299.5 780,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,299.5 860,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="270" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="960" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">集中于单 AZ 或版本</text>
+<text x="960" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">切走故障 AZ 流量止血</text>
+<polyline points="780,370.5 860,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="341" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="960" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">全维度均匀恶化</text>
+<text x="960" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">转查全局证书或容量冲击</text>
+<polyline points="420,477 500,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="500" y="447.5" width="200" height="59" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="600" y="472.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">多服务告警风暴?</text>
+<text x="600" y="492.2" font-size="12" fill="#646A73" text-anchor="middle">沿依赖图向叶子深搜</text>
+<polyline points="700,477 780,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,441.5 780,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,441.5 860,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="412" width="200" height="59" rx="8" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="node"/>
+<text x="960" y="436.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">收敛至单一存储叶子</text>
+<text x="960" y="456.7" font-size="12" fill="#646A73" text-anchor="middle">折叠 98% 级联告警</text>
+<polyline points="780,512.5 860,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="483" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="960" y="507.9" font-size="14" fill="#1F2329" text-anchor="middle">多叶子无变更同挂</text>
+<text x="960" y="527.7" font-size="12" fill="#646A73" text-anchor="middle">排查底层网络或云底座</text>
+<text x="40" y="582" font-size="12" fill="#646A73" data-role="source">来源：本文第 2–5 章自动分诊流水线与第 6 章排障 Runbook</text>
+</svg>

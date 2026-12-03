@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 628" width="1200" height="628">
+<rect x="0" y="0" width="1200" height="628" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">磁盘块 index 四层结构把标签交集压进微秒级</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">从查询器入口到物理 Chunk 偏移的四级寻址；精确匹配走定长有序整数归并，通配正则被迫扫底层字典</text>
+<rect x="40" y="128" width="1120" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#245BDB" font-weight="bold">偏移目录层</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">热页常驻</text>
+<rect x="196" y="144" width="468" height="56" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="layer-chip"/>
+<text x="430" y="167" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Postings Offset 表</text>
+<text x="430" y="187" font-size="12" fill="#646A73" text-anchor="middle">按 (name, value) 二分定位倒排链文件偏移</text>
+<rect x="676" y="144" width="468" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="910" y="167" font-size="14" fill="#1F2329" text-anchor="middle">Label Index 目录</text>
+<text x="910" y="187" font-size="12" fill="#646A73" text-anchor="middle">记录各标签名拥有的去重值区间</text>
+<polyline points="600,219 600,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,231 600,241 606,231" fill="#8F959E"/>
+<rect x="40" y="244" width="1120" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="284.8" font-size="18" fill="#2EA121" font-weight="bold">倒排链表层</text>
+<text x="60" y="306.2" font-size="12" fill="#646A73">微秒级求交</text>
+<rect x="196" y="260" width="468" height="56" rx="8" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="layer-chip"/>
+<text x="430" y="283" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Postings 升序数组</text>
+<text x="430" y="303" font-size="12" fill="#646A73" text-anchor="middle">大端定长 4 B (32-bit SeriesRef) 连续排列</text>
+<rect x="676" y="260" width="468" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="910" y="283" font-size="14" fill="#1F2329" text-anchor="middle">双指针跳表归并</text>
+<text x="910" y="303" font-size="12" fill="#646A73" text-anchor="middle">Intersect / Merge / Without 零字符串比较</text>
+<polyline points="600,335 600,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,347 600,357 606,347" fill="#8F959E"/>
+<rect x="40" y="360" width="1120" height="88" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="400.8" font-size="18" fill="#D46B08" font-weight="bold">序列元数据</text>
+<text x="60" y="422.2" font-size="12" fill="#646A73">16 B 对齐</text>
+<rect x="196" y="376" width="468" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="430" y="399" font-size="14" fill="#1F2329" text-anchor="middle">Series 段记录</text>
+<text x="430" y="419" font-size="12" fill="#646A73" text-anchor="middle">SeriesRef × 16 B 直算文件偏移，无需二级目录</text>
+<rect x="676" y="376" width="468" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="910" y="399" font-size="14" fill="#1F2329" text-anchor="middle">Chunk 元数据对</text>
+<text x="910" y="419" font-size="12" fill="#646A73" text-anchor="middle">保存 [minT, maxT] 与 chunks/ 段物理偏移</text>
+<polyline points="600,451 600,463" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,463 600,473 606,463" fill="#8F959E"/>
+<rect x="40" y="476" width="1120" height="88" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="516.8" font-size="18" fill="#D83931" font-weight="bold">全局符号表</text>
+<text x="60" y="538.2" font-size="12" fill="#646A73">全扫高危区</text>
+<rect x="196" y="492" width="468" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="430" y="515" font-size="14" fill="#1F2329" text-anchor="middle">Symbol 字符串池</text>
+<text x="430" y="535" font-size="12" fill="#646A73" text-anchor="middle">全块去重字典序 UTF-8 字符串（百万级高基数值）</text>
+<rect x="676" y="492" width="468" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="910" y="515" font-size="14" fill="#1F2329" text-anchor="middle">未锚定正则陷阱</text>
+<text x="910" y="535" font-size="12" fill="#646A73" text-anchor="middle">.*abc.* 逐条解码比对引发 mmap Major Fault 风暴</text>
+<text x="40" y="604" font-size="12" fill="#646A73" data-role="source">来源：Prometheus tsdb/index/index.go 磁盘索引格式规范 v2</text>
+</svg>

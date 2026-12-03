@@ -1,0 +1,21 @@
+{
+  "type": "sequence",
+  "title": "监控平面与生产共享底座时，单次拥塞会同时制造失明与误扩容",
+  "subtitle": "复刻 AWS S3 绿灯缓存、Meta 带内自锁与 Slack 缺数盲目扩容的耦合时序",
+  "source": "来源：AWS 2017/2021、Meta 2021 与 Slack 2021 公开 Postmortem 机制归纳",
+  "actors": [
+    "核心网与存储",
+    "带内监控与 SSO",
+    "自动扩缩控制器",
+    "值班 SRE 与状态页"
+  ],
+  "messages": [
+    {"from": "核心网与存储", "to": "带内监控与 SSO", "text": "BGP 撤回或私有网拥塞阻断指标与 DNS"},
+    {"from": "带内监控与 SSO", "to": "带内监控与 SSO", "text": "Alertmanager 断流静默，SSO 报 504"},
+    {"from": "带内监控与 SSO", "to": "自动扩缩控制器", "text": "PromQL 返回空向量或丢失 > 80% 样本", "reply": true},
+    {"from": "自动扩缩控制器", "to": "核心网与存储", "text": "误判容量不足，15 min 狂拉 1500 节点"},
+    {"from": "核心网与存储", "to": "核心网与存储", "text": "连接池耗尽触发全站重试风暴"},
+    {"from": "值班 SRE 与状态页", "to": "带内监控与 SSO", "text": "登录战情看板被拒，状态页卡绿灯缓存"},
+    {"from": "值班 SRE 与状态页", "to": "核心网与存储", "text": "切异构云 DMS (180 s) 与带外跳板止血"}
+  ]
+}

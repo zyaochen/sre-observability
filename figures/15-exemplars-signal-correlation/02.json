@@ -1,0 +1,59 @@
+{
+  "type": "layers",
+  "title": "请求标识与资源语义约定构成四类信号无损跳转的双坐标轴",
+  "subtitle": "纵向靠 W3C trace_id / span_id 锁定单次慢调用因果，横向靠 OTel Resource 字典对齐容器与节点基础设施",
+  "source": "来源：OpenTelemetry Signal Correlation 与 Resource Semantic Conventions 规范",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "指标告警层",
+      "note": "P99 毛刺起点",
+      "tone": "main",
+      "items": [
+        { "label": "直方图分桶", "sub": "15 s 抓取聚合分位数" },
+        { "label": "Exemplar 散点", "sub": "桶内挂载慢样本锚点" },
+        { "label": "一跳下钻入口", "sub": "透传 trace_id 与时间戳" }
+      ]
+    },
+    {
+      "name": "链路追踪层",
+      "note": "因果主干轴",
+      "tone": "good",
+      "items": [
+        { "label": "TraceContext", "sub": "128 bit trace_id 全局串联" },
+        { "label": "慢 Span 定界", "sub": "64 bit span_id 锁定 800 ms" },
+        { "label": "双向关联枢纽", "sub": "分发日志过滤与剖析切片" }
+      ]
+    },
+    {
+      "name": "结构化日志",
+      "note": "离散异常现场",
+      "tone": "contrast",
+      "items": [
+        { "label": "MDC 自动注入", "sub": "作用域内绑定上下文标识" },
+        { "label": "Bloom 稀疏索引", "sub": "10 bit/键跳过 99.18% 块" },
+        { "label": "错误现场还原", "sub": "<50 ms 召回同 Span 日志" }
+      ]
+    },
+    {
+      "name": "剖析与编排",
+      "note": "内核与宿主机",
+      "tone": "base",
+      "items": [
+        { "label": "Span Profiles", "sub": "99 Hz 采样绑活跃 span_id" },
+        { "label": "K8s 事件落盘", "sub": "突破 etcd 1 h TTL 限制" },
+        { "label": "统一资源属性", "sub": "k8s.pod.name 跨库同构" }
+      ]
+    }
+  ],
+  "side": {
+    "title": "双坐标不变量",
+    "tone": "main",
+    "items": [
+      "请求轴：trace_id",
+      "阶段轴：span_id",
+      "实例轴：k8s.pod.name",
+      "节点轴：k8s.node.name"
+    ]
+  }
+}

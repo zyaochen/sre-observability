@@ -1,0 +1,44 @@
+{
+  "type": "graph",
+  "title": "尾部采样与 Exemplar 策略对齐才能根除 404 悬空断链",
+  "subtitle": "200,000 spans/s 流量下通过一致性哈希与锚点保底规则，确保散点指向的 Trace 100% 落盘",
+  "source": "来源：OpenTelemetry Tail Sampling Processor 与本文 arith.py tail_sample 算例",
+  "stages": [
+    {
+      "name": "应用与指标端",
+      "nodes": [
+        { "id": "sdk_span", "title": "OTel SDK 埋点", "sub": "200,000 spans/s · 标锚点", "tone": "main" },
+        { "id": "sdk_hist", "title": "直方图槽位过滤", "sub": "仅 ≥250 ms 或错误挂样本", "tone": "base" }
+      ]
+    },
+    {
+      "name": "汇聚与时序库",
+      "nodes": [
+        { "id": "hash_lb", "title": "TraceID 哈希层", "sub": "缓冲 2.86 GiB · 等 15 s", "tone": "contrast" },
+        { "id": "prom_ex", "title": "TSDB 环形缓冲", "sub": "存 720,000 条散点锚点", "tone": "base" }
+      ]
+    },
+    {
+      "name": "尾部采样决策",
+      "nodes": [
+        { "id": "drop_trap", "title": "未对齐盲删陷阱", "sub": "健康流丢 99% 致 404 断链", "tone": "risk" },
+        { "id": "pin_pol", "title": "锚点保底规则", "sub": "命中标记或慢错 100% 保留", "tone": "good", "emph": true }
+      ]
+    },
+    {
+      "name": "链路存储后端",
+      "nodes": [
+        { "id": "trace_db", "title": "分布式追踪库", "sub": "留存 2.48% · 107.35 GB/d", "tone": "main" }
+      ]
+    }
+  ],
+  "edges": [
+    { "from": "sdk_span", "to": "hash_lb", "label": "OTLP" },
+    { "from": "sdk_span", "to": "sdk_hist" },
+    { "from": "sdk_hist", "to": "prom_ex", "label": "锚点" },
+    { "from": "hash_lb", "to": "drop_trap", "dashed": true },
+    { "from": "hash_lb", "to": "pin_pol" },
+    { "from": "pin_pol", "to": "trace_db", "label": "100% 留存" },
+    { "from": "prom_ex", "to": "trace_db", "label": "零 404" }
+  ]
+}

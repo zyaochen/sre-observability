@@ -1,0 +1,45 @@
+{
+  "type": "graph",
+  "title": "四条循环依赖链让生产雪崩瞬间锁死监控平面",
+  "subtitle": "监控组件寄宿在被观测的生产集群、主干网与认证域内，底层死点同时切断业务流量与告警外发",
+  "source": "来源：Google SRE Book 第 10 章与公开云厂商控制面耦合复盘模型",
+  "stages": [
+    {
+      "name": "观测与通告面",
+      "nodes": [
+        { "id": "graf", "title": "Grafana 看板", "sub": "排障唯一可视入口", "tone": "base" },
+        { "id": "am", "title": "Alertmanager", "sub": "Webhook 寻呼网关", "tone": "base" },
+        { "id": "otlp", "title": "OTel 采集流", "sub": "指标日志实时上送", "tone": "base" },
+        { "id": "sp", "title": "Status Page", "sub": "外部客户状态通告", "tone": "base" }
+      ]
+    },
+    {
+      "name": "共享生产底座",
+      "nodes": [
+        { "id": "sso", "title": "企业 SSO", "sub": "同区 K8s OIDC 挂死", "tone": "contrast" },
+        { "id": "dns", "title": "CoreDNS/CNI", "sub": "Overlay 路由瘫痪", "tone": "contrast" },
+        { "id": "spine", "title": "Spine 主干网", "sub": "拥塞丢包率 >95%", "tone": "risk", "emph": true },
+        { "id": "s3", "title": "us-east-1 S3", "sub": "同区对象存储不可写", "tone": "contrast" }
+      ]
+    },
+    {
+      "name": "值班失明后果",
+      "nodes": [
+        { "id": "e401", "title": "401/504 拒登", "sub": "值班员被挡在门外", "tone": "risk" },
+        { "id": "z0", "title": "0 条告警外发", "sub": "寻呼静默误判平安", "tone": "risk", "emph": true },
+        { "id": "gap", "title": "面板断崖空白", "sub": "自动扩缩容误判负载", "tone": "risk" },
+        { "id": "grn", "title": "假绿灯锁死", "sub": "缓存旧图标谎报正常", "tone": "risk" }
+      ]
+    }
+  ],
+  "edges": [
+    { "from": "graf", "to": "sso" },
+    { "from": "sso", "to": "e401" },
+    { "from": "am", "to": "dns" },
+    { "from": "dns", "to": "z0" },
+    { "from": "otlp", "to": "spine" },
+    { "from": "spine", "to": "gap" },
+    { "from": "sp", "to": "s3" },
+    { "from": "s3", "to": "grn" }
+  ]
+}

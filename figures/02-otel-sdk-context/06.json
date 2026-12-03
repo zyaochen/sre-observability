@@ -1,0 +1,14 @@
+{
+  "type": "table",
+  "title": "四类语言运行时上下文载体各异，跨并发边界均需显式传递",
+  "subtitle": "隐式槽位只在单执行流内自动延续；一旦跨越线程池、后台协程或自定义回调队列必须桥接",
+  "source": "来源：OpenTelemetry Java / Go / Python / JS SDK 官方文档与基准实测",
+  "highlight_col": 3,
+  "columns": ["语言运行时", "底层上下文载体", "高频断链诱因", "标准修复原语", "单次传递开销"],
+  "rows": [
+    ["Java (JVM)", "ThreadLocal 线程槽", "裸 ExecutorService / ForkJoin", "Context.taskWrapping(pool)", "20–50 ns 快照引用"],
+    ["Go (goroutine)", "context.Context 首参", "误传 context.Background()", "透传 ctx / WithoutCancel(ctx)", "0 隐式分配 · 指针传递"],
+    ["Python (asyncio)", "contextvars.ContextVar", "旧线程池或跨进程队列丢槽位", "copy_context().run(fn)", "100–250 ns 浅拷贝"],
+    ["Node.js (V8)", "AsyncLocalStorage", "手写事件队列脱离触发异步域", "AsyncResource.bind(cb)", "30–80 ns 钩子切换"]
+  ]
+}

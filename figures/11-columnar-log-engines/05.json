@@ -1,0 +1,45 @@
+{
+  "type": "layers",
+  "title": "稀疏主键与跳数索引三层剪枝免除倒排表达成亚秒定位",
+  "subtitle": "每 8,192 行抽取一个主键标记常驻内存，逐层过滤日期分区、颗粒（Granule）与压缩数据块",
+  "source": "来源：ClickHouse MergeTree Sparse Primary Index 与 Data Skipping Index 规范",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "分区裁剪层",
+      "note": "目录级跳过",
+      "tone": "main",
+      "items": [
+        { "label": "PARTITION BY toDate", "sub": "按天目录物理隔离，15 min 查询直跳 29 d 旧分区" },
+        { "label": "MinMax 时间戳边界", "sub": "对比每个 Part 首尾纳秒极值，毫秒级剔除无关块" }
+      ]
+    },
+    {
+      "name": "稀疏主键层",
+      "note": "常驻内存二分",
+      "tone": "good",
+      "items": [
+        { "label": "primary.cidx 稀疏标记", "sub": "每 8,192 行抽 1 条 (Service, Severity, Minute)", "tone": "good", "emph": true },
+        { "label": "索引体积缩小 8,192 倍", "sub": "10 亿行日志仅产 122,071 个标记 (< 4 MiB RAM)" }
+      ]
+    },
+    {
+      "name": "跳数索引层",
+      "note": "位图块淘汰",
+      "tone": "contrast",
+      "items": [
+        { "label": "tokenbf_v1 (TraceId)", "sub": "10 bit/词项、k=7 哈希跳过 99.18% 无关颗粒", "tone": "main", "emph": true },
+        { "label": "ngrambf_v1 (定长子串)", "sub": "4-gram 加速长路径片段，短于 4 字符自动退化" }
+      ]
+    },
+    {
+      "name": "按列解压层",
+      "note": "PREWHERE",
+      "tone": "base",
+      "items": [
+        { "label": ".cmrk2 → .bin 偏移寻址", "sub": "仅解压幸存 0.82% 颗粒的 TraceId 与 Body 列" },
+        { "label": "PREWHERE 两阶段过滤", "sub": "先扫窄列剔除整行，再按需延迟解压宽列属性" }
+      ]
+    }
+  ]
+}

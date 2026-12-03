@@ -1,0 +1,51 @@
+{
+  "type": "compare",
+  "title": "高基数维度按基数规模分流至指标、Exemplar 与列式日志",
+  "subtitle": "强塞 user_id 进 TSDB 只会换来百倍内存爆炸；按查询语义把有界聚合与无界下钻拆入三类引擎",
+  "source": "来源：OpenMetrics Exemplar 规范、Prometheus 最佳实践与 ClickHouse 列存基准",
+  "cards": [
+    {
+      "id": "①",
+      "title": "TSDB 时序标签",
+      "subtitle": "Prometheus / Mimir / VM",
+      "tone": "base",
+      "verdict": "仅存有界聚合维 · ≤1,000",
+      "rows": [
+        ["基数上限", "单标签 ≤100～1,000"],
+        ["合法字段", "service / zone / 状态类"],
+        ["禁用字段", "user_id / 裸 URL 路径"],
+        ["内存代价", "3072–4096 B 常驻堆"],
+        ["查询语义", "毫秒级 SLO 烧钱率告警"]
+      ]
+    },
+    {
+      "id": "②",
+      "title": "Histogram Exemplar",
+      "subtitle": "OpenMetrics 采样锚点",
+      "primary": true,
+      "tone": "main",
+      "verdict": "零倒排膨胀 · 一跳慢链路",
+      "rows": [
+        ["基数上限", "支持 10¹² 级 trace_id"],
+        ["合法字段", "trace_id (≤128 字符)"],
+        ["禁用字段", "大体积载荷或全量明细"],
+        ["内存代价", "环形缓冲 · 零倒排索引"],
+        ["查询语义", "P99 毛刺 O(1) 跳慢链路"]
+      ]
+    },
+    {
+      "id": "③",
+      "title": "列式日志与链路库",
+      "subtitle": "ClickHouse / Loki / Tempo",
+      "tone": "base",
+      "verdict": "承载亿级实体明细检索",
+      "rows": [
+        ["基数上限", "10⁸～10¹⁰ 级无界属性"],
+        ["合法字段", "user_id / container_id"],
+        ["禁用字段", "高频秒级全站告警轮询"],
+        ["内存代价", "ZSTD 列存 · 稀疏索引"],
+        ["查询语义", "Bloom 跳块秒级下钻"]
+      ]
+    }
+  ]
+}

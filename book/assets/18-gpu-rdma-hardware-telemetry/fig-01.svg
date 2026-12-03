@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 580" width="1200" height="580">
+<rect x="0" y="0" width="1200" height="580" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">单 Warp 屏障自旋令 GPU-Util 虚标 100%，Tensor 仅 2.4%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">H100 SXM5 卡在 ncclAllReduce 同步屏障空转期间，粗粒度指标与硬件剖析计数器的真实读数对比</text>
+<text x="386" y="146.9" font-size="14" fill="#1F2329" text-anchor="end">DCGM_FI_DEV_GPU_UTIL (任一 SM 非空即判忙)</text>
+<rect x="400" y="128" width="760" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="400" y="128" width="688.7" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="1096.7" y="146.5" font-size="13" fill="#D83931" font-weight="bold">100%</text>
+<text x="386" y="177.9" font-size="14" fill="#1F2329" text-anchor="end">DCGM_FI_PROF_GR_ENGINE_ACTIVE (图形/计</text>
+<text x="386" y="199.9" font-size="14" fill="#1F2329" text-anchor="end">算引擎激活)</text>
+<rect x="400" y="170" width="760" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="400" y="170" width="683.1" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="1091.1" y="188.5" font-size="13" fill="#D46B08" font-weight="bold">99.2%</text>
+<text x="386" y="235.9" font-size="14" fill="#1F2329" text-anchor="end">DCGM_FI_PROF_SM_ACTIVE (132 个 SM 驻留</text>
+<text x="386" y="257.9" font-size="14" fill="#1F2329" text-anchor="end">轮询)</text>
+<rect x="400" y="228" width="760" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="400" y="228" width="678.3" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="1086.3" y="246.5" font-size="13" fill="#D46B08" font-weight="bold">98.5%</text>
+<text x="386" y="293.9" font-size="14" fill="#1F2329" text-anchor="end">DCGM_FI_PROF_DRAM_ACTIVE (HBM3 显存带</text>
+<text x="386" y="315.9" font-size="14" fill="#1F2329" text-anchor="end">宽激活率)</text>
+<rect x="400" y="286" width="760" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="400" y="286" width="28.9" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="436.9" y="304.5" font-size="13" fill="#646A73">4.2%</text>
+<text x="386" y="351.9" font-size="14" fill="#1F2329" text-anchor="end">DCGM_FI_PROF_SM_OCCUPANCY (实际驻留</text>
+<text x="386" y="373.9" font-size="14" fill="#1F2329" text-anchor="end">Warp 占比)</text>
+<rect x="400" y="344" width="760" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="400" y="344" width="21.3" height="28" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="429.3" y="362.5" font-size="13" fill="#245BDB" font-weight="bold">3.1%</text>
+<text x="386" y="409.9" font-size="14" fill="#1F2329" text-anchor="end">DCGM_FI_PROF_PIPE_TENSOR_ACTIVE</text>
+<text x="386" y="431.9" font-size="14" fill="#1F2329" text-anchor="end">(Tensor Core 有效激活)</text>
+<rect x="400" y="402" width="760" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="400" y="402" width="16.5" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="424.5" y="420.5" font-size="13" fill="#2EA121" font-weight="bold">2.4%</text>
+<text x="386" y="478.9" font-size="14" fill="#1F2329" text-anchor="end">有效模型算力利用率 MFU (正常步 46.5% 跌落)</text>
+<rect x="400" y="460" width="760" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="400" y="460" width="12.4" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="420.4" y="478.5" font-size="13" fill="#2EA121" font-weight="bold">1.8%</text>
+<line x1="744.3" y1="122" x2="744.3" y2="494" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="744.3" y="512" font-size="12" fill="#646A73" text-anchor="middle">健康训练算力水位线 50%</text>
+<text x="40" y="556" font-size="12" fill="#646A73" data-role="source">来源：NVIDIA DCGM v3.3 Profiling 计数器规范与 H100 屏障等待实测画像</text>
+</svg>

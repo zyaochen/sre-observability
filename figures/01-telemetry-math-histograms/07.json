@@ -1,0 +1,37 @@
+{
+  "type": "line",
+  "title": "指数分桶全程守住 1% 误差，经典宽桶过冲达 855%",
+  "subtitle": "横轴为真实 P99 所在时延点，纵轴为分位数估算最坏相对误差上界（%）；十倍宽桶在桶下界附近严重失真",
+  "source": "来源：tools/arith.py linear_hist / ddsketch 与 OTel Exponential Histogram scale=7 规格",
+  "x": {
+    "labels": ["10 ms", "25 ms", "105 ms", "250 ms", "500 ms", "1000 ms"],
+    "title": "真实 P99 所处时延位置"
+  },
+  "y": {
+    "title": "分位数最坏相对误差 (%)",
+    "min": 0,
+    "max": 900,
+    "unit": "%"
+  },
+  "series": [
+    {
+      "name": "经典十倍宽桶 le=[10,100,1000] ms",
+      "values": [0.0, 282.0, 855.0, 282.0, 91.0, 0.0],
+      "tone": "risk",
+      "labels": true
+    },
+    {
+      "name": "DDSketch (α=1%, γ=1.020202)",
+      "values": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+      "tone": "main"
+    },
+    {
+      "name": "Native Histogram (schema=7)",
+      "values": [0.27, 0.27, 0.27, 0.27, 0.27, 0.27],
+      "tone": "good"
+    }
+  ],
+  "notes": [
+    { "series": 0, "index": 2, "text": "(100,1000] ms 桶 rank=0.95 过冲 855%" }
+  ]
+}

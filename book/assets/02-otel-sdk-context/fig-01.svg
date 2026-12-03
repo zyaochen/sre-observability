@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 628" width="1200" height="628">
+<rect x="0" y="0" width="1200" height="628" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">公共库只绑零开销 API，仅主入口挂载 SDK 导出</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">从上往下依次是进程装配点、第三方/中间件库、语言上下文槽位与跨进程线缆协议</text>
+<rect x="40" y="128" width="893" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#245BDB" font-weight="bold">应用入口</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">唯一装配点</text>
+<rect x="174.4" y="144" width="239.5" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="294.2" y="167" font-size="14" fill="#1F2329" text-anchor="middle">TracerProvider</text>
+<text x="294.2" y="187" font-size="12" fill="#646A73" text-anchor="middle">绑定 Resource 与采样</text>
+<rect x="425.9" y="144" width="239.5" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="545.7" y="167" font-size="14" fill="#1F2329" text-anchor="middle">BatchProcessor</text>
+<text x="545.7" y="187" font-size="12" fill="#646A73" text-anchor="middle">2048 槽有界队列</text>
+<rect x="677.5" y="144" width="239.5" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="797.2" y="167" font-size="14" fill="#1F2329" text-anchor="middle">OTLP Exporter</text>
+<text x="797.2" y="187" font-size="12" fill="#646A73" text-anchor="middle">gRPC 4317 异步导出</text>
+<polyline points="486.5,219 486.5,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="480.5,231 486.5,241 492.5,231" fill="#8F959E"/>
+<rect x="40" y="244" width="893" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="284.8" font-size="18" fill="#2EA121" font-weight="bold">公共库层</text>
+<text x="60" y="306.2" font-size="12" fill="#646A73">仅引 API 包</text>
+<rect x="174.4" y="260" width="239.5" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="294.2" y="283" font-size="14" fill="#1F2329" text-anchor="middle">RPC / HTTP 库</text>
+<text x="294.2" y="303" font-size="12" fill="#646A73" text-anchor="middle">零 SDK 传递依赖</text>
+<rect x="425.9" y="260" width="239.5" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="545.7" y="283" font-size="14" fill="#1F2329" text-anchor="middle">DB / MQ 客户端</text>
+<text x="545.7" y="303" font-size="12" fill="#646A73" text-anchor="middle">调全局 Tracer 接口</text>
+<rect x="677.5" y="260" width="239.5" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="797.2" y="283" font-size="14" fill="#1F2329" text-anchor="middle">未配即 No-op</text>
+<text x="797.2" y="303" font-size="12" fill="#646A73" text-anchor="middle">0 堆分配 · ＜5 ns</text>
+<polyline points="486.5,335 486.5,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="480.5,347 486.5,357 492.5,347" fill="#8F959E"/>
+<rect x="40" y="360" width="893" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="400.8" font-size="18" fill="#646A73" font-weight="bold">上下文层</text>
+<text x="60" y="422.2" font-size="12" fill="#646A73">隐式槽位</text>
+<rect x="174.4" y="376" width="239.5" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="294.2" y="399" font-size="14" fill="#1F2329" text-anchor="middle">Context 键值槽</text>
+<text x="294.2" y="419" font-size="12" fill="#646A73" text-anchor="middle">不可变写时复制</text>
+<rect x="425.9" y="376" width="239.5" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="545.7" y="399" font-size="14" fill="#1F2329" text-anchor="middle">运行时存储</text>
+<text x="545.7" y="419" font-size="12" fill="#646A73" text-anchor="middle">ThreadLocal / ALS</text>
+<rect x="677.5" y="376" width="239.5" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="797.2" y="399" font-size="14" fill="#1F2329" text-anchor="middle">Propagator</text>
+<text x="797.2" y="419" font-size="12" fill="#646A73" text-anchor="middle">Inject 与 Extract</text>
+<polyline points="486.5,451 486.5,463" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="480.5,463 486.5,473 492.5,463" fill="#8F959E"/>
+<rect x="40" y="476" width="893" height="88" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="516.8" font-size="18" fill="#D46B08" font-weight="bold">线缆协议</text>
+<text x="60" y="538.2" font-size="12" fill="#646A73">跨进程载体</text>
+<rect x="174.4" y="492" width="239.5" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="294.2" y="515" font-size="14" fill="#1F2329" text-anchor="middle">traceparent</text>
+<text x="294.2" y="535" font-size="12" fill="#646A73" text-anchor="middle">55 B 定长十六进制</text>
+<rect x="425.9" y="492" width="239.5" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="545.7" y="515" font-size="14" fill="#1F2329" text-anchor="middle">tracestate</text>
+<text x="545.7" y="535" font-size="12" fill="#646A73" text-anchor="middle">≤32 键值对厂商态</text>
+<rect x="677.5" y="492" width="239.5" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="797.2" y="515" font-size="14" fill="#1F2329" text-anchor="middle">baggage</text>
+<text x="797.2" y="535" font-size="12" fill="#646A73" text-anchor="middle">业务键值需防泄露</text>
+<rect x="945" y="128" width="215" height="436" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="side"/>
+<text x="1052.5" y="162" font-size="18" fill="#245BDB" font-weight="bold" text-anchor="middle">API / SDK 铁律</text>
+<rect x="961" y="184" width="183" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1052.5" y="211" font-size="14" fill="#1F2329" text-anchor="middle">库严禁依赖 SDK</text>
+<rect x="961" y="238" width="183" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1052.5" y="265" font-size="14" fill="#1F2329" text-anchor="middle">未注册退化空操作</text>
+<rect x="961" y="292" width="183" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1052.5" y="319" font-size="14" fill="#1F2329" text-anchor="middle">导出异常绝不外抛</text>
+<rect x="961" y="346" width="183" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1052.5" y="373" font-size="14" fill="#1F2329" text-anchor="middle">协议与实现解耦</text>
+<text x="40" y="604" font-size="12" fill="#646A73" data-role="source">来源：OpenTelemetry Specification v1.38（API / SDK 分离规范）</text>
+</svg>

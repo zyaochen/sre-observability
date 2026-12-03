@@ -1,0 +1,91 @@
+{
+  "type": "timeline",
+  "title": "同为 3950 ms 响应，传统 HTTP 耗时掩盖首字卡死与吐字顿挫",
+  "subtitle": "横轴为端到端流式时间 (0–3950.0 ms)；三条 SSE 流返回相同总耗时，用户体验却相差 18 倍",
+  "axis": {
+    "min": 0,
+    "max": 4000,
+    "ticks": [0, 350, 1000, 2000, 3950],
+    "unit": " ms"
+  },
+  "lanes": [
+    {
+      "label": "传统 HTTP 指标",
+      "spans": [
+        {
+          "start": 0,
+          "end": 3950,
+          "text": "http.server.request.duration = 3950.0 ms (200 OK)",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "label": "健康流 (201 词)",
+      "spans": [
+        {
+          "start": 0,
+          "end": 350,
+          "text": "TTFT 350 ms",
+          "tone": "main"
+        },
+        {
+          "start": 350,
+          "end": 3950,
+          "text": "Decode 200 步 × 18 ms = 3600 ms (50.89 tok/s)",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "label": "首字冻结 (11 词)",
+      "spans": [
+        {
+          "start": 0,
+          "end": 3800,
+          "text": "排队 + Prefill 冻结 3800 ms (2.78 tok/s)",
+          "tone": "risk",
+          "emph": true
+        },
+        {
+          "start": 3800,
+          "end": 3950,
+          "text": "150 ms",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "label": "中途顿挫 (41 词)",
+      "spans": [
+        {
+          "start": 0,
+          "end": 350,
+          "text": "TTFT 350 ms",
+          "tone": "main"
+        },
+        {
+          "start": 350,
+          "end": 3950,
+          "text": "抢占卡顿 40 步 × 90 ms = 3600 ms (10.38 tok/s)",
+          "tone": "contrast",
+          "emph": true
+        }
+      ]
+    }
+  ],
+  "markers": [
+    {
+      "at": 500,
+      "label": "TTFT 阈值 500 ms",
+      "tone": "main"
+    }
+  ],
+  "legend": [
+    { "label": "首字 TTFT 达标", "tone": "main" },
+    { "label": "稳定 Decode 吐字", "tone": "good" },
+    { "label": "抢占引发 TPOT 顿挫", "tone": "contrast" },
+    { "label": "排队/Prefill 白屏卡死", "tone": "risk" }
+  ],
+  "source": "来源：OpenTelemetry GenAI 规范与 tools/arith.py llm_stream 复算"
+}

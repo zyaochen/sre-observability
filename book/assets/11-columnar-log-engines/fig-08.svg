@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 813" width="1200" height="813">
+<rect x="0" y="0" width="1200" height="813" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">本地 NVMe 抗热写热查，满 3 天异步零拷贝下沉 S3 省八成成本</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">ClickHouse 多卷存储策略（hot_nvme → cold_s3）与查询扫描字节熔断器协同工作的全生命周期时序</text>
+<line x1="180" y1="186" x2="180" y2="749" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="80" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="180" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">OTel 采集网关</text>
+<text x="180" y="172" font-size="12" fill="#646A73" text-anchor="middle">微批攒满 1–5 s</text>
+<line x1="460" y1="186" x2="460" y2="749" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="360" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="460" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">Hot 层 (NVMe)</text>
+<text x="460" y="172" font-size="12" fill="#646A73" text-anchor="middle">0–3 d 热块与合并</text>
+<line x1="740" y1="186" x2="740" y2="749" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="640" y="128" width="200" height="58" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="actor"/>
+<text x="740" y="153" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">Cold 层 (S3)</text>
+<text x="740" y="172" font-size="12" fill="#646A73" text-anchor="middle">4–30 d 归档列块</text>
+<line x1="1020" y1="186" x2="1020" y2="749" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="920" y="128" width="200" height="58" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="actor"/>
+<text x="1020" y="153" font-size="14" fill="#D46B08" font-weight="bold" text-anchor="middle">查询与熔断器</text>
+<text x="1020" y="172" font-size="12" fill="#646A73" text-anchor="middle">缓存与字节上限</text>
+<rect x="40" y="204" width="240.2" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="160.1" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">写入攒批与 3 d TTL 冷热分层自动搬迁</text>
+<line x1="288.2" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="254.6" font-size="13" fill="#1F2329">批量写入 10,000–100,000 行/批 (规避小</text>
+<text x="190" y="274.6" font-size="13" fill="#1F2329">Part 碎片风暴)</text>
+<polyline points="180,283 448,283" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,277 458,283 448,289" fill="#8F959E"/>
+<text x="470" y="315.6" font-size="13" fill="#1F2329">NVMe 高速完成后台排序归并与 ZSTD 列</text>
+<text x="470" y="335.6" font-size="13" fill="#1F2329">压实</text>
+<polyline points="460,344 486,344 486,362 474,362" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="474,356 464,362 474,368" fill="#8F959E"/>
+<text x="470" y="402.6" font-size="13" fill="#1F2329">Part 满 3 d 触发 TTL MOVE TO</text>
+<text x="470" y="422.6" font-size="13" fill="#1F2329">VOLUME 'cold_s3' 顺序上传</text>
+<polyline points="460,431 728,431" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,425 738,431 728,437" fill="#8F959E"/>
+<text x="750" y="463.6" font-size="13" fill="#1F2329">多副本共享 S3 对象，满 30 d TTL</text>
+<text x="750" y="483.6" font-size="13" fill="#1F2329">DROP 零重写淘汰</text>
+<polyline points="740,492 766,492 766,510 754,510" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="754,504 744,510 754,516" fill="#8F959E"/>
+<rect x="40" y="534" width="265.4" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="172.7" y="550.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">热区亚秒快查 vs 跨 30 d 无界查询字节熔断</text>
+<line x1="313.4" y1="546" x2="1160" y2="546" stroke="#EFF0F1" stroke-width="1"/>
+<text x="1010" y="584.5" font-size="13" fill="#1F2329" text-anchor="end">查近 15 min 线上故障：命中 NVMe 与页</text>
+<text x="1010" y="604.5" font-size="13" fill="#1F2329" text-anchor="end">缓存，300 ms 返回</text>
+<polyline points="1020,613 472,613" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="472,607 462,613 472,619" fill="#8F959E"/>
+<text x="1010" y="645.5" font-size="13" fill="#1F2329" text-anchor="end">查 30 d 漏带 ServiceName：预估扫 ＞</text>
+<text x="1010" y="665.5" font-size="13" fill="#1F2329" text-anchor="end">50 GiB 触发熔断拒止</text>
+<polyline points="1020,674 752,674" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="752,668 742,674 752,680" fill="#8F959E"/>
+<text x="750" y="706.5" font-size="13" fill="#1F2329">合规带主键 + TraceId 查询：Range GET</text>
+<text x="750" y="726.5" font-size="13" fill="#1F2329">拉稀疏块入 SSD 缓存</text>
+<polyline points="740,735 1008,735" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="1008,729 1018,735 1008,741" fill="#8F959E"/>
+<text x="40" y="789" font-size="12" fill="#646A73" data-role="source">来源：ClickHouse Storage Policies、S3 Backed MergeTree 与 Query Complexity Limits 文档</text>
+</svg>

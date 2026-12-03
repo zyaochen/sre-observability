@@ -1,0 +1,72 @@
+{
+  "type": "tree",
+  "title": "容量评审按四维硬边界拆解，用 20 项算式锁定内存与账单上限",
+  "subtitle": "将信号保真、背压隔离、高基数存储与信噪比核算逐一映射至 tools/arith.py",
+  "source": "来源：本书四维主线与 tools/arith.py 20 个子命令映射",
+  "root": {
+    "label": "可观测容量核算",
+    "sub": "20 项复算子命令",
+    "tone": "main",
+    "children": [
+      {
+        "label": "信号保真与口径",
+        "children": [
+          {
+            "label": "分桶与插值误差",
+            "sub": "ddsketch / linear_hist"
+          },
+          {
+            "label": "采样盲区与燃烧率",
+            "sub": "nyquist_scrape / burn_alert"
+          }
+        ]
+      },
+      {
+        "label": "采集背压与隔离",
+        "children": [
+          {
+            "label": "网关堆与内核环",
+            "sub": "collector_mem / ringbuf"
+          },
+          {
+            "label": "断网落盘与追平",
+            "sub": "wal_disk (2.84 h / 1.90 h)"
+          }
+        ]
+      },
+      {
+        "label": "高基数与存储",
+        "tone": "contrast",
+        "children": [
+          {
+            "label": "基数、抖动与压缩",
+            "sub": "cardinality / churn / gorilla"
+          },
+          {
+            "label": "扇出、预聚与列式",
+            "sub": "fanout / recording_speedup / log_cost"
+          },
+          {
+            "label": "跳块索引与尾采样",
+            "sub": "bloom_skip / tail_sample"
+          }
+        ]
+      },
+      {
+        "label": "信噪比与成本",
+        "tone": "risk",
+        "emph": true,
+        "children": [
+          {
+            "label": "拨测、剖析与定界",
+            "sub": "probe_quorum / profile_cpu / cohen_d"
+          },
+          {
+            "label": "流式推理与 ROI",
+            "sub": "llm_stream / obs_roi (5.85%)"
+          }
+        ]
+      }
+    ]
+  }
+}

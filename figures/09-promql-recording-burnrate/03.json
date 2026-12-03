@@ -1,0 +1,51 @@
+{
+  "type": "flow",
+  "title": "优雅下线写 StaleNaN 秒级截断，意外断流则僵持 5 m 回溯窗",
+  "subtitle": "Prometheus 瞬时向量选择器默认回溯 5 m（lookback-delta），两类断流路径产生截然不同的幽灵尾迹",
+  "source": "来源：Prometheus TSDB Staleness 规范与 value.StaleNaN 常量定义",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "稳态周期抓取",
+      "metric": "15 s 步长",
+      "lines": [
+        "目标正常返回指标样本",
+        "选择器回溯最近有效点"
+      ],
+      "tone": "good"
+    },
+    {
+      "title": "优雅下线或失败",
+      "metric": "StaleNaN",
+      "lines": [
+        "写入 0x7ff0000000000002",
+        "瞬时查询立即截断旧值"
+      ],
+      "tone": "main"
+    },
+    {
+      "title": "意外断流无标记",
+      "metric": "5 m 幽灵值",
+      "lines": [
+        "Remote Write 中断或网关残留",
+        "旧样本在 5 m 窗内反复回显"
+      ],
+      "tone": "contrast"
+    },
+    {
+      "title": "长间隔误判过期",
+      "metric": "> 5 m 断崖",
+      "lines": [
+        "抓取间隔 > 2 m 遇单次丢包",
+        "超 5 m 回溯上限致曲线断裂"
+      ],
+      "tone": "risk",
+      "emph": true
+    }
+  ],
+  "callout": {
+    "label": "参数耦合",
+    "text": "--query.lookback-delta 默认 5 m；若业务抓取周期设为 2 m～3 m，单次丢包即触碰 5 m 盲区，须同步调大回溯窗",
+    "tone": "contrast"
+  }
+}

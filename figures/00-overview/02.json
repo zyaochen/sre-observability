@@ -1,0 +1,49 @@
+{
+  "type": "tree",
+  "title": "按可观测症状五分钟定位到对应篇目与排障清单",
+  "subtitle": "先分清是口径失真、采集反压、高基数爆内存、链路断层还是 AI 遥测与成本失控，再翻对应篇目",
+  "source": "来源：SRE-Observability 阅读路径与 OBS-21 清单总表",
+  "root": {
+    "label": "线上可观测症状",
+    "sub": "22 篇 · 全链路排障",
+    "tone": "main",
+    "children": [
+      {
+        "label": "分位数假绿 / 漏报",
+        "sub": "信号保真与拨测",
+        "tone": "base",
+        "children": [
+          { "label": "P99 失真与毛刺漏采", "sub": "OBS-01 / OBS-09 口径" },
+          { "label": "服务端绿灯用户白屏", "sub": "OBS-05 / OBS-13 拨测" }
+        ]
+      },
+      {
+        "label": "采集 OOM / 爆内存",
+        "sub": "背压与高基数",
+        "tone": "base",
+        "children": [
+          { "label": "Collector 与日志反压", "sub": "OBS-03 / OBS-10 队列" },
+          { "label": "高基数抖动与慢查询", "sub": "OBS-06 / OBS-07 / OBS-08" }
+        ]
+      },
+      {
+        "label": "慢请求断链 / 难定界",
+        "sub": "链路与持续剖析",
+        "tone": "base",
+        "children": [
+          { "label": "异步断链与尾部采样", "sub": "OBS-02 / OBS-12 汇聚" },
+          { "label": "一跳火焰图与变更定界", "sub": "OBS-14 / OBS-15 / OBS-16" }
+        ]
+      },
+      {
+        "label": "万卡慢节点 / 成本高",
+        "sub": "AI 遥测与 FinOps",
+        "tone": "risk",
+        "children": [
+          { "label": "GPU 慢卡与 TTFT 飙升", "sub": "OBS-18 / OBS-19 遥测" },
+          { "label": "列式改造与僵尸清退", "sub": "OBS-11 / OBS-20 治理" }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 512" width="1200" height="512">
+<rect x="0" y="0" width="1200" height="512" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">三级 Recording Rule 金字塔将 24 h 大盘扫点量压缩 500 至 2000 倍</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">遵循 level:metric:operations 命名规范逐层剥离 pod 与 instance 高基数标签</text>
+<rect x="40" y="128" width="918.4" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#245BDB" font-weight="bold">L1 战情层</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">2000.0x 加速</text>
+<rect x="188.9" y="144" width="243.2" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="310.5" y="167" font-size="14" fill="#1F2329" text-anchor="middle">服务级 SLO 比率</text>
+<text x="310.5" y="187" font-size="12" fill="#646A73" text-anchor="middle">400 条序列 · 60 s 步长</text>
+<rect x="444.1" y="144" width="243.2" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="565.6" y="167" font-size="14" fill="#1F2329" text-anchor="middle">24 h 仅扫 576,000 点</text>
+<text x="565.6" y="187" font-size="12" fill="#646A73" text-anchor="middle">较原始层压缩 2000.0x</text>
+<rect x="699.2" y="144" width="243.2" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="820.8" y="167" font-size="14" fill="#1F2329" text-anchor="middle">多窗口告警直读</text>
+<text x="820.8" y="187" font-size="12" fill="#646A73" text-anchor="middle">单轮评估耗时 ＜ 0.2 s</text>
+<polyline points="499.2,219 499.2,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="493.2,231 499.2,241 505.2,231" fill="#8F959E"/>
+<rect x="40" y="244" width="918.4" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="284.8" font-size="18" fill="#2EA121" font-weight="bold">L2 汇聚层</text>
+<text x="60" y="306.2" font-size="12" fill="#646A73">500.0x 加速</text>
+<rect x="188.9" y="260" width="243.2" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="310.5" y="283" font-size="14" fill="#1F2329" text-anchor="middle">命名空间×状态码</text>
+<text x="310.5" y="303" font-size="12" fill="#646A73" text-anchor="middle">1,600 条序列 · 剥离 pod</text>
+<rect x="444.1" y="260" width="243.2" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="565.6" y="283" font-size="14" fill="#1F2329" text-anchor="middle">24 h 扫 2,304,000 点</text>
+<text x="565.6" y="303" font-size="12" fill="#646A73" text-anchor="middle">较原始层加速 500.0x</text>
+<rect x="699.2" y="260" width="243.2" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="820.8" y="283" font-size="14" fill="#1F2329" text-anchor="middle">独立保存分子分母</text>
+<text x="820.8" y="303" font-size="12" fill="#646A73" text-anchor="middle">禁止直接对比率求均值</text>
+<polyline points="499.2,335 499.2,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="493.2,347 499.2,357 505.2,347" fill="#8F959E"/>
+<rect x="40" y="360" width="918.4" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="400.8" font-size="18" fill="#646A73" font-weight="bold">L3 原始层</text>
+<text x="60" y="422.2" font-size="12" fill="#646A73">1.152B 样本</text>
+<rect x="188.9" y="376" width="243.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="310.5" y="399" font-size="14" fill="#1F2329" text-anchor="middle">Pod 级原始计数器</text>
+<text x="310.5" y="419" font-size="12" fill="#646A73" text-anchor="middle">200,000 条序列 · 15 s</text>
+<rect x="444.1" y="376" width="243.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="565.6" y="399" font-size="14" fill="#1F2329" text-anchor="middle">24 h 含 1,152,000,000 点</text>
+<text x="565.6" y="419" font-size="12" fill="#646A73" text-anchor="middle">直查触发 50M 样本熔断</text>
+<rect x="699.2" y="376" width="243.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="820.8" y="399" font-size="14" fill="#1F2329" text-anchor="middle">仅限单实例下钻</text>
+<text x="820.8" y="419" font-size="12" fill="#646A73" text-anchor="middle">保留 le 桶供预聚合</text>
+<rect x="970.4" y="128" width="189.6" height="320" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="side"/>
+<text x="1065.2" y="162" font-size="18" fill="#D83931" font-weight="bold" text-anchor="middle">聚合口径红线</text>
+<rect x="986.4" y="184" width="157.6" height="44" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1"/>
+<text x="1065.2" y="211" font-size="14" fill="#1F2329" text-anchor="middle">禁 avg(rate/rate)</text>
+<rect x="986.4" y="238" width="157.6" height="44" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1"/>
+<text x="1065.2" y="265" font-size="14" fill="#1F2329" text-anchor="middle">先 sum(rate) 再相除</text>
+<rect x="986.4" y="292" width="157.6" height="44" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1"/>
+<text x="1065.2" y="319" font-size="14" fill="#1F2329" text-anchor="middle">直方图须保留 le 桶</text>
+<text x="40" y="488" font-size="12" fill="#646A73" data-role="source">来源：Prometheus Recording Rules 最佳实践与 tools/arith.py recording_speedup</text>
+</svg>

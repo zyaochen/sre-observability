@@ -1,0 +1,45 @@
+{
+  "type": "table",
+  "title": "跨服务同名 JSON 键类型冲突导致故障日志 100% 拒写",
+  "subtitle": "动态 Schema 推断以当日首条文档锁定字段类型；后续异构类型在倒排引擎触发 HTTP 400 整条丢弃",
+  "source": "来源：Elasticsearch Dynamic Mapping 规范与 OpenTelemetry 语义约定 v1.27",
+  "highlight_row": 0,
+  "tone": "risk",
+  "columns": [
+    "冲突类别",
+    "服务 A 首写样本",
+    "服务 B 后写样本",
+    "索引写入后果",
+    "Schema 门禁契约"
+  ],
+  "rows": [
+    [
+      "数值 vs 字符串",
+      "\"status\": 200 (long)",
+      "\"status\": \"ok\" (text)",
+      "mapper_parsing_exception 拒写 100%",
+      "强约束为 http.response.status_code"
+    ],
+    [
+      "标量 vs 嵌套对象",
+      "\"error\": \"timeout\"",
+      "\"error\": {\"code\": 504}",
+      "object mapping 冲突丢弃报错行",
+      "拆分为 error.type 与 error.message"
+    ],
+    [
+      "动态键名拼入 ID",
+      "\"user_9812\": \"vip\"",
+      "百万级唯一键名膨胀",
+      "突破 1000 字段上限触发全索引断写",
+      "动态键值统一收敛至 attributes Map"
+    ],
+    [
+      "布尔 vs 计数混用",
+      "\"retried\": true",
+      "\"retried\": 3",
+      "类型强转失败丢失重试诊断字段",
+      "正交拆为 is_retried 与 retry.count"
+    ]
+  ]
+}

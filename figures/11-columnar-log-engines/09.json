@@ -1,0 +1,46 @@
+{
+  "type": "table",
+  "title": "五类列式日志引擎生产故障的量化阈值与根治参数对照",
+  "subtitle": "覆盖排序键反序、小批次写入风暴、高频词 Bloom 失效、动态 JSON 子列爆炸与 S3 冷查雪崩",
+  "source": "来源：ClickHouse / Grafana Loki 生产运维指标与本文算例汇总",
+  "columns": ["故障模式", "核心观测现象", "危险阈值 / 损耗", "内核根因", "工程根治参数"],
+  "highlight_row": 0,
+  "tone": "risk",
+  "rows": [
+    [
+      "主键首列放纳秒时间",
+      "按服务过滤仍扫全部颗粒",
+      { "text": "颗粒跳过率 < 5%", "tone": "risk", "bold": true },
+      "高精度时间戳打散同服务数据",
+      { "text": "ORDER BY (Service, Severity, Minute)", "tone": "good", "bold": true }
+    ],
+    [
+      "高频小批同步写入",
+      "报 Too many parts (300)",
+      { "text": "单分区活跃 Part > 300", "tone": "risk", "bold": true },
+      "逐条 INSERT 每秒产数百小目录",
+      "网关攒满 1–5 s 或开 async_insert=1"
+    ],
+    [
+      "高频词建 Bloom 索引",
+      "查 ERROR 较无索引更慢",
+      { "text": "100% 颗粒真实命中", "tone": "contrast", "bold": true },
+      "8,192 行必现高频词致位图白读",
+      "高频枚举提为 LowCardinality 主键列"
+    ],
+    [
+      "动态 JSON 键无上限",
+      "句柄耗尽与后台合并 OOM",
+      { "text": "动态子列 > 1,000 个", "tone": "risk", "bold": true },
+      "自由塞入随机键分裂独立 .bin",
+      "改 Map(String,String) 或限 256 路"
+    ],
+    [
+      "无界全扫穿透 S3 冷层",
+      "S3 GET 飙升且查询节点 OOM",
+      { "text": "单查预估扫 > 50 GiB", "tone": "contrast", "bold": true },
+      "漏带时间窗或服务名拉 30 d 冷块",
+      "锁 max_bytes_to_read=50GiB 熔断"
+    ]
+  ]
+}

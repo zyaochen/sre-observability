@@ -1,0 +1,49 @@
+{
+  "type": "graph",
+  "title": "异构五点拨测跨运营商独立汇聚，60 s 内锁定区域黑洞",
+  "subtitle": "探针脱离生产云与企业 ASN 部署，双层协议与浏览器探针统一交由独立时序底座执行多数派裁决",
+  "source": "来源：Prometheus Blackbox Exporter 与 Playwright 多 POP 拨测架构",
+  "stages": [
+    {
+      "name": "异构运营商 POP",
+      "nodes": [
+        { "id": "eu", "title": "法兰克福 POP", "sub": "AS3320 · 周期 15 s", "tone": "base" },
+        { "id": "us", "title": "弗吉尼亚 POP", "sub": "AS7018 · 周期 15 s", "tone": "base" },
+        { "id": "ap", "title": "新加坡与东京", "sub": "AS7473/AS2516 超时", "tone": "risk", "emph": true },
+        { "id": "sa", "title": "圣保罗 POP", "sub": "AS28573 · 周期 15 s", "tone": "base" }
+      ]
+    },
+    {
+      "name": "双层拨测执行器",
+      "nodes": [
+        { "id": "bb", "title": "Blackbox 探针", "sub": "DNS/TCP/TLS/HTTP 四段", "tone": "main", "emph": true },
+        { "id": "pw", "title": "Playwright 容器", "sub": "60 s 无头浏览器事务", "tone": "main" }
+      ]
+    },
+    {
+      "name": "目标校验与采集",
+      "nodes": [
+        { "id": "cdn", "title": "CDN 与沙箱源站", "sub": "校验 200 与正文正则", "tone": "contrast" },
+        { "id": "tsdb", "title": "异构云 TSDB", "sub": "独立拉取 probe_success", "tone": "base" }
+      ]
+    },
+    {
+      "name": "多数派裁决引擎",
+      "nodes": [
+        { "id": "qrm", "title": "5 取 3 多数派", "sub": "连续 2 轮 < 60 s 寻呼", "tone": "good", "emph": true }
+      ]
+    }
+  ],
+  "edges": [
+    { "from": "eu", "to": "bb" },
+    { "from": "us", "to": "bb" },
+    { "from": "ap", "to": "bb" },
+    { "from": "ap", "to": "pw" },
+    { "from": "sa", "to": "pw" },
+    { "from": "bb", "to": "cdn" },
+    { "from": "bb", "to": "tsdb" },
+    { "from": "pw", "to": "cdn" },
+    { "from": "pw", "to": "tsdb" },
+    { "from": "tsdb", "to": "qrm" }
+  ]
+}

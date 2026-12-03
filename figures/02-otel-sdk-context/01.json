@@ -1,0 +1,59 @@
+{
+  "type": "layers",
+  "title": "公共库只绑零开销 API，仅主入口挂载 SDK 导出",
+  "subtitle": "从上往下依次是进程装配点、第三方/中间件库、语言上下文槽位与跨进程线缆协议",
+  "source": "来源：OpenTelemetry Specification v1.38（API / SDK 分离规范）",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "应用入口",
+      "note": "唯一装配点",
+      "tone": "main",
+      "items": [
+        { "label": "TracerProvider", "sub": "绑定 Resource 与采样" },
+        { "label": "BatchProcessor", "sub": "2048 槽有界队列" },
+        { "label": "OTLP Exporter", "sub": "gRPC 4317 异步导出" }
+      ]
+    },
+    {
+      "name": "公共库层",
+      "note": "仅引 API 包",
+      "tone": "good",
+      "items": [
+        { "label": "RPC / HTTP 库", "sub": "零 SDK 传递依赖" },
+        { "label": "DB / MQ 客户端", "sub": "调全局 Tracer 接口" },
+        { "label": "未配即 No-op", "sub": "0 堆分配 · <5 ns" }
+      ]
+    },
+    {
+      "name": "上下文层",
+      "note": "隐式槽位",
+      "tone": "base",
+      "items": [
+        { "label": "Context 键值槽", "sub": "不可变写时复制" },
+        { "label": "运行时存储", "sub": "ThreadLocal / ALS" },
+        { "label": "Propagator", "sub": "Inject 与 Extract" }
+      ]
+    },
+    {
+      "name": "线缆协议",
+      "note": "跨进程载体",
+      "tone": "contrast",
+      "items": [
+        { "label": "traceparent", "sub": "55 B 定长十六进制" },
+        { "label": "tracestate", "sub": "≤32 键值对厂商态" },
+        { "label": "baggage", "sub": "业务键值需防泄露" }
+      ]
+    }
+  ],
+  "side": {
+    "title": "API / SDK 铁律",
+    "tone": "main",
+    "items": [
+      "库严禁依赖 SDK",
+      "未注册退化空操作",
+      "导出异常绝不外抛",
+      "协议与实现解耦"
+    ]
+  }
+}

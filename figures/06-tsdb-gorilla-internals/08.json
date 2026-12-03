@@ -1,0 +1,26 @@
+{
+  "type": "sequence",
+  "title": "乱序窗口用 WBL 隔离迟到点，异步归并入独立块",
+  "subtitle": "配置 out_of_order_time_window: 30m 后的样本分流路径：保护热 XOR 尾块不被回退时间戳破坏",
+  "source": "来源：Prometheus v2.39+ Out-of-Order Ingestion (tsdb/ooo_head.go) 设计规范",
+  "actors": [
+    { "name": "采集网关", "sub": "OTel / RemoteWrite", "tone": "base" },
+    { "name": "Head 校验器", "sub": "对比 t_max=10:15", "tone": "main" },
+    { "name": "WBL 乱序日志", "sub": "wbl/ 独立分段", "tone": "contrast" },
+    { "name": "OOO Head 与归并", "sub": "OOOChunk → 磁盘块", "tone": "good" }
+  ],
+  "sections": [
+    { "at": 0, "label": "顺序样本直写 vs 超出 30m 窗口拒收" },
+    { "at": 4, "label": "30m 窗口内迟到样本隔离缓冲与封块" }
+  ],
+  "messages": [
+    { "from": "采集网关", "to": "Head 校验器", "text": "推送 t=10:15:15 顺序样本 (Δt=+15 s)" },
+    { "from": "Head 校验器", "to": "Head 校验器", "text": "写常规 WAL 并追加至 XOR 尾块" },
+    { "from": "采集网关", "to": "Head 校验器", "text": "补推 t=09:30:00 断网旧点 (迟到 45 min)" },
+    { "from": "Head 校验器", "to": "采集网关", "text": "超 30m 窗口拒收 · 计入 out_of_bounds", "reply": true },
+    { "from": "采集网关", "to": "Head 校验器", "text": "补推 t=10:02:00 跨区延迟点 (迟到 13 min)" },
+    { "from": "Head 校验器", "to": "WBL 乱序日志", "text": "落入 30m 窗口 · 顺序写独立 wbl/ 日志" },
+    { "from": "WBL 乱序日志", "to": "OOO Head 与归并", "text": "插入内存 OOOChunk 切片 (满 32 点切割转 XOR)" },
+    { "from": "OOO Head 与归并", "to": "OOO Head 与归并", "text": "切割独立乱序磁盘块，交 Compactor 归并重叠区" }
+  ]
+}

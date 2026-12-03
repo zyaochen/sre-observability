@@ -1,0 +1,47 @@
+{
+  "type": "flow",
+  "title": "55 字节 traceparent 编码四段定长字段实现跨语言贯通",
+  "subtitle": "四段小写十六进制由连字符 - 拼接；任一字段越界或全零 ID 均触发整条头丢弃并重建新根",
+  "source": "来源：W3C Trace Context Level 1 Recommendation",
+  "direction": "right",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "version",
+      "lines": [
+        "2 位十六进制 (1 B)",
+        "固定 00 · ff 拒收"
+      ],
+      "tone": "base"
+    },
+    {
+      "title": "trace-id",
+      "lines": [
+        "32 位十六进制 (16 B)",
+        "128 bit · 全 0 无效"
+      ],
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "parent-id",
+      "lines": [
+        "16 位十六进制 (8 B)",
+        "64 bit · 上游 Span"
+      ],
+      "tone": "main"
+    },
+    {
+      "title": "trace-flags",
+      "lines": [
+        "2 位十六进制 (1 B)",
+        "01 采样 · 00 仅透传"
+      ],
+      "tone": "contrast"
+    }
+  ],
+  "callout": {
+    "text": "总长 2+1+32+1+16+1+2 = 55 字节 ASCII；配套 tracestate 最多携带 32 个厂商键值对（总长 ≤512 B）",
+    "tone": "base"
+  }
+}

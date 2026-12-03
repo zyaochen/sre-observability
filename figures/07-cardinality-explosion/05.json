@@ -1,0 +1,47 @@
+{
+  "type": "flow",
+  "title": "SDK 路由收敛与 OTel Views 在进程内砍掉 99% 动态维",
+  "subtitle": "在指标进入导出器前完成路径参数归一化、未匹配兜底与属性白名单裁剪，源头消灭无界字符串",
+  "source": "来源：OpenTelemetry HTTP Semantic Conventions v1.27+ 与 Metrics SDK View 规范",
+  "direction": "right",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "原始 HTTP 请求",
+      "lines": [
+        "GET /orders/981723",
+        "含动态 ID 与查询串"
+      ],
+      "tone": "risk"
+    },
+    {
+      "title": "框架路由模板",
+      "lines": [
+        "收敛为 /orders/:id",
+        "404 归入 UNMATCHED"
+      ],
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "OTel Views 视图",
+      "lines": [
+        "白名单仅留 4 个标签",
+        "重划 8 个核心分桶"
+      ],
+      "tone": "main"
+    },
+    {
+      "title": "暴露 /metrics",
+      "lines": [
+        "单实例恒定 960 条",
+        "内存零动态膨胀"
+      ],
+      "tone": "good"
+    }
+  ],
+  "callout": {
+    "text": "30 条注册路由 × 4 类状态码前缀 × 8 个分桶 = 单 Pod 恒定 960 条序列；恶意 404 爬虫路径全部坍缩至单一 UNMATCHED 桶",
+    "tone": "base"
+  }
+}

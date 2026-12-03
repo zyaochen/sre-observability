@@ -1,0 +1,14 @@
+{
+  "type": "table",
+  "title": "有状态多路复用协议在中途挂载时面临动态表失步",
+  "subtitle": "内核探针仅截取载荷前 256 B 首部即可推断大多数协议，唯独 HTTP/2 动态压缩依赖连接握手全生命周期",
+  "source": "来源：Grafana Beyla、Pixie Stirling 与 DeepFlow L7 协议解析器公开实现",
+  "highlight_row": 1,
+  "columns": ["协议族", "帧定界特征", "中途挂载盲区", "时延闭合锚点", "单连接 Map 状态"],
+  "rows": [
+    ["HTTP/1.1", "ASCII 首行 GET/POST", "无状态 · 任意首包即识", "请求首字节 → 响应末包", "64 B 队首时间戳"],
+    ["HTTP/2 · gRPC", "9 B 帧头 + StreamID", "漏握手致 4096 B HPACK 失步", "HEADERS 帧 → END_STREAM", "256 B × 并发流槽位"],
+    ["MySQL / PG", "4 B 包长序号 / 5 B 头", "预处理语句缺原始 SQL 文本", "COM_QUERY → OK/ERR/EOF 包", "128 B 事务状态槽"],
+    ["Redis / Kafka", "RESP 前缀 / 32 bit ID", "Pipeline 深度错位或压缩批次", "FIFO 队列 / CorrelationId", "96 B 管道深度计数"]
+  ]
+}

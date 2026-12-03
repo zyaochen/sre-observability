@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 466" width="1200" height="466">
+<rect x="0" y="0" width="1200" height="466" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">传统盲查耗时 42 min，统一变更流在 5 s 内锁定肇事开关</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">动态开关灰度 10% 流量引发 Burn Rate 14.4x 告警时，人工跨系统翻找与自动关联的恢复耗时对比</text>
+<rect x="40" y="129" width="14" height="14" rx="3" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5"/>
+<text x="62" y="141" font-size="13" fill="#646A73">变更下发动作</text>
+<rect x="176.7" y="129" width="14" height="14" rx="3" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5"/>
+<text x="198.7" y="141" font-size="13" fill="#646A73">SLO 燃烧与滞后</text>
+<rect x="330" y="129" width="14" height="14" rx="3" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5"/>
+<text x="352" y="141" font-size="13" fill="#646A73">5 s 定界快速恢复</text>
+<line x1="296.4" y1="186" x2="296.4" y2="366" stroke="#34C724" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="296.4" y="180" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">6 min 自动定界恢复</text>
+<line x1="1024.9" y1="186" x2="1024.9" y2="366" stroke="#F54A45" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="1024.9" y="180" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">42 min 人工盲查恢复</text>
+<text x="161" y="214" font-size="14" fill="#1F2329" text-anchor="end">动态开关控制面</text>
+<rect x="176" y="192" width="78.9" height="34" rx="6" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5" data-role="span"/>
+<text x="161" y="258" font-size="14" fill="#1F2329" text-anchor="end">SLO 烧钱率告警</text>
+<rect x="176" y="236" width="78.9" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="215.4" y="257.5" font-size="13" fill="#646A73" text-anchor="middle">14.4x 累积</text>
+<rect x="256.9" y="236" width="767" height="34" rx="6" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
+<text x="640.4" y="257.5" font-size="13" fill="#D83931" text-anchor="middle">告警触发后预算持续燃烧 38 min</text>
+<text x="161" y="302" font-size="14" fill="#1F2329" text-anchor="end">传统人工盲查</text>
+<rect x="256.9" y="280" width="281.3" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="397.6" y="301.5" font-size="13" fill="#646A73" text-anchor="middle">盲翻日志与火焰图 14 min</text>
+<rect x="540.2" y="280" width="342" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="711.2" y="301.5" font-size="13" fill="#646A73" text-anchor="middle">跨群问询 Git 发布 17 min</text>
+<rect x="884.2" y="280" width="139.6" height="34" rx="6" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="span"/>
+<text x="954" y="301.5" font-size="13" fill="#D83931" text-anchor="middle">查出开关回滚</text>
+<text x="161" y="346" font-size="14" fill="#1F2329" text-anchor="end">变更感知定界</text>
+<rect x="256.9" y="324" width="38.5" height="34" rx="6" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="span"/>
+<polyline points="175,376 1103.6,376" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1103.6,370 1113.6,376 1103.6,382" fill="#8F959E"/>
+<line x1="175" y1="372" x2="175" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="175" y="396" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<line x1="296.4" y1="372" x2="296.4" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="296.4" y="396" font-size="12" fill="#646A73" text-anchor="middle">6</text>
+<line x1="539.2" y1="372" x2="539.2" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="539.2" y="396" font-size="12" fill="#646A73" text-anchor="middle">18</text>
+<line x1="883.2" y1="372" x2="883.2" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="883.2" y="396" font-size="12" fill="#646A73" text-anchor="middle">35</text>
+<line x1="1024.9" y1="372" x2="1024.9" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1024.9" y="396" font-size="12" fill="#646A73" text-anchor="middle">42</text>
+<line x1="1085.6" y1="372" x2="1085.6" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1085.6" y="396" font-size="12" fill="#646A73" text-anchor="middle">45</text>
+<text x="1121.6" y="380.5" font-size="12" fill="#646A73">min</text>
+<text x="40" y="442" font-size="12" fill="#646A73" data-role="source">来源：Google SRE Workbook 变更故障复盘与本文第 1 章时序算例</text>
+</svg>

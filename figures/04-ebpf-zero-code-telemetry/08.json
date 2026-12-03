@@ -1,0 +1,39 @@
+{
+  "type": "line",
+  "title": "高频 TLS uprobe 在八万 RPS 处击穿 2% CPU 预算红线",
+  "subtitle": "8 vCPU 节点上每请求触发 2 次探针事件时，三类采集路径随节点吞吐上升的整机 CPU 占比（%）",
+  "source": "来源：本文 8 vCPU 节点探针开销算例（红线门禁为整机 2.0% CPU）",
+  "x": {
+    "labels": ["10k RPS", "50k RPS", "100k RPS", "200k RPS", "400k RPS"],
+    "title": "单节点请求吞吐 (RPS)"
+  },
+  "y": {
+    "title": "整机 CPU 占比",
+    "min": 0,
+    "max": 30,
+    "unit": "%"
+  },
+  "series": [
+    {
+      "name": "Tracepoint 套接字 (150 ns/请求)",
+      "values": [0.02, 0.09, 0.19, 0.38, 0.75],
+      "tone": "good",
+      "labels": true
+    },
+    {
+      "name": "TLS uprobe 截断 256 B (2.0 μs/请求)",
+      "values": [0.25, 1.25, 2.50, 5.00, 10.00],
+      "tone": "main",
+      "labels": true
+    },
+    {
+      "name": "TLS uprobe 全拷 16 KiB (5.6 μs/请求)",
+      "values": [0.70, 3.50, 7.00, 14.00, 28.00],
+      "tone": "risk",
+      "labels": true
+    }
+  ],
+  "notes": [
+    { "series": 1, "index": 2, "text": "80k RPS 越过 2.0% 门禁" }
+  ]
+}

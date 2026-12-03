@@ -1,0 +1,33 @@
+{
+  "type": "tree",
+  "title": "六大高频监控异常按信号链路二分，两步锁定根因篇目",
+  "subtitle": "覆盖假绿灯、面板分位数失真、采集存储雪崩与 AI 遥测盲区",
+  "source": "来源：本文第 3 章六大可观测疑难症状反向定界树",
+  "root": {
+    "label": "可观测异常症状",
+    "sub": "60 s 可信度初筛",
+    "children": [
+      {
+        "label": "失明与假绿灯",
+        "children": [
+          {"label": "用户报错但面板全绿", "sub": "共因死点 / CORS / 均值掩盖", "tone": "risk"},
+          {"label": "P99 差 2x 或毛刺漏报", "sub": "宽桶过冲 855.0% / 漏采 96.67%", "tone": "risk"}
+        ]
+      },
+      {
+        "label": "采集与查询雪崩",
+        "children": [
+          {"label": "TSDB 或网关 Exit 137", "sub": "Churn > 3.0x / WAL 2.5x 回放"},
+          {"label": "Trace 断链或点击 404", "sub": "1% 头采 / 重哈希 / 尾采驱逐"}
+        ]
+      },
+      {
+        "label": "AI 盲区与账单膨胀",
+        "children": [
+          {"label": "GPU 100% 却步耗时翻倍", "sub": "SM 仅 12% / 100 ms PFC 微突发", "tone": "main", "emph": true},
+          {"label": "观测账单破基建 15%", "sub": "60% 零查询僵尸 / 跨 AZ 未压缩"}
+        ]
+      }
+    ]
+  }
+}

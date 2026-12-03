@@ -1,0 +1,37 @@
+{
+  "type": "compare",
+  "title": "单环共享 RingBuf 消除跨核内存乘积与跨核事件乱序",
+  "subtitle": "Linux 5.8 引入的 BPF_MAP_TYPE_RINGBUF 替代每核独立 PERF_EVENT_ARRAY，成为高吞吐遥测唯一推荐通道",
+  "source": "来源：Linux Kernel BPF Ring Buffer 设计文档与 128 核宿主机内存算例",
+  "cards": [
+    {
+      "id": "①",
+      "title": "PERF_EVENT_ARRAY",
+      "subtitle": "Linux 4.3 · 每核独立缓冲",
+      "tone": "base",
+      "verdict": "核数乘积浪费 · 跨核乱序",
+      "rows": [
+        ["内存分配", "128 核 × 4 MiB = 512 MiB"],
+        ["偏斜抗性", "单核突发满 4 MiB 即丢包"],
+        ["拷贝次数", "先写栈缓冲再额外拷贝 1 次"],
+        ["事件顺序", "线程跨核迁移致响应早于请求"],
+        ["唤醒开销", "每核水位独立唤醒用户态轮询"]
+      ]
+    },
+    {
+      "id": "②",
+      "title": "BPF_MAP_TYPE_RINGBUF",
+      "subtitle": "Linux 5.8+ · 全局共享单环",
+      "primary": true,
+      "tone": "main",
+      "verdict": "16 MiB 池化吸收 · 严格保序",
+      "rows": [
+        ["内存分配", "全机共享 16 MiB 单环缓冲"],
+        ["偏斜抗性", "128 核共享空闲池防局部溢出"],
+        ["拷贝次数", "reserve 原地零额外拷贝写入"],
+        ["事件顺序", "原子递增偏移保证全局严格定序"],
+        ["唤醒开销", "自适应惰性通知抑制中断风暴"]
+      ]
+    }
+  ]
+}

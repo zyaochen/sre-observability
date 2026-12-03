@@ -1,0 +1,53 @@
+{
+  "type": "graph",
+  "title": "Mimir 三可用区哈希环靠 W=2 与 R=2 法定数容忍单区故障",
+  "subtitle": "每个 Ingester 注册 512 个虚拟 Token 且跨三可用区复制；AZ-c 整体失联时读写均不中断亦不丢数",
+  "source": "来源：Grafana Mimir 哈希环复制协议与 Split-and-Merge Compactor 设计文档",
+  "stages": [
+    {
+      "name": "边缘推流",
+      "nodes": [
+        { "id": "rw", "title": "Remote Write", "sub": "Snappy 批压缩推流", "tone": "base" }
+      ]
+    },
+    {
+      "name": "无状态路由",
+      "nodes": [
+        { "id": "dist", "title": "Distributor", "sub": "RF=3 · W=2 法定数", "tone": "main", "emph": true }
+      ]
+    },
+    {
+      "name": "三区 Ingester 环",
+      "nodes": [
+        { "id": "az1", "title": "Ingester AZ-a", "sub": "512 Token · 2 h 块", "tone": "good" },
+        { "id": "az2", "title": "Ingester AZ-b", "sub": "512 Token · 2 h 块", "tone": "good" },
+        { "id": "az3", "title": "Ingester AZ-c", "sub": "整区断网 · 自动绕行", "tone": "risk" }
+      ]
+    },
+    {
+      "name": "对象存储与网关",
+      "nodes": [
+        { "id": "s3", "title": "S3 + Compactor", "sub": "Split-Merge K=4 分片", "tone": "main" },
+        { "id": "sg", "title": "Store Gateway", "sub": "块稀疏索引常驻", "tone": "base" }
+      ]
+    },
+    {
+      "name": "法定数查询",
+      "nodes": [
+        { "id": "qry", "title": "Querier 汇聚", "sub": "近期 R=2 + 历史块合并", "tone": "main" }
+      ]
+    }
+  ],
+  "edges": [
+    { "from": "rw", "to": "dist" },
+    { "from": "dist", "to": "az1" },
+    { "from": "dist", "to": "az2" },
+    { "from": "dist", "to": "az3", "dashed": true },
+    { "from": "az1", "to": "s3" },
+    { "from": "az2", "to": "s3" },
+    { "from": "s3", "to": "sg" },
+    { "from": "az1", "to": "qry" },
+    { "from": "az2", "to": "qry" },
+    { "from": "sg", "to": "qry" }
+  ]
+}

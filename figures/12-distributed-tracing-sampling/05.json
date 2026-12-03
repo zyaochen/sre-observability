@@ -1,0 +1,80 @@
+{
+  "type": "timeline",
+  "title": "Tier-2 扩容重哈希切碎在途链路，酿成有尾无头残缺树",
+  "subtitle": "采样池从 8 副本扩至 10 副本瞬间迁移 20% 哈希环区间，横跨变更点的 15 s 在途 Trace 分裂落向新旧两台实例",
+  "source": "来源：一致性哈希环重平衡窗口（Karger et al.）与 OTel StatefulSet 滚动变更时序",
+  "axis": {
+    "min": 0,
+    "max": 25,
+    "ticks": [0, 5, 10, 15, 20, 25],
+    "unit": " s"
+  },
+  "markers": [
+    {
+      "at": 4,
+      "label": "t=4 s 扩至 10 副本重哈希",
+      "tone": "risk"
+    },
+    {
+      "at": 16,
+      "label": "t=16 s 旧实例误丢前半段",
+      "tone": "contrast"
+    }
+  ],
+  "lanes": [
+    {
+      "label": "Tier-1 路由环",
+      "spans": [
+        {
+          "start": 0,
+          "end": 4,
+          "text": "8 副本旧环→Sampler-3",
+          "tone": "base"
+        },
+        {
+          "start": 4,
+          "end": 25,
+          "text": "DNS 刷新 20% 迁往 Sampler-9",
+          "tone": "main"
+        }
+      ]
+    },
+    {
+      "label": "旧 Sampler-3",
+      "spans": [
+        {
+          "start": 1,
+          "end": 16,
+          "text": "仅收 #1..#3 (200 OK) → 99% 丢弃",
+          "tone": "contrast"
+        }
+      ]
+    },
+    {
+      "label": "新 Sampler-9",
+      "spans": [
+        {
+          "start": 5,
+          "end": 20,
+          "text": "收 #4..#7 (含 500) → 导出缺根断链",
+          "tone": "risk",
+          "emph": true
+        }
+      ]
+    }
+  ],
+  "legend": [
+    {
+      "label": "新哈希环路由",
+      "tone": "main"
+    },
+    {
+      "label": "前半段孤立误丢",
+      "tone": "contrast"
+    },
+    {
+      "label": "后半段缺根残树",
+      "tone": "risk"
+    }
+  ]
+}

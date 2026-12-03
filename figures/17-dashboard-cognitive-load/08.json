@@ -1,0 +1,15 @@
+{
+  "type": "cycle",
+  "title": "Dashboards-as-Code 闭环消除手工改盘漂移，清退零查询僵尸面板",
+  "subtitle": "以 CUE / Grafonnet 强类型模板统一编译 Perses 与 Grafana 看板，串联门禁、变更标注与清退",
+  "source": "来源：CNCF Perses 规范、Grafana Foundation SDK / Grafonnet 与 GitOps 实践",
+  "center": "看板即代码治理闭环",
+  "numbered": true,
+  "steps": [
+    { "title": "模块化代码定义", "sub": "Grafonnet / Perses CUE 模板", "tone": "main" },
+    { "title": "CI 静态门禁校验", "sub": "拦截裸 rate([1h]) 与超标面板", "tone": "contrast" },
+    { "title": "GitOps 只读同步", "sub": "锁死 UI 手改 · 每次改盘可回滚", "tone": "good", "emph": true },
+    { "title": "自动挂载变更标注", "sub": "每张图默认渲染发布与开关竖线", "tone": "main" },
+    { "title": "90 天零访问清退", "sub": "回收僵尸盘与无主预聚合规则", "tone": "base" }
+  ]
+}

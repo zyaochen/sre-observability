@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 472" width="1200" height="472">
+<rect x="0" y="0" width="1200" height="472" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">99.9% 月度 SLO 三档多窗口燃烧率告警参数与响应矩阵</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">30 d 总错误预算 43.2 min（0.1%）：长窗口锚定预算消耗比例，短窗口（1/12 长窗）控故障止血后的复位延迟</text>
+<rect x="40" y="128" width="1120" height="46" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="callout"/>
+<rect x="40" y="128" width="4" height="46" rx="2" fill="#3370FF"/>
+<text x="60" y="155.9" font-size="14" fill="#245BDB" font-weight="bold">双窗与门：</text>
+<text x="148" y="155.9" font-size="14" fill="#1F2329">仅当长窗口与短窗口燃烧率同时越界（AND）才触发告警，兼顾抗瞬时毛刺抖动与分钟级快速复位</text>
+<rect x="40" y="198" width="1120" height="210" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="199" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="230" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="41" y="242" width="1118" height="42" fill="#F0F4FF"/>
+<line x1="40" y1="242" x2="1160" y2="242" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="284" x2="1159" y2="284" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="346" x2="1159" y2="346" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="242" x2="1159" y2="242" stroke="#82A7FC" stroke-width="1"/>
+<line x1="41" y1="284" x2="1159" y2="284" stroke="#82A7FC" stroke-width="1"/>
+<rect x="40" y="198" width="1120" height="210" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="225" font-size="14" fill="#1F2329" font-weight="bold">告警档位</text>
+<text x="298.3" y="225" font-size="14" fill="#1F2329" font-weight="bold">长窗 + 短窗</text>
+<text x="474" y="225" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">燃烧率阈值</text>
+<text x="597.9" y="225" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">触发错误率</text>
+<text x="730.1" y="225" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">单次耗尽预算</text>
+<text x="818.4" y="225" font-size="14" fill="#1F2329" font-weight="bold">突发触发 / 止血复位</text>
+<text x="58" y="267.9" font-size="14" fill="#245BDB" font-weight="bold">Tier 1 紧急呼起 (Page)</text>
+<text x="298.3" y="267.9" font-size="14" fill="#245BDB" font-weight="bold">1 h + 5 m</text>
+<text x="474" y="267.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">14.4x</text>
+<text x="597.9" y="267.9" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">1.44%</text>
+<text x="730.1" y="267.9" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">2.00%</text>
+<text x="818.4" y="267.9" font-size="14" fill="#245BDB" font-weight="bold">100x 下 8.64 min 报 / 4.28 min 复</text>
+<text x="58" y="319.9" font-size="14" fill="#1F2329">Tier 2 严重呼起 (Page)</text>
+<text x="298.3" y="308.9" font-size="14" fill="#1F2329">6 h +</text>
+<text x="298.3" y="330.9" font-size="14" fill="#1F2329">30 m</text>
+<text x="474" y="319.9" font-size="14" fill="#D46B08" font-weight="bold" text-anchor="middle">6x</text>
+<text x="597.9" y="319.9" font-size="14" fill="#1F2329" text-anchor="middle">0.60%</text>
+<text x="730.1" y="319.9" font-size="14" fill="#1F2329" text-anchor="middle">5.00%</text>
+<text x="818.4" y="319.9" font-size="14" fill="#1F2329">10x 下 216.00 min 报 / 12.00 min 复</text>
+<text x="58" y="370.9" font-size="14" fill="#1F2329">Tier 3 工单跟进</text>
+<text x="58" y="392.9" font-size="14" fill="#1F2329">(Ticket)</text>
+<text x="298.3" y="381.9" font-size="14" fill="#1F2329">3 d + 6 h</text>
+<text x="474" y="381.9" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">1x</text>
+<text x="597.9" y="381.9" font-size="14" fill="#1F2329" text-anchor="middle">0.10%</text>
+<text x="730.1" y="381.9" font-size="14" fill="#1F2329" text-anchor="middle">10.00%</text>
+<text x="818.4" y="370.9" font-size="14" fill="#1F2329">2x 下 2160.00 min 报 / 180.00</text>
+<text x="818.4" y="392.9" font-size="14" fill="#1F2329">min 复</text>
+<text x="40" y="448" font-size="12" fill="#646A73" data-role="source">来源：Google SRE Workbook 第 5 章与 tools/arith.py burn_alert 复算</text>
+</svg>

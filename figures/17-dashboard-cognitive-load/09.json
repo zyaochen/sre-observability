@@ -1,0 +1,40 @@
+{
+  "type": "tree",
+  "title": "战情看板失真排障与认知减负门禁决策树",
+  "subtitle": "当线上遭遇「监控全绿但用户白屏」或首屏卡死时，按平滑失真、坐标视错觉与分层越界三路收敛",
+  "source": "来源：本文第 2–5 章看板工程契约与第 6 章排障 Runbook",
+  "root": {
+    "label": "看板失真或定界卡顿",
+    "sub": "三路排查视觉与查询缺陷",
+    "tone": "main",
+    "children": [
+      {
+        "label": "用户报错但曲线平稳?",
+        "sub": "排查窗口平滑与堆叠掩盖",
+        "tone": "risk",
+        "children": [
+          { "label": "rate 窗口 > 4x 抓取周期", "sub": "收窄至 1m~5m 暴露断服尖峰", "tone": "risk", "emph": true },
+          { "label": "堆叠面积或均值聚合", "sub": "拆为按 AZ 分位数独立折线", "tone": "contrast" }
+        ]
+      },
+      {
+        "label": "微抖动看似断崖下跌?",
+        "sub": "排查坐标缩放与双轴耦合",
+        "tone": "contrast",
+        "children": [
+          { "label": "Y 轴 min 随极值浮动", "sub": "锁死 min=0 或增设 SLO 红线", "tone": "good" },
+          { "label": "双 Y 轴强行同屏拟合", "sub": "拆成上下对齐独立单轴面板", "tone": "main" }
+        ]
+      },
+      {
+        "label": "首屏超 15 s 仍难定界?",
+        "sub": "排查面板膨胀与扇出慢查",
+        "tone": "main",
+        "children": [
+          { "label": "首屏 > 6 张 L0 面板", "sub": "下沉内核细节至 L1/L2 链接", "tone": "good", "emph": true },
+          { "label": "直扫 > 10,000 原始序列", "sub": "切换 slo:* 预聚合规则加速", "tone": "base" }
+        ]
+      }
+    ]
+  }
+}

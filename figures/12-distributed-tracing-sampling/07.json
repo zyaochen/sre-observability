@@ -1,0 +1,55 @@
+{
+  "type": "flow",
+  "title": "spanmetrics 必须在尾采前分流，保住 100% 精确 RED 指标",
+  "subtitle": "利用 OTel Connector 将全量链路流一分为二：指标支路统计全样本分位数，链路支路再进状态池裁决",
+  "source": "来源：OpenTelemetry spanmetricsconnector 流水线拓扑规范",
+  "direction": "right",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "OTLP 汇聚入口",
+      "lines": [
+        "收齐 200,000 spans/s",
+        "首位 memory_limiter"
+      ],
+      "tone": "base"
+    },
+    {
+      "title": "spanmetrics 分流",
+      "lines": [
+        "100% 样本算 RED",
+        "挂慢错 Exemplar"
+      ],
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "指标导出支路",
+      "lines": [
+        "真实错误率 1.50%",
+        "Remote Write 写 TSDB"
+      ],
+      "tone": "good"
+    },
+    {
+      "title": "tailsampling 池",
+      "lines": [
+        "驻留 15 s 后裁决",
+        "丢弃 97.52% 健康链"
+      ],
+      "tone": "contrast"
+    },
+    {
+      "title": "链路导出支路",
+      "lines": [
+        "仅留 2.48% 高价值树",
+        "ZSTD 写 Tempo / CH"
+      ],
+      "tone": "main"
+    }
+  ],
+  "callout": {
+    "text": "顺序红线：若在尾采之后统计 RED 指标，因 98.5% 健康请求被砍剩 1.0%，面板错误率会从真实 1.50% 失真暴涨至 60.5%",
+    "tone": "base"
+  }
+}

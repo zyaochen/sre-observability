@@ -1,0 +1,59 @@
+{
+  "type": "layers",
+  "title": "边缘毫秒环存加双轨分流，兼顾 50 ms 保真与 864 MiB 内存",
+  "subtitle": "万卡（16,384 GPU）集群不在中心 TSDB 硬扛 589.82 万点/秒，而靠节点 60 s 环存按需切片",
+  "source": "来源：tools/arith.py cardinality / gorilla 复算与大规模 AI 集群双轨遥测架构",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "中心消费层",
+      "note": "864 MiB 稳态",
+      "tone": "good",
+      "items": [
+        { "label": "分布式 TSDB", "sub": "294,912 序列 · 2.32 GB/day" },
+        { "label": "ClickHouse 波形表", "sub": "仅存异常前后 60 s 毫秒点" },
+        { "label": "调度器健康门禁", "sub": "联动热备节点隔离与驱逐" }
+      ]
+    },
+    {
+      "name": "双轨分流层",
+      "note": "300x 降载",
+      "tone": "main",
+      "items": [
+        { "label": "稳态 15 s 摘要流", "sub": "上报窗口 max / p99 / mean" },
+        { "label": "硬件越限触发器", "sub": "> 850 W 或降频位触发冻结" },
+        { "label": "瞬态 50 ms 转储流", "sub": "异步压缩上传完整阶跃波形" }
+      ]
+    },
+    {
+      "name": "边缘环存层",
+      "note": "60 s 无锁窗",
+      "tone": "contrast",
+      "items": [
+        { "label": "内存 RingBuffer", "sub": "单机 8 卡仅占 4.00 MiB" },
+        { "label": "峰值包络保持器", "sub": "拦截 600 W→1000 W 尖峰" },
+        { "label": "标签基数门禁", "sub": "严禁拼接 step_id 与 qp_num" }
+      ]
+    },
+    {
+      "name": "硬件寄存器",
+      "note": "50–100 ms",
+      "tone": "base",
+      "items": [
+        { "label": "GPU GPM / NVML", "sub": "100 ms 读功率/频率/Tensor" },
+        { "label": "ConnectX mlx5", "sub": "50 ms 读 sysfs 硬件计数器" },
+        { "label": "光模块 CMIS DOM", "sub": "秒级读收发光功率与误码率" }
+      ]
+    }
+  ],
+  "side": {
+    "title": "背压与隔离红线",
+    "tone": "main",
+    "items": [
+      "守护进程绑独立系统核",
+      "单机采集 CPU < 0.5%",
+      "中心拒收 50 ms 全量流",
+      "故障时不阻塞训练进程"
+    ]
+  }
+}

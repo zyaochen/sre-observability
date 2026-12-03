@@ -1,0 +1,43 @@
+{
+  "type": "graph",
+  "title": "批量消费用 Span Links 聚拢多上游，避免丢失父链",
+  "subtitle": "单 Span 协议仅允许唯一 parent_span_id；Kafka 批拉取 100 条消息须新建消费根并用 Links 挂载",
+  "source": "来源：OpenTelemetry Messaging Semantic Conventions v1.27+",
+  "stages": [
+    {
+      "name": "上游生产端",
+      "nodes": [
+        { "id": "p1", "title": "Producer A", "sub": "Trace T_A · msg#1", "tone": "base" },
+        { "id": "p2", "title": "Producer B", "sub": "Trace T_B · msg#2", "tone": "base" },
+        { "id": "p3", "title": "Producer C", "sub": "Trace T_C · msg#100", "tone": "base" }
+      ]
+    },
+    {
+      "name": "消息队列",
+      "nodes": [
+        { "id": "mq", "title": "Kafka 分区", "sub": "批拉 100 条含头消息", "tone": "contrast" }
+      ]
+    },
+    {
+      "name": "消费端建模",
+      "nodes": [
+        { "id": "bad", "title": "强绑单 Parent", "sub": "反例：丢 99 条父链", "tone": "risk" },
+        { "id": "good", "title": "新根 + Links", "sub": "默认上限 128 条 Link", "tone": "main", "emph": true }
+      ]
+    },
+    {
+      "name": "下游存储",
+      "nodes": [
+        { "id": "db", "title": "批量落库", "sub": "归属消费侧新 Trace", "tone": "good" }
+      ]
+    }
+  ],
+  "edges": [
+    { "from": "p1", "to": "mq" },
+    { "from": "p2", "to": "mq" },
+    { "from": "p3", "to": "mq" },
+    { "from": "mq", "to": "bad", "dashed": true },
+    { "from": "mq", "to": "good" },
+    { "from": "good", "to": "db" }
+  ]
+}

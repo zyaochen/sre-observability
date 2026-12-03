@@ -1,0 +1,51 @@
+{
+  "type": "timeline",
+  "title": "100 倍燃烧率下 8.64 分钟触发告警，故障恢复后 4.28 分钟消警",
+  "subtitle": "99.9% (30 d) SLO、14.4x 阈值配 60 min 长窗与 5 min 短窗的触发及复位时序",
+  "source": "来源：Google SRE Workbook 第 5 章与 tools/arith.py burn_alert 复算输出",
+  "axis": {
+    "min": 0,
+    "max": 20,
+    "ticks": [0, 5, 8.64, 12, 16.28, 20],
+    "unit": "min"
+  },
+  "lanes": [
+    {
+      "label": "真实故障注入",
+      "spans": [
+        { "start": 0, "end": 12, "text": "100x 燃烧率持续 12 min", "tone": "risk", "emph": true },
+        { "start": 12, "end": 20, "text": "错误率归零", "tone": "good" }
+      ]
+    },
+    {
+      "label": "长窗 (60 min)",
+      "spans": [
+        { "start": 0, "end": 8.64, "text": "爬升 < 14.4x", "dashed": true },
+        { "start": 8.64, "end": 20, "text": "长窗维持 > 14.4x 拖尾", "tone": "contrast" }
+      ]
+    },
+    {
+      "label": "短窗 (5 min)",
+      "spans": [
+        { "start": 0, "end": 0.72, "text": "爬升", "dashed": true },
+        { "start": 0.72, "end": 16.28, "text": "短窗 > 14.4x", "tone": "main" },
+        { "start": 16.28, "end": 20, "text": "4.28 min 后跌破阈值", "tone": "good" }
+      ]
+    },
+    {
+      "label": "AND 组合告警",
+      "spans": [
+        { "start": 8.64, "end": 16.28, "text": "8.64 min 触发（耗预算 2.00%），16.28 min 消警", "tone": "risk" }
+      ]
+    }
+  ],
+  "markers": [
+    { "at": 8.64, "label": "8.64 min 触发", "tone": "risk" },
+    { "at": 16.28, "label": "恢复 +4.28 min 消警", "tone": "good" }
+  ],
+  "legend": [
+    { "label": "故障与告警激活", "tone": "risk" },
+    { "label": "短窗在位判定", "tone": "main" },
+    { "label": "止血与快速消警", "tone": "good" }
+  ]
+}

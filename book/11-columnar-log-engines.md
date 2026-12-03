@@ -6,19 +6,19 @@
 
 ## 导读 · 先给结论
 
-本篇与 `OBS-06`～`OBS-08` 共同镇守**高基数与存储引擎**维度，并为 `OBS-20` 的**信噪比与单位成本**治理奠定单价底座。应用日志单行含高精度时间戳、上下文标签、堆栈与 `trace_id`（`500 B`–`2 KiB`）。把全文检索引擎当成 PB 级日志仓，错配在于**读写倾斜度相差四个数量级**——生产日志超 `99%` 写入后直至 `30 d` 过期从未被查，被检索的窗口不足 `1%`：
+本篇与 `OBS-06`～`OBS-08` 共同镇守高基数与存储引擎维度，并为 `OBS-20` 的信噪比与单位成本治理奠定单价底座。应用日志单行含高精度时间戳、上下文标签、堆栈与 `trace_id`（`500 B`–`2 KiB`）。把全文检索引擎当成 PB 级日志仓，错配在于读写倾斜度相差四个数量级——生产日志超 `99%` 写入后直至 `30 d` 过期从未被查，被检索的窗口不足 `1%`：
 
-1. **全文倒排索引预付 `1.2x–2.0x` 空间税与 `30 GiB` 堆税**：Lucene 同时写入 FST 词典、Postings、DocValues 与 `_source` [[1]](https://lucene.apache.org/core/9_11_0/core/org/apache/lucene/codecs/lucene99/package-summary.html) [[3]](https://www.elastic.co/guide/en/elasticsearch/reference/current/tune-for-disk-usage.html)。`100 TB/day`、`30 d`（`3,000 TB` 裸量）按 `1.5x` × 双副本占 **`9,000 TB`**；受 `32 GiB` 压缩指针边界（锁定 **`30 GiB`** 堆）与每 GiB 堆上限 **`20` 个分片**制约 [[2]](https://www.elastic.co/guide/en/elasticsearch/reference/current/size-your-shards.html)，被迫铺开 **`> 180` 台**节点，段合并吞噬 **`50%`** IOPS。
-2. **「仅索引标签（Loki）」与「排序列存（ClickHouse）」砍掉全文倒排表**：Loki 仅索引低基数流标签（`< 1 MB/day`），流块直传对象存储获 **`5x–8x`** 压缩 [[8]](https://grafana.com/docs/loki/latest/get-started/architecture/)；ClickHouse、VictoriaLogs 与 Quickwit 按列拆分同构类型，靠 `LowCardinality` 字典与 `ZSTD` 达 **`10x–20x`** 压缩 [[10]](https://www.vldb.org/pvldb/vol17/p3731-schulze.pdf) [[11]](https://docs.victoriametrics.com/victorialogs/keyconcepts/) [[12]](https://quickwit.io/docs/overview/architecture)。`10 TB/day` 留存 `30 d` 切至 `12:1` 列存后，月度存储与跨区传输账单从 **`$75,000.00/mo`** 降至 **`$825.00/mo`**（Uber、Cloudflare、Shopee、eBay 均借此完成 PB 级迁移 [[4]](https://www.uber.com/blog/logging-cost-optimization/) [[5]](https://blog.cloudflare.com/http-analytics-for-6m-requests-per-second-using-clickhouse/) [[6]](https://clickhouse.com/blog/migrating-from-elasticsearch-to-clickhouse-shopee) [[7]](https://clickhouse.com/blog/ebay-observability-clickhouse)）。
-3. **无倒排表大海捞针靠「稀疏主键 + 块级 Bloom Filter」闭环**：MergeTree 每 **`8,192` 行**抽一条主键标记常驻内存 [[16]](https://clickhouse.com/docs/en/optimize/sparse-primary-indexes)，按基数由低到高排为 `ORDER BY (ServiceName, SeverityText, toStartOfMinute(Timestamp))`；高基数 `trace_id` 挂 `tokenbf_v1` 跳数索引 [[19]](https://clickhouse.com/docs/en/optimize/skipping-indexes)，每词项 **`10 bit`**（**`k = 7`** 哈希）即可跳过 **`99.18%`** 无关颗粒（假阳性 **`0.82%`**）[[18]](https://dl.acm.org/doi/10.1145/362686.362692)。
-4. **Bloom Filter 对高频公共词完全失效**：`"ERROR"`、`"timeout"`、`"POST"` 在每 `8,192` 行内必现，**`100%`** 颗粒真命中，读位图沦为纯额外开销；高频维度须拆成独立低基数列走主键或 `PREWHERE` [[20]](https://clickhouse.com/docs/en/optimize/prewhere)。
-5. **NVMe 热层（`0–3 d`）与 S3 冷层（`4–30 d`）解耦算力与容量**：本地 NVMe 扛高频合并与热查，满 **`3 d`** 经 `TTL MOVE TO VOLUME` 下沉 S3，满 **`30 d`** 整分区 `DROP` 零 I/O 淘汰 [[21]](https://clickhouse.com/docs/en/engines/table-engines/mergetree-family/mergetree#table_engine-mergetree-multiple-volumes) [[22]](https://clickhouse.com/docs/en/integrations/s3/s3-backed-mergetree)，配 `max_bytes_to_read = 50 GiB` 熔断无界冷扫 [[23]](https://clickhouse.com/docs/en/operations/settings/query-complexity)。
+1. **全文倒排索引预付 `1.2x–2.0x` 空间税与 `30 GiB` 堆税**：Lucene 同时写入 FST 词典、Postings、DocValues 与 `_source` [[1]](https://lucene.apache.org/core/9_11_0/core/org/apache/lucene/codecs/lucene99/package-summary.html) [[3]](https://www.elastic.co/guide/en/elasticsearch/reference/current/tune-for-disk-usage.html)。`100 TB/day`、`30 d`（`3,000 TB` 裸量）按 `1.5x` × 双副本占 `9,000 TB`；受 `32 GiB` 压缩指针边界（锁定 `30 GiB` 堆）与每 GiB 堆上限 `20` 个分片制约 [[2]](https://www.elastic.co/guide/en/elasticsearch/reference/current/size-your-shards.html)，被迫铺开 `> 180` 台节点，段合并吞噬 `50%` IOPS。
+2. **「仅索引标签（Loki）」与「排序列存（ClickHouse）」砍掉全文倒排表**：Loki 仅索引低基数流标签（`< 1 MB/day`），流块直传对象存储获 `5x–8x` 压缩 [[8]](https://grafana.com/docs/loki/latest/get-started/architecture/)；ClickHouse、VictoriaLogs 与 Quickwit 按列拆分同构类型，靠 `LowCardinality` 字典与 `ZSTD` 达 `10x–20x` 压缩 [[10]](https://www.vldb.org/pvldb/vol17/p3731-schulze.pdf) [[11]](https://docs.victoriametrics.com/victorialogs/keyconcepts/) [[12]](https://quickwit.io/docs/overview/architecture)。`10 TB/day` 留存 `30 d` 切至 `12:1` 列存后，月度存储与跨区传输账单从 `$75,000.00/mo` 降至 `$825.00/mo`（Uber、Cloudflare、Shopee、eBay 均借此完成 PB 级迁移 [[4]](https://www.uber.com/blog/logging-cost-optimization/) [[5]](https://blog.cloudflare.com/http-analytics-for-6m-requests-per-second-using-clickhouse/) [[6]](https://clickhouse.com/blog/migrating-from-elasticsearch-to-clickhouse-shopee) [[7]](https://clickhouse.com/blog/ebay-observability-clickhouse)）。
+3. **无倒排表大海捞针靠「稀疏主键 + 块级 Bloom Filter」闭环**：MergeTree 每 `8,192` 行抽一条主键标记常驻内存 [[16]](https://clickhouse.com/docs/en/optimize/sparse-primary-indexes)，按基数由低到高排为 `ORDER BY (ServiceName, SeverityText, toStartOfMinute(Timestamp))`；高基数 `trace_id` 挂 `tokenbf_v1` 跳数索引 [[19]](https://clickhouse.com/docs/en/optimize/skipping-indexes)，每词项 `10 bit`（`k = 7` 哈希）即可跳过 `99.18%` 无关颗粒（假阳性 `0.82%`）[[18]](https://dl.acm.org/doi/10.1145/362686.362692)。
+4. **Bloom Filter 对高频公共词完全失效**：`"ERROR"`、`"timeout"`、`"POST"` 在每 `8,192` 行内必现，`100%` 颗粒真命中，读位图沦为纯额外开销；高频维度须拆成独立低基数列走主键或 `PREWHERE` [[20]](https://clickhouse.com/docs/en/optimize/prewhere)。
+5. **NVMe 热层（`0–3 d`）与 S3 冷层（`4–30 d`）解耦算力与容量**：本地 NVMe 扛高频合并与热查，满 `3 d` 经 `TTL MOVE TO VOLUME` 下沉 S3，满 `30 d` 整分区 `DROP` 零 I/O 淘汰 [[21]](https://clickhouse.com/docs/en/engines/table-engines/mergetree-family/mergetree#table_engine-mergetree-multiple-volumes) [[22]](https://clickhouse.com/docs/en/integrations/s3/s3-backed-mergetree)，配 `max_bytes_to_read = 50 GiB` 熔断无界冷扫 [[23]](https://clickhouse.com/docs/en/operations/settings/query-complexity)。
 
 ---
 
 ## 第 1 章 · 全文倒排索引在百 TB 日志场景的三大物理墙
 
-在日增几百 GB 的中小集群中，Elasticsearch（底层为 Apache Lucene）凭借开箱即用的任意词检索统治了早期 ELK 栈。一旦微服务规模跨过 **`10 TB/day`～`100 TB/day`** 门槛，全文检索引擎为低延迟随机词项查询所设计的底层数据结构，会在磁盘空间、JVM 堆内存与后台 IOPS 三个维度同时撞墙 [[2]](https://www.elastic.co/guide/en/elasticsearch/reference/current/size-your-shards.html) [[4]](https://www.uber.com/blog/logging-cost-optimization/)。
+在日增几百 GB 的中小集群中，Elasticsearch（底层为 Apache Lucene）凭借开箱即用的任意词检索统治了早期 ELK 栈。一旦微服务规模跨过 `10 TB/day`～`100 TB/day` 门槛，全文检索引擎为低延迟随机词项查询所设计的底层数据结构，会在磁盘空间、JVM 堆内存与后台 IOPS 三个维度同时撞墙 [[2]](https://www.elastic.co/guide/en/elasticsearch/reference/current/size-your-shards.html) [[4]](https://www.uber.com/blog/logging-cost-optimization/)。
 
 ![全文倒排索引膨胀至原始体积 1.5 倍并在百 TB 撞穿堆内存墙](assets/11-columnar-log-engines/fig-01.svg)
 
@@ -31,43 +31,43 @@
 3. **倒排链表与位置（`.doc`/`.pos` Postings）**：每个词项关联文档号差值数组；若未改 `index_options: docs`，还额外记录词频与精确词位置（Positions），仅 `.pos` 即可吞掉裸日志 `20%–35%` 体积。
 4. **列式正排（`.dvd`/`.dvm` DocValues）与 BKD 树（`.kdd`）**：倒排表不支持 `GROUP BY` 或排序，所有 `keyword` 与数值字段又被复制一份列式 DocValues 与多维 BKD 树。
 
-四套结构叠加后，即便启用 `best_compression`（DEFLATE），单副本落盘仍达裸 JSON 的 **`1.2x–2.0x`**（中位数 **`1.5x`**）[[4]](https://www.uber.com/blog/logging-cost-optimization/) [[6]](https://clickhouse.com/blog/migrating-from-elasticsearch-to-clickhouse-shopee)。对照图 1 的 **`100 TB/day`**、保留 **`30 d`** 基准：
+四套结构叠加后，即便启用 `best_compression`（DEFLATE），单副本落盘仍达裸 JSON 的 `1.2x–2.0x`（中位数 `1.5x`）[[4]](https://www.uber.com/blog/logging-cost-optimization/) [[6]](https://clickhouse.com/blog/migrating-from-elasticsearch-to-clickhouse-shopee)。对照图 1 的 `100 TB/day`、保留 `30 d` 基准：
 
 $$
 V_{\text{raw}} = 100\text{ TB/day} \times 30\text{ d} = 3{,}000\text{ TB}\quad(\text{3.0 PB 裸日志})
 $$
 
-按单副本 **`1.5x`** 计单份索引达 **`4,500 TB`**；生产开启 `number_of_replicas: 1`（`1` 主 + `1` 副独立分词合并），物理磁盘直接翻倍至 **`9,000 TB`**。这等于为占比不到 **`1%`** 的任意词全文检索，迫使 **`100%`** 日志承担 `3` 倍于裸体积的双副本存储与双份分词 CPU 开销。
+按单副本 `1.5x` 计单份索引达 `4,500 TB`；生产开启 `number_of_replicas: 1`（`1` 主 + `1` 副独立分词合并），物理磁盘直接翻倍至 `9,000 TB`。这等于为占比不到 `1%` 的任意词全文检索，迫使 `100%` 日志承担 `3` 倍于裸体积的双副本存储与双份分词 CPU 开销。
 
 ### 1.2 `30 GiB` JVM 压缩指针墙、段内存常驻与后台合并写放大
 
-比磁盘账单更先击穿防线的是 **JVM 堆内存墙与 GC 停顿** [[2]](https://www.elastic.co/guide/en/elasticsearch/reference/current/size-your-shards.html)。64 位 HotSpot JVM 在 `-Xmx` 小于 **`32 GiB`** 时启用压缩对象指针（Compressed OOPs），用 `32-bit` 偏移寻址节省约 `30%` 指针内存；一旦跨过 `32 GiB` 退化为 `64-bit` 宽指针，`-Xmx=40g` 可容纳的有效对象数反而少于 `-Xmx=30g`。因此官方铁律将单节点堆硬锁在 **`30 GiB`** 左右。
+比磁盘账单更先击穿防线的是 JVM 堆内存墙与 GC 停顿 [[2]](https://www.elastic.co/guide/en/elasticsearch/reference/current/size-your-shards.html)。64 位 HotSpot JVM 在 `-Xmx` 小于 `32 GiB` 时启用压缩对象指针（Compressed OOPs），用 `32-bit` 偏移寻址节省约 `30%` 指针内存；一旦跨过 `32 GiB` 退化为 `64-bit` 宽指针，`-Xmx=40g` 可容纳的有效对象数反而少于 `-Xmx=30g`。因此官方铁律将单节点堆硬锁在 `30 GiB` 左右。
 
 在这 `30 GiB` 堆内，写入缓冲、Bulk 队列、Fielddata 缓存与数千分片的段元数据剧烈争抢 [[2]](https://www.elastic.co/guide/en/elasticsearch/reference/current/size-your-shards.html)：
 
-- **分片上限锁死单机密度**：`refresh_interval: 1s` 每秒刷出新段，后台 TieredMergePolicy 持续合并小段。即便 FST 主体已迁入堆外 `mmap`，SegmentReader、动态字段映射（详见 `OBS-10`）与 LiveDocs 仍在堆内占固定开销。官方限定**每 GiB 堆承载分片数 `≤ 20` 个**、单分片 `30–50 GB`：`9,000 TB` 按 `50 GB`/分片切出 `180,000` 个分片，按 `30 GiB × 20 = 600` 分片/节点上限，集群被迫铺开至 **`> 180` 台**数据节点。
-- **段合并抢占与 Old GC 雪崩**：后台段合并持续重写磁盘，吞噬 **`50%`** 以上本地 IOPS；故障期拉取大跨度高基数 `terms` 聚合极易推高老年代触发 **`> 10 s`** Old GC 停顿，导致节点心跳超时掉线与跨可用区分片重平衡风暴。
+- **分片上限锁死单机密度**：`refresh_interval: 1s` 每秒刷出新段，后台 TieredMergePolicy 持续合并小段。即便 FST 主体已迁入堆外 `mmap`，SegmentReader、动态字段映射（详见 `OBS-10`）与 LiveDocs 仍在堆内占固定开销。官方限定每 GiB 堆承载分片数 `≤ 20` 个、单分片 `30–50 GB`：`9,000 TB` 按 `50 GB`/分片切出 `180,000` 个分片，按 `30 GiB × 20 = 600` 分片/节点上限，集群被迫铺开至 `> 180` 台数据节点。
+- **段合并抢占与 Old GC 雪崩**：后台段合并持续重写磁盘，吞噬 `50%` 以上本地 IOPS；故障期拉取大跨度高基数 `terms` 聚合极易推高老年代触发 `> 10 s` Old GC 停顿，导致节点心跳超时掉线与跨可用区分片重平衡风暴。
 
 ---
 
 ## 第 2 章 · 架构范式转移：仅索引标签（Loki）vs 排序列式压缩（ClickHouse）
 
-看清「为 `1%` 查询给 `100%` 文本建全文倒排表」的代价后，2018 年以来开源可观测社区演化出两条截然不同的破局路线：一条以 **Grafana Loki** 为代表，彻底抛弃日志正文索引，只索引容器流标签 [[8]](https://grafana.com/docs/loki/latest/get-started/architecture/)；另一条以 **ClickHouse**、**VictoriaLogs** 与 **Quickwit** 为代表，将 OLAP 列式存储、同构类型编码与轻量跳数索引引入日志底座 [[10]](https://www.vldb.org/pvldb/vol17/p3731-schulze.pdf) [[11]](https://docs.victoriametrics.com/victorialogs/keyconcepts/) [[12]](https://quickwit.io/docs/overview/architecture)。
+看清「为 `1%` 查询给 `100%` 文本建全文倒排表」的代价后，2018 年以来开源可观测社区演化出两条截然不同的破局路线：一条以 Grafana Loki 为代表，彻底抛弃日志正文索引，只索引容器流标签 [[8]](https://grafana.com/docs/loki/latest/get-started/architecture/)；另一条以 ClickHouse、VictoriaLogs 与 Quickwit 为代表，将 OLAP 列式存储、同构类型编码与轻量跳数索引引入日志底座 [[10]](https://www.vldb.org/pvldb/vol17/p3731-schulze.pdf) [[11]](https://docs.victoriametrics.com/victorialogs/keyconcepts/) [[12]](https://quickwit.io/docs/overview/architecture)。
 
 ![列式排序压缩兼具 12 倍体积缩减与亚秒级任意字段聚合](assets/11-columnar-log-engines/fig-02.svg)
 
 ### 2.1 三代引擎架构对照：Grafana Loki 标签流块与 ClickHouse 列式分块
 
-对照图 2 在 **`100 TB/day`**、**`30 d`** 留存（**`3,000 TB`** 裸量）下的三代引擎边界：
+对照图 2 在 `100 TB/day`、`30 d` 留存（`3,000 TB` 裸量）下的三代引擎边界：
 
-1. **第一代：全文倒排索引（Elasticsearch / OpenSearch）**：全字段构建 FST + Postings，体积倍率 **`1.2x–2.0x`**（按 **`1.5x`** 单份容量 **`4,500 TB`**）。命中词典单点定位 **`50–200 ms`**，但亿行聚合易触发 Fielddata 熔断，百 TB 级写放大与内存成本失控。
-2. **第二代：仅索引标签流（Grafana Loki + S3 Chunks）**：只提取 `{namespace="prod", app="checkout"}` 这类低基数标签生成 `64-bit` 流指纹，日索引体积 **`< 1 MB/day`**；同流日志拼成 `1–2 MiB` 文本块压缩直传 S3，压缩比 **`5x–8x`**（按 **`8x`** 单份容量 **`375.00 TB`**，借 S3 持久性免除引擎层双副本）[[8]](https://grafana.com/docs/loki/latest/get-started/architecture/)。
-   - **Loki 标签红线与全扫边界**：**严禁把 `trace_id`、`user_id`、`ip` 塞进流标签** [[9]](https://grafana.com/docs/loki/latest/get-started/labels/bp-labels/)，否则每个用户裂变出仅几行日志的微型 Chunk，引发 S3 `PUT` 风暴与压缩失效。遵守低基数原则后，若未知所属服务而跨全站 `10 TB` 裸扫 `{env="prod"} |= "4f9a2c8e"`，Loki 只能靠数百 Querier 分片并发拉取 S3 块暴力解压，受限于网卡与解压核数。
-3. **第三代：排序列存 + 块级跳数索引（ClickHouse / VictoriaLogs / Quickwit）**：按 OTel 日志模型 [[14]](https://opentelemetry.io/docs/specs/otel/logs/data-model/) 拆成独立物理列并排序写盘，仅维护每 **`8,192` 行**一条的稀疏主键与块级 Bloom Filter，达成 **`10x–20x`** 压缩（按 **`12x`** 单份容量仅 **`250.00 TB`**）[[10]](https://www.vldb.org/pvldb/vol17/p3731-schulze.pdf) [[15]](https://clickhouse.com/docs/en/observability/integrating-opentelemetry)。查 `trace_id` 跳过 **`99.18%`** 无关块，**`200–800 ms`** 返回；跑亿行 `GROUP BY` 聚合时根本不碰占体积 `80%` 的 `Body` 列，用 SIMD 直扫紧凑整数列亚秒返回。（VictoriaLogs 针对动态日志流引入自动分列块与内置词项过滤器 [[11]](https://docs.victoriametrics.com/victorialogs/keyconcepts/)；Quickwit 则以无状态 Rust Tantivy 分片 Split 直写 S3，将倒排体积压回裸日志的 `20%–30%` [[12]](https://quickwit.io/docs/overview/architecture)。）
+1. **第一代：全文倒排索引（Elasticsearch / OpenSearch）**：全字段构建 FST + Postings，体积倍率 `1.2x–2.0x`（按 `1.5x` 单份容量 `4,500 TB`）。命中词典单点定位 `50–200 ms`，但亿行聚合易触发 Fielddata 熔断，百 TB 级写放大与内存成本失控。
+2. **第二代：仅索引标签流（Grafana Loki + S3 Chunks）**：只提取 `{namespace="prod", app="checkout"}` 这类低基数标签生成 `64-bit` 流指纹，日索引体积 `< 1 MB/day`；同流日志拼成 `1–2 MiB` 文本块压缩直传 S3，压缩比 `5x–8x`（按 `8x` 单份容量 `375.00 TB`，借 S3 持久性免除引擎层双副本）[[8]](https://grafana.com/docs/loki/latest/get-started/architecture/)。
+   - **Loki 标签红线与全扫边界**：严禁把 `trace_id`、`user_id`、`ip` 塞进流标签 [[9]](https://grafana.com/docs/loki/latest/get-started/labels/bp-labels/)，否则每个用户裂变出仅几行日志的微型 Chunk，引发 S3 `PUT` 风暴与压缩失效。遵守低基数原则后，若未知所属服务而跨全站 `10 TB` 裸扫 `{env="prod"} |= "4f9a2c8e"`，Loki 只能靠数百 Querier 分片并发拉取 S3 块暴力解压，受限于网卡与解压核数。
+3. **第三代：排序列存 + 块级跳数索引（ClickHouse / VictoriaLogs / Quickwit）**：按 OTel 日志模型 [[14]](https://opentelemetry.io/docs/specs/otel/logs/data-model/) 拆成独立物理列并排序写盘，仅维护每 `8,192` 行一条的稀疏主键与块级 Bloom Filter，达成 `10x–20x` 压缩（按 `12x` 单份容量仅 `250.00 TB`）[[10]](https://www.vldb.org/pvldb/vol17/p3731-schulze.pdf) [[15]](https://clickhouse.com/docs/en/observability/integrating-opentelemetry)。查 `trace_id` 跳过 `99.18%` 无关块，`200–800 ms` 返回；跑亿行 `GROUP BY` 聚合时根本不碰占体积 `80%` 的 `Body` 列，用 SIMD 直扫紧凑整数列亚秒返回。（VictoriaLogs 针对动态日志流引入自动分列块与内置词项过滤器 [[11]](https://docs.victoriametrics.com/victorialogs/keyconcepts/)；Quickwit 则以无状态 Rust Tantivy 分片 Split 直写 S3，将倒排体积压回裸日志的 `20%–30%` [[12]](https://quickwit.io/docs/overview/architecture)。）
 
 ### 2.2 全链路存储与跨区传输成本算术（`tools/arith.py log_cost`）
 
-多可用区（Multi-AZ）云原生环境下，日志底座月度账单由**存储介质月租**与**跨可用区汇聚流量费**（AWS 等公有云跨 AZ 单价通常为 **`$0.01/GB`**，详见 `OBS-20`）组成。采集网关（`OBS-03`）开启批次 `ZSTD` 压缩后再跨区传输，可在网络与磁盘两端同时获益。
+多可用区（Multi-AZ）云原生环境下，日志底座月度账单由存储介质月租与跨可用区汇聚流量费（AWS 等公有云跨 AZ 单价通常为 `$0.01/GB`，详见 `OBS-20`）组成。采集网关（`OBS-03`）开启批次 `ZSTD` 压缩后再跨区传输，可在网络与磁盘两端同时获益。
 
 设日均裸日志量为 $`V_{\text{day}}`$（`TB/day`），留存天数为 $`D`$（`d`），压缩比为 $`R`$，对象存储月单价为 $`P_{\text{store}}`$（`$/TB-mo`），跨区流量单价为 $`P_{\text{az}}`$（`$/GB`）。`30` 天月度持久化容量 $`S_{\text{col}}`$、存储月费 $`C_{\text{store}}`$、未压缩跨区费 $`C_{\text{net,raw}}`$ 与端到端 ZSTD 总成本 $`C_{\text{total}}`$ 满足：
 
@@ -81,7 +81,7 @@ $$
 
 ![列式 ZSTD 将月度存储与跨区传输总成本压降两个数量级](assets/11-columnar-log-engines/fig-03.svg)
 
-调用 `tools/arith.py log_cost` 对 **`10 TB/day`**、**`30 d`** 留存（**`300 TB`** 裸量，S3 **`$23/TB-mo`**、GP3 SSD **`$80/TB-mo`**、跨 AZ **`$0.01/GB`**）复算图 3 五组数字：
+调用 `tools/arith.py log_cost` 对 `10 TB/day`、`30 d` 留存（`300 TB` 裸量，S3 `$23/TB-mo`、GP3 SSD `$80/TB-mo`、跨 AZ `$0.01/GB`）复算图 3 五组数字：
 
 ```bash
 $ python3 tools/arith.py log_cost 10 30 8 23 0.01
@@ -93,47 +93,47 @@ columnar 20.00 TB ($460.00/mo), raw cross-AZ $3,000.00/mo, ZSTD total $660.00/mo
 ```
 
 逐行核对图 3（尚未计入计算节点节省）：
-- **ES 全文双副本热盘（`1.5x × 2 = 900 TB` GP3）**：存储 **`$72,000`** + 原始跨区 **`$3,000`**，合计 **`$75,000.00/mo`**；
-- **未压缩裸存 S3 + 原始跨区复制（`300 TB`）**：存储 **`$6,900`** + 跨区 **`$3,000`**，合计 **`$9,900.00/mo`**；
-- **Loki 对象存储流块（`8:1` ZSTD）**：落盘 **`37.50 TB`**（存储 **`$862.50`** + 跨区 **`$375.00`**），合计 **`$1,237.50/mo`**；
-- **ClickHouse 排序列存（`12:1`～`15:1` ZSTD）**：`12:1` 基线落盘 **`25.00 TB`**（存储 **`$575.00`** + 跨区 **`$250.00`**），合计 **`$825.00/mo`**；高同构 `15:1` 落盘 **`20.00 TB`**（存储 **`$460.00`** + 跨区 **`$200.00`**），仅 **`$660.00/mo`**，较双副本热盘压降 **`90.9x`～`113.6x`**！放大 `10` 倍至 **`100 TB/day`**（`log_cost 100 30 12 23 0.01`），月账单亦从 `$750,000/mo` 缩至 **`$8,250.00/mo`**（`250.00 TB` 存储 `$5,750.00/mo` + 跨区 `$2,500.00/mo`）。
+- **ES 全文双副本热盘（`1.5x × 2 = 900 TB` GP3）**：存储 `$72,000` + 原始跨区 `$3,000`，合计 `$75,000.00/mo`；
+- **未压缩裸存 S3 + 原始跨区复制（`300 TB`）**：存储 `$6,900` + 跨区 `$3,000`，合计 `$9,900.00/mo`；
+- **Loki 对象存储流块（`8:1` ZSTD）**：落盘 `37.50 TB`（存储 `$862.50` + 跨区 `$375.00`），合计 `$1,237.50/mo`；
+- **ClickHouse 排序列存（`12:1`～`15:1` ZSTD）**：`12:1` 基线落盘 `25.00 TB`（存储 `$575.00` + 跨区 `$250.00`），合计 `$825.00/mo`；高同构 `15:1` 落盘 `20.00 TB`（存储 `$460.00` + 跨区 `$200.00`），仅 `$660.00/mo`，较双副本热盘压降 `90.9x`～`113.6x`。放大 `10` 倍至 `100 TB/day`（`log_cost 100 30 12 23 0.01`），月账单亦从 `$750,000/mo` 缩至 `$8,250.00/mo`（`250.00 TB` 存储 `$5,750.00/mo` + 跨区 `$2,500.00/mo`）。
 
 ### 2.3 为什么列式存储 + ZSTD 能压出 `10x–20x`：信息熵拆解与四大公开迁移复盘
 
-行式 JSON 块做 Gzip/LZ4 普遍停在 `4x–6x`，而 ClickHouse MergeTree 稳定压出 **`10x–20x`** [[10]](https://www.vldb.org/pvldb/vol17/p3731-schulze.pdf) [[13]](https://datatracker.ietf.org/doc/html/rfc8878)，关键在于**滑动窗口（`32–128 KiB`）内的同构字节局部性**（图 4）。
+行式 JSON 块做 Gzip/LZ4 普遍停在 `4x–6x`，而 ClickHouse MergeTree 稳定压出 `10x–20x` [[10]](https://www.vldb.org/pvldb/vol17/p3731-schulze.pdf) [[13]](https://datatracker.ietf.org/doc/html/rfc8878)，关键在于滑动窗口（`32–128 KiB`）内的同构字节局部性（图 4）。
 
 ![按列拆解同构类型并经排序字典编码达成 10 至 20 倍压缩](assets/11-columnar-log-engines/fig-04.svg)
 
 行式 JSON 把时间戳、键名与长异常栈交错混排，推远相邻行相同字段的匹配距离；列存先拆为独立 `.bin` 列文件，再在 `ZSTD(1)` 前叠加类型专用编码 [[17]](https://clickhouse.com/docs/en/sql-reference/data-types/lowcardinality)：
-1. **`Timestamp` 列（`DateTime64(9) CODEC(DoubleDelta, ZSTD(1))`）**：按服务与分钟排序后，相邻 **`8,192` 行**二阶时间差趋零，落盘 **`< 2 B/行`**。
-2. **`ServiceName` / `SeverityText`（`LowCardinality(String)`）**：将重复枚举字符串映射为紧凑整数索引，叠加主键排序后的连续相同值，游程编码（RLE）压出超 **`100x`** 压缩比。
-3. **`Body` 与属性列（`CODEC(ZSTD(1))`）**：同一服务的连续 `8,192` 行共享日志模板与异常栈前缀，RFC 8878 **`ZSTD(1)`** 以有限状态熵消除 `> 90%` 重复字节，且解压速率达 `> 1.2 GB/s/core` [[13]](https://datatracker.ietf.org/doc/html/rfc8878)。
+1. **`Timestamp` 列（`DateTime64(9) CODEC(DoubleDelta, ZSTD(1))`）**：按服务与分钟排序后，相邻 `8,192` 行二阶时间差趋零，落盘 `< 2 B/行`。
+2. **`ServiceName` / `SeverityText`（`LowCardinality(String)`）**：将重复枚举字符串映射为紧凑整数索引，叠加主键排序后的连续相同值，游程编码（RLE）压出超 `100x` 压缩比。
+3. **`Body` 与属性列（`CODEC(ZSTD(1))`）**：同一服务的连续 `8,192` 行共享日志模板与异常栈前缀，RFC 8878 `ZSTD(1)` 以有限状态熵消除 `> 90%` 重复字节，且解压速率达 `> 1.2 GB/s/core` [[13]](https://datatracker.ietf.org/doc/html/rfc8878)。
 
 四家大规模互联网企业的公开迁移报告印证了列式收益：
-- **Uber（PB 级 ELK 迁 ClickHouse）**[[4]](https://www.uber.com/blog/logging-cost-optimization/)：面对每日数十至上百 TB JSON 日志，迁入按服务与时间排序的 MergeTree + ZSTD 后达成 **`> 10x` 压缩率**，平台总拥有成本下降超 **`50%–70%`**。
-- **Cloudflare（`6,000,000 req/s` HTTP 日志）**[[5]](https://blog.cloudflare.com/http-analytics-for-6m-requests-per-second-using-clickhouse/)：每秒超 `600 万` 请求日志经类型化列、`LowCardinality` 与 `ZSTD` 压实，实现 **`12x–18x` 压缩比**与亚秒级多租户下钻。
-- **Shopee（PB 级日志重构）**[[6]](https://clickhouse.com/blog/migrating-from-elasticsearch-to-clickhouse-shopee)：数百节点 ES 迁往 ClickHouse 热冷分层架构后，单份体积缩减约 **`10x`**、CPU 核数省 **`40%`**，根治大促 Old GC 掉线。
+- **Uber（PB 级 ELK 迁 ClickHouse）**[[4]](https://www.uber.com/blog/logging-cost-optimization/)：面对每日数十至上百 TB JSON 日志，迁入按服务与时间排序的 MergeTree + ZSTD 后达成 `> 10x` 压缩率，平台总拥有成本下降超 `50%–70%`。
+- **Cloudflare（`6,000,000 req/s` HTTP 日志）**[[5]](https://blog.cloudflare.com/http-analytics-for-6m-requests-per-second-using-clickhouse/)：每秒超 `600 万` 请求日志经类型化列、`LowCardinality` 与 `ZSTD` 压实，实现 `12x–18x` 压缩比与亚秒级多租户下钻。
+- **Shopee（PB 级日志重构）**[[6]](https://clickhouse.com/blog/migrating-from-elasticsearch-to-clickhouse-shopee)：数百节点 ES 迁往 ClickHouse 热冷分层架构后，单份体积缩减约 `10x`、CPU 核数省 `40%`，根治大促 Old GC 掉线。
 - **eBay（统一日志与链路列存）**[[7]](https://clickhouse.com/blog/ebay-observability-clickhouse)：以稀疏主键与跳数索引承接每日数百 TB 日志与 Span，同等硬件下将在线保留期延长数倍。
 
 ---
 
 ## 第 3 章 · 无倒排表的大海捞针：稀疏主键、`8,192` 行颗粒与 Bloom Filter 算术
 
-砍掉全文倒排表省下九成存储后，值班排障必须在 **`10 亿` 行**（`1,000,000,000` 行）日志中搜一个 `trace_id` 或 `order_id` 并守住 **`200–800 ms`** 响应。列式引擎靠「三层渐进剪枝 + 两阶段列延迟物化」达成这一目标（图 5）[[16]](https://clickhouse.com/docs/en/optimize/sparse-primary-indexes) [[19]](https://clickhouse.com/docs/en/optimize/skipping-indexes)。
+砍掉全文倒排表省下九成存储后，值班排障必须在 `10 亿` 行（`1,000,000,000` 行）日志中搜一个 `trace_id` 或 `order_id` 并守住 `200–800 ms` 响应。列式引擎靠「三层渐进剪枝 + 两阶段列延迟物化」达成这一目标（图 5）[[16]](https://clickhouse.com/docs/en/optimize/sparse-primary-indexes) [[19]](https://clickhouse.com/docs/en/optimize/skipping-indexes)。
 
 ![稀疏主键与跳数索引三层剪枝免除倒排表达成亚秒定位](assets/11-columnar-log-engines/fig-05.svg)
 
 ### 3.1 `ORDER BY` 排序键铁律：为什么高精度 `Timestamp` 放第一列会让稀疏索引彻底报废
 
-ClickHouse MergeTree 的最小物理读取单元为**颗粒（Granule）**，默认 `index_granularity = 8192`（每 **`8,192` 行**一个颗粒）[[16]](https://clickhouse.com/docs/en/optimize/sparse-primary-indexes)。稀疏主键文件 `primary.cidx` 每隔 `8,192` 行抽取第 `0` 行主键值写入一条索引标记（Mark）。单分区 **`10 亿` 行**产生的标记数 $`M`$ 为：
+ClickHouse MergeTree 的最小物理读取单元为颗粒（Granule），默认 `index_granularity = 8192`（每 `8,192` 行一个颗粒）[[16]](https://clickhouse.com/docs/en/optimize/sparse-primary-indexes)。稀疏主键文件 `primary.cidx` 每隔 `8,192` 行抽取第 `0` 行主键值写入一条索引标记（Mark）。单分区 `10 亿` 行产生的标记数 $`M`$ 为：
 
 $$
 M = \left\lceil \frac{1{,}000{,}000{,}000}{8{,}192} \right\rceil = 122{,}071\text{ 个标记}
 $$
 
-`122,071` 个标记体积 **`< 4 MiB`**（索引体积缩小 **`8,192` 倍**），常驻内存微秒级二分定位，再经 `.cmrk2` 映射至 `.bin` 列块偏移。但剪枝效率完全取决于 `ORDER BY` 列顺序：
+`122,071` 个标记体积 `< 4 MiB`（索引体积缩小 `8,192` 倍），常驻内存微秒级二分定位，再经 `.cmrk2` 映射至 `.bin` 列块偏移。但剪枝效率完全取决于 `ORDER BY` 列顺序：
 
-- **反模式 `ORDER BY (Timestamp, ServiceName)`**：每秒写入 `500,000` 行时，`8,192` 行仅跨 `16.4 ms`，混杂全部 `300` 个服务的日志。查询近 **`15 min`**（`PARTITION BY toDate` 已跳开 **`29 d`** 旧分区）且 `ServiceName = 'checkout'` 时，该窗口内每个颗粒都散落着几行 `checkout`，颗粒跳过率 **`< 5%`**，被迫读出全部颗粒且压缩比腰斩。
+- **反模式 `ORDER BY (Timestamp, ServiceName)`**：每秒写入 `500,000` 行时，`8,192` 行仅跨 `16.4 ms`，混杂全部 `300` 个服务的日志。查询近 `15 min`（`PARTITION BY toDate` 已跳开 `29 d` 旧分区）且 `ServiceName = 'checkout'` 时，该窗口内每个颗粒都散落着几行 `checkout`，颗粒跳过率 `< 5%`，被迫读出全部颗粒且压缩比腰斩。
 - **黄金准则：按基数由低到高排列，并将排序时间截断至分钟桶** [[15]](https://clickhouse.com/docs/en/observability/integrating-opentelemetry)：
 
 $$
@@ -177,19 +177,19 @@ SETTINGS index_granularity = 8192,
          ttl_only_drop_parts = 1;
 ```
 
-注意查询执行引擎的两阶段过滤机制 **`PREWHERE`** [[20]](https://clickhouse.com/docs/en/optimize/prewhere)：当稀疏主键与跳数索引筛选出幸存的 **`0.82%`** 颗粒后，引擎并不会傻傻地把占磁盘体积 `80%` 的 `Body` 和 `LogAttributes` 宽列同步解压出来，而是先单独读取并扫描极窄的过滤谓词列（如 `TraceId = '4bf92f3577b34da6a3ce929d0e0e4736'`），只有某一行真正匹配，才按行号去解压对应的 `Body` 列块。这使未命中行的宽列解压 CPU 开销直接归零。
+注意查询执行引擎的两阶段过滤机制 `PREWHERE` [[20]](https://clickhouse.com/docs/en/optimize/prewhere)：当稀疏主键与跳数索引筛选出幸存的 `0.82%` 颗粒后，引擎并不会傻傻地把占磁盘体积 `80%` 的 `Body` 和 `LogAttributes` 宽列同步解压出来，而是先单独读取并扫描极窄的过滤谓词列（如 `TraceId = '4bf92f3577b34da6a3ce929d0e0e4736'`），只有某一行真正匹配，才按行号去解压对应的 `Body` 列块。这使未命中行的宽列解压 CPU 开销直接归零。
 
 ### 3.3 Bloom Filter 跳数索引算术：位宽 $`b`$、最优哈希数 $`k`$ 与颗粒跳过率（`tools/arith.py bloom_skip`）
 
-`TraceId` 与 `Body` 中的 `order_id` 基数达数十亿，放入 `ORDER BY` 会打碎同构压缩。ClickHouse 在每 `G` 个颗粒（`GRANULARITY G`，`G = 1` 为 `8,192` 行，`G = 2` 为 `16,384` 行）上构建紧凑位图——**Bloom Filter 跳数索引（`tokenbf_v1` / `ngrambf_v1`）**[[18]](https://dl.acm.org/doi/10.1145/362686.362692) [[19]](https://clickhouse.com/docs/en/optimize/skipping-indexes)。
+`TraceId` 与 `Body` 中的 `order_id` 基数达数十亿，放入 `ORDER BY` 会打碎同构压缩。ClickHouse 在每 `G` 个颗粒（`GRANULARITY G`，`G = 1` 为 `8,192` 行，`G = 2` 为 `16,384` 行）上构建紧凑位图——Bloom Filter 跳数索引（`tokenbf_v1` / `ngrambf_v1`）[[18]](https://dl.acm.org/doi/10.1145/362686.362692) [[19]](https://clickhouse.com/docs/en/optimize/skipping-indexes)。
 
-设单索引块内去重后的唯一词项数为 $`n`$，分配给该块的位图总比特数为 $`m = 8 \times \text{size\_bytes}`$，则每词项分配位宽为 $`b = m / n`$（`bits/elem`）。按 Bloom (1970) 推导 [[18]](https://dl.acm.org/doi/10.1145/362686.362692)，最优哈希数 $`k^*`$ 与查询不在块内词项时的**假阳性率 $`p_{\text{fp}}`$** 为：
+设单索引块内去重后的唯一词项数为 $`n`$，分配给该块的位图总比特数为 $`m = 8 \times \text{size\_bytes}`$，则每词项分配位宽为 $`b = m / n`$（`bits/elem`）。按 Bloom (1970) 推导 [[18]](https://dl.acm.org/doi/10.1145/362686.362692)，最优哈希数 $`k^*`$ 与查询不在块内词项时的假阳性率 $`p_{\text{fp}}`$ 为：
 
 $$
 k^* = \mathrm{round}(b \cdot \ln 2) \approx \mathrm{round}(0.6931 \cdot b), \qquad p_{\text{fp}}(b, k) = \left(1 - e^{-k / b}\right)^{k}
 $$
 
-因假阴性恒为 `0`，无关颗粒被一步跳过的概率（**颗粒跳过率**）严格等于 $`S_{\text{skip}} = 1 - p_{\text{fp}}`$。
+因假阴性恒为 `0`，无关颗粒被一步跳过的概率（颗粒跳过率）严格等于 $`S_{\text{skip}} = 1 - p_{\text{fp}}`$。
 
 ![每词项分配 10 比特即可让 Bloom 过滤器跳过 99.18% 无关颗粒](assets/11-columnar-log-engines/fig-06.svg)
 
@@ -206,31 +206,31 @@ b=16 -> k=11 hashes, false positive 0.05%, granule skip 99.95%
 ```
 
 据此敲定生产定参准则：
-1. **过窄区（`b = 4`，`k = 3`）**：假阳性 **`14.69%`**（跳过 **`85.31%`**）；升至 `b = 6`（`k = 4`）与 `b = 8`（`k = 6`）时跳过率达 **`94.39%`**（假阳性 **`5.61%`**）与 **`97.84%`**（假阳性 **`2.16%`**）。
-2. **黄金甜点（`b = 10`，`k = 7`）**：每词项仅 **`10 bit`（`1.25 B`）**，假阳性降至 **`0.82%`**，跳过 **`99.18%`** 无关颗粒。以 `GRANULARITY 1`（`8,192` 行）含 $`n \approx 12{,}800`$ 个唯一 `TraceId` 计，设 `size_bytes = 16384`（$`b = 10.24\text{ bits/elem}`$，`k = 7`），均摊每行仅增 `2 B` 索引，即可把 `100 GiB` 列扫描压至 `0.82 GiB`，单查稳定在 **`200–800 ms`**。
-3. **递减区（`b = 12`，`k = 8` 跳过 `99.69%` / 假阳性 `0.31%`；`b = 16`，`k = 11` 跳过 `99.95%` / 假阳性 `0.05%`）**：$`b > 12`$ 后位图 I/O 与哈希开销逼近残余解压耗时，推荐锁定 **`b = 10`～`12`（`k = 7`～`8`）**。
+1. **过窄区（`b = 4`，`k = 3`）**：假阳性 `14.69%`（跳过 `85.31%`）；升至 `b = 6`（`k = 4`）与 `b = 8`（`k = 6`）时跳过率达 `94.39%`（假阳性 `5.61%`）与 `97.84%`（假阳性 `2.16%`）。
+2. **黄金甜点（`b = 10`，`k = 7`）**：每词项仅 `10 bit`（`1.25 B`），假阳性降至 `0.82%`，跳过 `99.18%` 无关颗粒。以 `GRANULARITY 1`（`8,192` 行）含 $`n \approx 12{,}800`$ 个唯一 `TraceId` 计，设 `size_bytes = 16384`（$`b = 10.24\text{ bits/elem}`$，`k = 7`），均摊每行仅增 `2 B` 索引，即可把 `100 GiB` 列扫描压至 `0.82 GiB`，单查稳定在 `200–800 ms`。
+3. **递减区（`b = 12`，`k = 8` 跳过 `99.69%` / 假阳性 `0.31%`；`b = 16`，`k = 11` 跳过 `99.95%` / 假阳性 `0.05%`）**：$`b > 12`$ 后位图 I/O 与哈希开销逼近残余解压耗时，推荐锁定 `b = 10`～`12`（`k = 7`～`8`）。
 
 ### 3.4 为什么 Bloom Filter 对 `"ERROR"` 或 `"timeout"` 等高频词彻底失效？
 
-给 `Body` 挂上 `tokenbf_v1` 后搜冷门单号飞快，但执行 `hasToken(Body, 'ERROR')` 或 `Body LIKE '%timeout%'` 反而比无索引慢 `15%`——根源在于**块级位图只回答「这 `8,192` 行整体是否含该词」，不定位具体行**（图 7）。
+给 `Body` 挂上 `tokenbf_v1` 后搜冷门单号飞快，但执行 `hasToken(Body, 'ERROR')` 或 `Body LIKE '%timeout%'` 反而比无索引慢 `15%`——根源在于块级位图只回答「这 `8,192` 行整体是否含该词」，不定位具体行（图 7）。
 
 ![跳数索引仅加速跨块稀疏词，查高频公共词会退化为全盘空转](assets/11-columnar-log-engines/fig-07.svg)
 
-设目标词在单行出现的概率为 $`p_{\text{row}}`$，则 `8,192` 行颗粒内**真实出现至少一次**的概率为：
+设目标词在单行出现的概率为 $`p_{\text{row}}`$，则 `8,192` 行颗粒内真实出现至少一次的概率为：
 
 $$
 P_{\text{hit}} = 1 - \left(1 - p_{\text{row}}\right)^{8{,}192}
 $$
 
-- **跨块稀疏词（左上黄金象限：`trace_id` / `order_id` / `req_id`）**：千万行仅现 `5` 行（$`p_{\text{row}} = 5 \times 10^{-7}`$），真实颗粒覆盖率 `< 0.1%`～`0.41%`，其余颗粒按 **`99.18%`** 跳过率一步淘汰，配 `GRANULARITY 1–2` 亚秒命中。
-- **高频公共词（右上失效象限：`"ERROR"` / `"timeout"` / `"POST"`）**：哪怕全站错误率仅 **`0.2%`**（$`p_{\text{row}} = 0.002`$），颗粒真实命中率亦高达 $`1 - 0.998^{8{,}192} \approx 100\%`$（远超 `> 95%`）！**`100%`** 颗粒均真含该词，位图跳过率为 **`0%`**，白读位图后再解压全部数据块。
-- **子串模糊陷阱（左下与右下象限：`ngrambf_v1`）**：搜路径片段 `'/v2/checkout/pay'` 需配 **`4-gram`** `ngrambf_v1(4, ...)` 并将位图扩至 **`32–64 KiB`** [[19]](https://clickhouse.com/docs/en/optimize/skipping-indexes)；查询词短于 **`4` 字符**自动旁路失效，而搜 `LIKE '%err%'` 或 `'%200%'` 会因高频短子串塞满位图令假阳性逼近 `100%`，须靠 `max_bytes_to_read` 熔断兜底。高频维度一律拆为独立 `LowCardinality` 列走主键或 `PREWHERE`。
+- **跨块稀疏词（左上黄金象限：`trace_id` / `order_id` / `req_id`）**：千万行仅现 `5` 行（$`p_{\text{row}} = 5 \times 10^{-7}`$），真实颗粒覆盖率 `< 0.1%`～`0.41%`，其余颗粒按 `99.18%` 跳过率一步淘汰，配 `GRANULARITY 1–2` 亚秒命中。
+- **高频公共词（右上失效象限：`"ERROR"` / `"timeout"` / `"POST"`）**：哪怕全站错误率仅 `0.2%`（$`p_{\text{row}} = 0.002`$），颗粒真实命中率亦高达 $`1 - 0.998^{8{,}192} \approx 100\%`$（远超 `> 95%`）。`100%` 颗粒均真含该词，位图跳过率为 `0%`，白读位图后再解压全部数据块。
+- **子串模糊陷阱（左下与右下象限：`ngrambf_v1`）**：搜路径片段 `'/v2/checkout/pay'` 需配 `4-gram` `ngrambf_v1(4, ...)` 并将位图扩至 `32–64 KiB` [[19]](https://clickhouse.com/docs/en/optimize/skipping-indexes)；查询词短于 `4` 字符自动旁路失效，而搜 `LIKE '%err%'` 或 `'%200%'` 会因高频短子串塞满位图令假阳性逼近 `100%`，须靠 `max_bytes_to_read` 熔断兜底。高频维度一律拆为独立 `LowCardinality` 列走主键或 `PREWHERE`。
 
 ---
 
 ## 第 4 章 · NVMe 热层 + S3 零拷贝冷层架构与慢查询熔断护栏
 
-列式压缩把 `100 TB/day`（`30 d`）的单份体积压到了 `250.00 TB`，但如果把 `30 d` 数据全放在单价 `$80/TB-mo` 的本地企业级 NVMe 或高 IOPS 云盘上，并且为了高可用在两个副本节点各自存一份本地盘，磁盘闲置成本依然可观。日志查询具有极强的**时间衰减局部性（Temporal Locality）**：生产统计表明，`> 90%` 的实时排障与告警下钻只查最近 `15 min`～`24 h`，`3 d` 以前的历史日志仅用于合规审计、月度复盘或跨周回归比对。
+列式压缩把 `100 TB/day`（`30 d`）的单份体积压到了 `250.00 TB`，但如果把 `30 d` 数据全放在单价 `$80/TB-mo` 的本地企业级 NVMe 或高 IOPS 云盘上，并且为了高可用在两个副本节点各自存一份本地盘，磁盘闲置成本依然可观。日志查询具有极强的时间衰减局部性（Temporal Locality）：生产统计表明，`> 90%` 的实时排障与告警下钻只查最近 `15 min`～`24 h`，`3 d` 以前的历史日志仅用于合规审计、月度复盘或跨周回归比对。
 
 ![本地 NVMe 抗热写热查，满 3 天异步零拷贝下沉 S3 省八成成本](assets/11-columnar-log-engines/fig-08.svg)
 
@@ -273,14 +273,14 @@ ClickHouse 通过多卷存储策略（Multi-Volume Storage Policy）与 S3-Backe
 ```
 
 对照图 8 拆解四项关键机制：
-1. **微批写入防 `Too many parts` 风暴**：每次 `INSERT` 产生独立 Part 目录；逐条直写会在数秒内冲破单分区 **`> 300` 个活跃 Part** 红线并报 `Too many parts (300)` 拒写 [[24]](https://clickhouse.com/docs/en/optimize/asynchronous-inserts)。必须在采集网关攒满 **`1–5 s`**（**`10,000–100,000` 行/批**）写入，或开启服务端 `async_insert=1`。
-2. **`0–3 d` 本地 NVMe 吸收合并与热查**：高频排序归并与近 **`15 min`** 故障排查（命中页缓存 **`300 ms`** 返回）全部留在本地 NVMe，零 S3 请求费。
-3. **满 `3 d` 下沉 S3 与 `4–30 d` 冻结**：Part 满 **`3 d`** 触发 `TTL MOVE TO VOLUME 'cold_s3'` 顺序上传，配 `prefer_not_to_merge=true` 禁止冷层重复合并 [[21]](https://clickhouse.com/docs/en/engines/table-engines/mergetree-family/mergetree#table_engine-mergetree-multiple-volumes)；计算存储分离下多副本共享 S3 对象，免除双盘成本 [[22]](https://clickhouse.com/docs/en/integrations/s3/s3-backed-mergetree)。
-4. **整块 `TTL DROP` 零 I/O 淘汰**：开启 `ttl_only_drop_parts = 1` 按天分区后，满 **`30 d`** 直接删除整块元数据或批量清理 S3 对象（**`TTL DROP`**），零重写 I/O。本地盘仅存 `10%` 热数据，综合存储成本再省**八成（`> 80%`）**；冷查经稀疏索引定位偏移后发 **`Range GET`** 拉入本地 `500 GiB` `s3_cache` 缓存复用。
+1. **微批写入防 `Too many parts` 风暴**：每次 `INSERT` 产生独立 Part 目录；逐条直写会在数秒内冲破单分区 `> 300` 个活跃 Part 红线并报 `Too many parts (300)` 拒写 [[24]](https://clickhouse.com/docs/en/optimize/asynchronous-inserts)。必须在采集网关攒满 `1–5 s`（`10,000–100,000` 行/批）写入，或开启服务端 `async_insert=1`。
+2. **`0–3 d` 本地 NVMe 吸收合并与热查**：高频排序归并与近 `15 min` 故障排查（命中页缓存 `300 ms` 返回）全部留在本地 NVMe，零 S3 请求费。
+3. **满 `3 d` 下沉 S3 与 `4–30 d` 冻结**：Part 满 `3 d` 触发 `TTL MOVE TO VOLUME 'cold_s3'` 顺序上传，配 `prefer_not_to_merge=true` 禁止冷层重复合并 [[21]](https://clickhouse.com/docs/en/engines/table-engines/mergetree-family/mergetree#table_engine-mergetree-multiple-volumes)；计算存储分离下多副本共享 S3 对象，免除双盘成本 [[22]](https://clickhouse.com/docs/en/integrations/s3/s3-backed-mergetree)。
+4. **整块 `TTL DROP` 零 I/O 淘汰**：开启 `ttl_only_drop_parts = 1` 按天分区后，满 `30 d` 直接删除整块元数据或批量清理 S3 对象（`TTL DROP`），零重写 I/O。本地盘仅存 `10%` 热数据，综合存储成本再省八成（`> 80%`）；冷查经稀疏索引定位偏移后发 `Range GET` 拉入本地 `500 GiB` `s3_cache` 缓存复用。
 
 ### 4.2 查询扫描熔断器与动态 JSON 列膨胀门禁
 
-为防漏写 `ServiceName` 的 **`30 d`** 无界查询打爆 S3 与节点内存，必须在只读 Profile 部署查询复杂度熔断器 [[23]](https://clickhouse.com/docs/en/operations/settings/query-complexity)：
+为防漏写 `ServiceName` 的 `30 d` 无界查询打爆 S3 与节点内存，必须在只读 Profile 部署查询复杂度熔断器 [[23]](https://clickhouse.com/docs/en/operations/settings/query-complexity)：
 
 ```sql
 CREATE SETTINGS PROFILE obs_log_query_guard SETTINGS
@@ -292,11 +292,11 @@ CREATE SETTINGS PROFILE obs_log_query_guard SETTINGS
 TO obs_grafana_reader;
 ```
 
-ClickHouse 先做完分区、稀疏主键与跳数索引裁剪，若剩余预估读取量 **`> 50 GiB`**（`max_bytes_to_read=50GiB`），在发起磁盘或 S3 I/O 前即刻熔断。同时须管控**动态 JSON 子列爆炸**：自由塞入随机键名会在单 Part 裂变出 **`> 1,000` 个**动态子列文件致后台 Merge OOM；应将核心字段提为顶层列，长尾属性放入 `Map(String,String)`（`Map(LowCardinality(String), String)`）或锁死 `JSON(max_dynamic_paths=256)`（上限 **`256`** 路）[[15]](https://clickhouse.com/docs/en/observability/integrating-opentelemetry)。
+ClickHouse 先做完分区、稀疏主键与跳数索引裁剪，若剩余预估读取量 `> 50 GiB`（`max_bytes_to_read=50GiB`），在发起磁盘或 S3 I/O 前即刻熔断。同时须管控动态 JSON 子列爆炸：自由塞入随机键名会在单 Part 裂变出 `> 1,000` 个动态子列文件致后台 Merge OOM；应将核心字段提为顶层列，长尾属性放入 `Map(String,String)`（`Map(LowCardinality(String), String)`）或锁死 `JSON(max_dynamic_paths=256)`（上限 `256` 路）[[15]](https://clickhouse.com/docs/en/observability/integrating-opentelemetry)。
 
 ![五类列式日志引擎生产故障的量化阈值与根治参数对照](assets/11-columnar-log-engines/fig-09.svg)
 
-图 9 汇总了**主键首列放纳秒时间（跳过率 `< 5%`）、高频小批写入（活跃 Part `> 300` 报 `Too many parts (300)`）、高频词建 Bloom 索引（`100%` 颗粒真命中）、动态 JSON 无上限（子列 `> 1,000`）与无界冷扫（预估扫 `> 50 GiB`）**五类故障的阈值与根治参数。
+图 9 汇总了主键首列放纳秒时间（跳过率 `< 5%`）、高频小批写入（活跃 Part `> 300` 报 `Too many parts (300)`）、高频词建 Bloom 索引（`100%` 颗粒真命中）、动态 JSON 无上限（子列 `> 1,000`）与无界冷扫（预估扫 `> 50 GiB`）五类故障的阈值与根治参数。
 
 ---
 
@@ -327,18 +327,18 @@ WHERE Timestamp >= now() - INTERVAL 1 HOUR
 
 线上巡检与故障止血逐条核验以下 12 项量化门禁：
 
-- [ ] **1. 巡检整表综合压缩比**：查 `system.parts_columns` 的 `uncompressed_bytes / compressed_bytes`。**判据**：OTel 日志稳定在 **`10x–20x`**（Loki 流块 **`5x–8x`**）；跌破 **`6x`** 排查主键失序或高熵随机串。
-- [ ] **2. 审计 `ORDER BY` 前缀基数梯度**：核查日志表主键定义。**判据**：前两列必须为基数 **`< 10,000`** 的枚举列（`ServiceName`、`SeverityText`）配 `toStartOfMinute(Timestamp)`；禁止纳秒 `Timestamp` 置首列致跳过率 **`< 5%`**。
-- [ ] **3. 监控单分区活跃 Part 水位**：采集 `MaxPartCountForPartition`。**判据**：稳态 **`< 80`**；超 **`150`**（上限 **`300`** 报 `Too many parts`）立即核查网关攒批 **`1–5 s`**（**`10,000–100,000` 行/批**）或开 `async_insert=1`。
-- [ ] **4. 严控 Loki 流标签基数**：采集 `loki_ingester_streams_created_total`。**判据**：单租户活跃流 **`< 100,000`**、单块均值 **`≥ 512 KiB`**，禁将 `trace_id`、`user_id`、`ip` 放入标签 [[9]](https://grafana.com/docs/loki/latest/get-started/labels/bp-labels/)。
-- [ ] **5. 核算 Bloom Filter 位宽**：按单块去重词项数运行 `tools/arith.py bloom_skip`。**判据**：位宽 **`b ≥ 10 bits/elem`**、**`k = 7`**（跳过率 **`≥ 99.18%`**，假阳性 **`≤ 0.82%`**）；跳过率 **`< 90%`** 时扩充字节数或收紧 `GRANULARITY` 至 **`1`**。
-- [ ] **6. 清退高频公共词上的无效跳数索引**：审计 `system.data_skipping_indices`。**判据**：`8,192` 行覆盖率 **`> 50%`** 的维度（`"ERROR"`、`"POST"`、`"timeout"`）一律提为 `LowCardinality` 列，删除冗余位图。
-- [ ] **7. 拦截短子串 `ngrambf_v1` 旁路查询**：校验挂载 `ngrambf_v1(4, ...)` 列的 `LIKE` 长度。**判据**：检索框强制输入 **`≥ 4` 字符**，阻断短串旁路触发全表解压。
-- [ ] **8. 限制半结构化动态子列数**：核查 `JSON` 或 `Map` 列配置。**判据**：锁定 `max_dynamic_paths ≤ 256`（或用 `Map(LowCardinality(String), String)`），防止子列 **`> 1,000` 个**导致合并 OOM。
-- [ ] **9. 守护 `hot_nvme` 空闲水位与冷迁进度**：查 `system.disks` 空闲率。**判据**：热盘空闲 **`≥ 20%`**（保留 `≥ 100 GiB`），确认 **`3 d`** 到期块准时迁入 `cold_s3` 且开启 `prefer_not_to_merge=true`。
-- [ ] **10. 开启 `ttl_only_drop_parts` 零重写淘汰**：核查表 `SETTINGS` 与按天分区。**判据**：`ttl_only_drop_parts = 1`，**`30 d`** 到期直接整块 `DROP`，零重写 I/O。
-- [ ] **11. 监控 S3 缓存命中率与 `Range GET` 速率**：采集 `FilesystemCacheHitRatio`。**判据**：本地 `s3_cache` 命中率 **`≥ 75%`**，单前缀 S3 `GET` **`< 1,500 req/s`**。
-- [ ] **12. 锁死只读账号 `max_bytes_to_read` 熔断器**：核验查询角色 Profile。**判据**：强制开启 `force_index_by_date = 1`、`max_execution_time ≤ 30` 与 `max_bytes_to_read ≤ 50 GiB`，在 **`< 5 ms`** 内拦截无界冷扫。
+- [ ] **1. 巡检整表综合压缩比**：查 `system.parts_columns` 的 `uncompressed_bytes / compressed_bytes`。判据：OTel 日志稳定在 `10x–20x`（Loki 流块 `5x–8x`）；跌破 `6x` 排查主键失序或高熵随机串。
+- [ ] **2. 审计 `ORDER BY` 前缀基数梯度**：核查日志表主键定义。判据：前两列必须为基数 `< 10,000` 的枚举列（`ServiceName`、`SeverityText`）配 `toStartOfMinute(Timestamp)`；禁止纳秒 `Timestamp` 置首列致跳过率 `< 5%`。
+- [ ] **3. 监控单分区活跃 Part 水位**：采集 `MaxPartCountForPartition`。判据：稳态 `< 80`；超 `150`（上限 `300` 报 `Too many parts`）立即核查网关攒批 `1–5 s`（`10,000–100,000` 行/批）或开 `async_insert=1`。
+- [ ] **4. 严控 Loki 流标签基数**：采集 `loki_ingester_streams_created_total`。判据：单租户活跃流 `< 100,000`、单块均值 `≥ 512 KiB`，禁将 `trace_id`、`user_id`、`ip` 放入标签 [[9]](https://grafana.com/docs/loki/latest/get-started/labels/bp-labels/)。
+- [ ] **5. 核算 Bloom Filter 位宽**：按单块去重词项数运行 `tools/arith.py bloom_skip`。判据：位宽 `b ≥ 10 bits/elem`、`k = 7`（跳过率 `≥ 99.18%`，假阳性 `≤ 0.82%`）；跳过率 `< 90%` 时扩充字节数或收紧 `GRANULARITY` 至 `1`。
+- [ ] **6. 清退高频公共词上的无效跳数索引**：审计 `system.data_skipping_indices`。判据：`8,192` 行覆盖率 `> 50%` 的维度（`"ERROR"`、`"POST"`、`"timeout"`）一律提为 `LowCardinality` 列，删除冗余位图。
+- [ ] **7. 拦截短子串 `ngrambf_v1` 旁路查询**：校验挂载 `ngrambf_v1(4, ...)` 列的 `LIKE` 长度。判据：检索框强制输入 `≥ 4` 字符，阻断短串旁路触发全表解压。
+- [ ] **8. 限制半结构化动态子列数**：核查 `JSON` 或 `Map` 列配置。判据：锁定 `max_dynamic_paths ≤ 256`（或用 `Map(LowCardinality(String), String)`），防止子列 `> 1,000` 个导致合并 OOM。
+- [ ] **9. 守护 `hot_nvme` 空闲水位与冷迁进度**：查 `system.disks` 空闲率。判据：热盘空闲 `≥ 20%`（保留 `≥ 100 GiB`），确认 `3 d` 到期块准时迁入 `cold_s3` 且开启 `prefer_not_to_merge=true`。
+- [ ] **10. 开启 `ttl_only_drop_parts` 零重写淘汰**：核查表 `SETTINGS` 与按天分区。判据：`ttl_only_drop_parts = 1`，`30 d` 到期直接整块 `DROP`，零重写 I/O。
+- [ ] **11. 监控 S3 缓存命中率与 `Range GET` 速率**：采集 `FilesystemCacheHitRatio`。判据：本地 `s3_cache` 命中率 `≥ 75%`，单前缀 S3 `GET` `< 1,500 req/s`。
+- [ ] **12. 锁死只读账号 `max_bytes_to_read` 熔断器**：核验查询角色 Profile。判据：强制开启 `force_index_by_date = 1`、`max_execution_time ≤ 30` 与 `max_bytes_to_read ≤ 50 GiB`，在 `< 5 ms` 内拦截无界冷扫。
 
 ## 延伸阅读
 

@@ -2,14 +2,14 @@
 
 > **一句话**：当异构 C++/Rust 二进制或黑盒组件难以承受 SDK 改造与 Sidecar 双跳代理税时，eBPF 可在内核套接字追踪点（`50–100 ns`）与用户态加密库边界（`1–3 μs`）零侵入还原 L7 RED 指标与 TLS 明文；但若忽视 HTTP/2 `4096 B` HPACK 动态表失步、`BPF_MAP_TYPE_RINGBUF` 突发容量算术、Go `2 KiB` 动态协程栈对 `uretprobe` 的破坏，或放任高频 `uprobe` 击穿整机 `2.0%` CPU 预算，探针本身就会沦为丢包黑洞甚至触发宿主崩溃。
 >
-> 🎯 **这篇文档解决什么问题**：全集群可观测推进常卡在存量二进制无法植入 SDK、Service Mesh Sidecar 吞掉 `10%`～`15%` 算力，以及 TLS 1.3 让旁路 `tcpdump` 彻底失明三道门槛前。本篇基于 Linux `6.x` 内核拆解 `Grafana Beyla`（OBI）、`Pixie` 与 `DeepFlow` 如何凭前 `256 B` 载荷推断 `HTTP/1.1`、`HTTP/2`、`gRPC`、`MySQL`、`PostgreSQL`、`Redis` 与 `Kafka` 协议，用 `arith.py ringbuf` 复算单环 `RingBuf` 零丢包容量，剖析 OpenSSL 与 Go `crypto/tls` 免私钥捕获明文的 ABI 工程，并给出 BTF `CO-RE` 移植与 `<2.0%` CPU 熔断门禁。
+> 🎯 **这篇文档解决什么问题**：全集群可观测推进常卡在存量二进制无法植入 SDK、Service Mesh Sidecar 吞掉 `10%`～`15%` 算力，以及 TLS 1.3 让旁路 `tcpdump` 无法解析明文三道门槛前。本篇基于 Linux `6.x` 内核拆解 `Grafana Beyla`（OBI）、`Pixie` 与 `DeepFlow` 如何凭前 `256 B` 载荷推断 `HTTP/1.1`、`HTTP/2`、`gRPC`、`MySQL`、`PostgreSQL`、`Redis` 与 `Kafka` 协议，用 `arith.py ringbuf` 复算单环 `RingBuf` 零丢包容量，剖析 OpenSSL 与 Go `crypto/tls` 免私钥捕获明文的 ABI 工程，并给出 BTF `CO-RE` 移植与 `<2.0%` CPU 熔断门禁。
 >
-> 使用方式：第 1 章拆解套接字层 RED 度量与 L7 状态机边界；第 2 章对比共享 `RingBuf` 与每核缓冲并推导 2 的幂容量算术；第 3 章剖析 OpenSSL `SSL_read`/`SSL_write` 与 Go 寄存器 ABI 及协程扩栈禁区；第 4 章解析 BTF `CO-RE` 与 Verifier `1,000,000` 指令上限；第 5 章建立 `8` vCPU 节点开销模型与三级熔断树；线上排障直翻第 6 章 12 条 Runbook。公开数据核对于 2026 年 12 月。
+> 使用方式：第 1 章拆解套接字层 RED 度量与 L7 状态机边界；第 2 章对比共享 `RingBuf` 与每核缓冲并推导 2 的幂容量算术；第 3 章剖析 OpenSSL `SSL_read`/`SSL_write` 与 Go 寄存器 ABI 及协程扩栈禁区；第 4 章解析 BTF `CO-RE` 与 Verifier `1,000,000` 指令上限；第 5 章建立 `8` vCPU 节点开销模型、三级熔断树与典型故障复盘；线上排障直翻第 6 章 12 条 Runbook。公开数据核对于 2026 年 12 月。
 
 ## 导读 · 先给结论
 
-- **eBPF 负责「广度兜底与明文旁路」，核心交易细粒度业务语义与跨队列因果仍需轻量 SDK 协同**。套接字探针免改代码即可补齐异构二进制的黄金指标（RED）[[3]](https://opentelemetry.io/docs/zero-code/obi/) [[4]](https://grafana.com/docs/beyla/latest/)；但中途挂载（Mid-stream Attach）存量 HTTP/2 连接会因缺失握手期 `4096 B` HPACK 动态表而丢失历史索引路由 [[8]](https://www.rfc-editor.org/rfc/rfc7541)。最佳实践是用 eBPF 守住 `100%` 节点拓扑基线，关键服务叠加轻量 API 透传 W3C `traceparent`。
-- **明文协议走内核 Syscall Tracepoint（`50–100 ns`），仅对 TLS 流量按目标 PID 精准挂载 `uprobe`（`1–3 μs`）**。系统调用追踪点在已陷入内核路径上以函数指针直调 JIT 机器码，单次仅 `50–100 ns` [[2]](https://docs.kernel.org/bpf/index.html) [[14]](https://www.brendangregg.com/bpf-performance-tools-book.html)；传统 `uprobe` 需将指令首字节改为 `0xcc`（`int3`）配合 XOL 单步槽引发两次软中断陷入，耗时升至 `1–3 μs` [[16]](https://docs.kernel.org/trace/uprobetracer.html) [[17]](https://lwn.net/Articles/978563/)。
+- **eBPF 负责「广度兜底与明文旁路」，核心交易细粒度业务语义与跨队列因果仍需轻量 SDK 协同**。套接字探针免改代码即可补齐异构二进制的黄金指标（RED）[[3]](https://opentelemetry.io/docs/zero-code/obi/) [[4]](https://grafana.com/docs/beyla/latest/)；但中途挂载（Mid-stream Attach）存量 HTTP/2 连接会因缺失握手期 `4096 B` HPACK 动态表而丢失历史索引路由 [[8]](https://datatracker.ietf.org/doc/html/rfc7541)。最佳实践是用 eBPF 守住 `100%` 节点拓扑基线，关键服务叠加轻量 API 透传 W3C `traceparent`。
+- **明文协议走内核 Syscall Tracepoint（`50–100 ns`），仅对 TLS 流量按目标 PID 精准挂载 `uprobe`（`1–3 μs`）**。系统调用追踪点在已陷入内核路径上以函数指针直调 JIT 机器码，单次仅 `50–100 ns` [[2]](https://docs.kernel.org/bpf/index.html) [[14]](https://www.brendangregg.com/bpf-performance-tools-book.html)；传统 `uprobe` 需将指令首字节改为 `0xcc`（`int3`）配合 XOL 单步槽引发两次软中断陷入，耗时升至 `1–3 μs` [[16]](https://docs.kernel.org/trace/uprobetracer.html) [[17]](https://lwn.net/Articles/1005662/)。
 - **Linux `5.8+` 单环 `BPF_MAP_TYPE_RINGBUF` 终结了每核 `PERF_EVENT_ARRAY` 的内存乘积浪费与跨核乱序**。`128` 核机器上旧式每核 `4 MiB` 缓冲需锁死 `512 MiB` 内存且跨核迁移易致响应早于请求 [[13]](https://docs.kernel.org/bpf/ringbuf.html)；改用全局单环 `RingBuf` 后，峰值 `500,000` 条/s、消费 `200,000` 条/s、突发 `200 ms`、单事件 `256 B` 时原始积压 `14.65 MiB`，单个 `16.00 MiB`（`16 MiB`）共享环即可池化实现零丢包与全局严格保序 [[13]](https://docs.kernel.org/bpf/ringbuf.html)。
 - **免私钥捕获 TLS 明文须严分 C 动态库与 Go 原生栈：Go 二进制严禁挂载内核 `uretprobe`**。OpenSSL 在 `SSL_write` 入口直读明文、在 `SSL_read` 入口按 `pid_tgid` 存缓冲指针并于 `uretprobe` 拷出 [[15]](https://docs.openssl.org/master/man3/SSL_read/)；而 Go `crypto/tls` 采用寄存器 ABI（Go `1.17+`）且协程初始栈仅 `2 KiB` [[18]](https://tip.golang.org/doc/asm)，篡改返回地址的 `uretprobe` 遇扩栈搬迁必致崩溃，必须扫描函数内全部 `RET` 指令偏移挂载普通入口 `uprobe` [[19]](https://opentelemetry.io/docs/zero-code/go/)。
 - **生产探针严守「整机 CPU `<2.0%`、RingBuf 丢包 `<0.1%`、一键卸载 Kill-Switch」三条红线**。`8` vCPU 节点上单请求 `2` 次 `uprobe`（截断 `256 B`、合计 `2.0 μs/请求`）在 `80,000 RPS`（`80k RPS`）处即触及 `2.0%` CPU 门禁；守护进程须每 `15 s` 轮询 `bpf_stats_enabled` 与丢包计数，越界自动降级。
@@ -101,11 +101,11 @@ int handle_sys_enter_write(struct trace_event_raw_sys_enter *ctx) {
 逐类拆解图 `fig-02` 中的协议状态边界：
 
 1. **`HTTP/1.1`（顺序流水线，单连接槽位 `64 B`）**：请求以 ASCII `GET `、`POST ` 起始，响应以 `HTTP/1.1 200` 起始。禁用 Pipelining 时单 `{tgid, fd}` 同一时刻仅一笔在途请求，`LRU_HASH` 仅存 `64 B` 队首时间戳与路由前缀，任意时刻挂载首包即识。
-2. **`HTTP/2` 与 `gRPC`（多路复用 + 动态压缩，单流槽位 `256 B`）**：RFC 9113 定义每帧以定长 `9 B` 二进制帧头起始（`24 bit` 长度 + `8 bit` 类型 + `8 bit` 标志 + `1 bit` 保留 + `31 bit` `StreamID`）[[7]](https://www.rfc-editor.org/rfc/rfc9113)。探针按 `{tgid, fd, stream_id}` 维护 `256 B` 流槽位，从 `HEADERS` 帧计时至带 `END_STREAM`（`0x1`）的末帧（gRPC 在末尾 Trailer 帧携带 `grpc-status`）[[4]](https://grafana.com/docs/beyla/latest/) [[7]](https://www.rfc-editor.org/rfc/rfc9113)。其最大硬伤是 中途挂载下的 HPACK 动态表失步：RFC 7541 采用 `61` 项静态表加每连接默认 `4096 B` 的有状态动态表压缩请求头 [[8]](https://www.rfc-editor.org/rfc/rfc7541)。若长连接早已建连并将 `:path: /pay.OrderService/Create` 编入动态表索引 `62`，后续 RPC 仅发送单字节 `0xbe`；半途重启挂载的 DaemonSet 因漏掉建连首个字面量帧，本地 `4096 B` 动态表为空，导致 `rpc.method` 退化为 `unknown` [[5]](https://docs.px.dev/about-pixie/what-is-pixie/) [[8]](https://www.rfc-editor.org/rfc/rfc7541)，须靠服务端 `MAX_CONNECTION_AGE` 定期重建连接自愈。
+2. **`HTTP/2` 与 `gRPC`（多路复用 + 动态压缩，单流槽位 `256 B`）**：RFC 9113 定义每帧以定长 `9 B` 二进制帧头起始（`24 bit` 长度 + `8 bit` 类型 + `8 bit` 标志 + `1 bit` 保留 + `31 bit` `StreamID`）[[7]](https://datatracker.ietf.org/doc/html/rfc9113)。探针按 `{tgid, fd, stream_id}` 维护 `256 B` 流槽位，从 `HEADERS` 帧计时至带 `END_STREAM`（`0x1`）的末帧（gRPC 在末尾 Trailer 帧携带 `grpc-status`）[[4]](https://grafana.com/docs/beyla/latest/) [[7]](https://datatracker.ietf.org/doc/html/rfc9113)。其最大硬伤是 中途挂载下的 HPACK 动态表失步：RFC 7541 采用 `61` 项静态表加每连接默认 `4096 B` 的有状态动态表压缩请求头 [[8]](https://datatracker.ietf.org/doc/html/rfc7541)。若长连接早已建连并将 `:path: /pay.OrderService/Create` 编入动态表索引 `62`，后续 RPC 仅发送单字节 `0xbe`；半途重启挂载的 DaemonSet 因漏掉建连首个字面量帧，本地 `4096 B` 动态表为空，导致 `rpc.method` 退化为 `unknown` [[5]](https://docs.px.dev/about-pixie/what-is-pixie/) [[8]](https://datatracker.ietf.org/doc/html/rfc7541)，须靠服务端 `MAX_CONNECTION_AGE` 定期重建连接自愈。
 3. **`MySQL` 与 `PostgreSQL`（包头定界与预处理盲区，单连接槽位 `128 B`）**：MySQL 以 `4 B` 包头起始（`3 B` 长度 + `1 B` 序号），序号 `0` 且首字节 `0x03`（`COM_QUERY`）开启计时，收到 `0x00`（OK）、`0xff`（ERR）或 `0xfe`（EOF）闭合 `128 B` 事务状态槽 [[9]](https://dev.mysql.com/doc/dev/mysql-server/latest/page_protocol_basic_packets.html)；PostgreSQL v3.0 以 `5 B` 帧头（`1 B` 类型如 `'Q'`/`'P'` + `4 B` 长度）配响应 `'Z'`（`ReadyForQuery`）闭合 [[10]](https://www.postgresql.org/docs/current/protocol-message-formats.html)。若中途挂载漏掉建连期的 `COM_STMT_PREPARE`，后续二进制 `COM_STMT_EXECUTE` 包内仅有 `stmt_id` 而无原始 SQL 文本 [[5]](https://docs.px.dev/about-pixie/what-is-pixie/)。
-4. **`Redis` 与 `Kafka`（管道队列与关联 ID，单连接槽位 `96 B`）**：Redis RESP 凭 `*`/`$`/`+`/`-` 前缀定界 [[11]](https://redis.io/docs/latest/develop/reference/protocol-spec/)，无请求 ID，Pipeline 并发时须在 `96 B` 管道深度计数槽内维护 FIFO 队列，丢包错位即清空重同步 [[6]](https://deepflow.io/docs/zh/about/overview/)；Kafka 头内含显式 `32 bit` `CorrelationId` [[12]](https://kafka.apache.org/protocol.html)，可直接按 `{tgid, fd, correlation_id}` 精准配对请求与响应。
+4. **`Redis` 与 `Kafka`（管道队列与关联 ID，单连接槽位 `96 B`）**：Redis RESP 凭 `*`/`$`/`+`/`-` 前缀定界 [[11]](https://redis.io/docs/latest/develop/reference/protocol-spec/)，无请求 ID，Pipeline 并发时须在 `96 B` 管道深度计数槽内维护 FIFO 队列，丢包错位即清空重同步 [[6]](https://deepflow.io/docs/zh/about/overview/)；Kafka 头内含显式 `32 bit` `CorrelationId` [[12]](https://kafka.apache.org/protocol/)，可直接按 `{tgid, fd, correlation_id}` 精准配对请求与响应。
 
-> **源头防高基数铁律**：提取出的原始 URL 或 SQL 严禁直接写入时序标签（动态 ID 会引爆倒排索引，见 [OBS-06](./06-tsdb-gorilla-internals.md) 与 `OBS-07`）。`Grafana Beyla` 在导出前通过前缀树与正则将数字段、UUID 折叠为 `/api/v2/users/{id}/orders/{id}`，并将 SQL 参数脱敏为 `?` [[3]](https://opentelemetry.io/docs/zero-code/obi/) [[4]](https://grafana.com/docs/beyla/latest/)。
+> **源头防高基数铁律**：提取出的原始 URL 或 SQL 切勿直接写入时序标签（动态 ID 会撑大倒排索引，见 [OBS-06](./06-tsdb-gorilla-internals.md) 与 `OBS-07`）。`Grafana Beyla` 在导出前通过前缀树与正则将数字段、UUID 折叠为 `/api/v2/users/{id}/orders/{id}`，并将 SQL 参数脱敏为 `?` [[3]](https://opentelemetry.io/docs/zero-code/obi/) [[4]](https://grafana.com/docs/beyla/latest/)。
 
 ---
 
@@ -256,13 +256,13 @@ int BPF_URETPROBE(probe_ssl_read_exit, int ret) {
 ![uprobe 触发两次软中断陷入使单次开销升至微秒级](assets/04-ebpf-zero-code-telemetry/fig-06.svg)
 
 1. **命中 `0xcc` 断点陷入 `#BP`**：挂载 `uprobe` 时，内核按写时复制将目标函数首字节替换为 `int3`（`0xcc`），线程执行至此触发 `#BP` 硬件异常，保存 `pt_regs` 陷入内核执行入口 BPF 程序 [[16]](https://docs.kernel.org/trace/uprobetracer.html)。
-2. **XOL 线外单步与二次陷入**：为安全执行原首条指令，内核在目标地址空间映射 XOL 单步槽，开启 `EFLAGS.TF` 返回用户态执行原指令后触发第二次 `#DB` 单步异常重回内核修正 `RIP` [[16]](https://docs.kernel.org/trace/uprobetracer.html)。叠加 `uretprobe` 返回跳板（Linux `6.11` 引入 `sys_uretprobe` 系统调用压缩了约 `30%`～`40%` 返回耗时 [[17]](https://lwn.net/Articles/978563/)），全链路仍需 `1–3 μs`。
+2. **XOL 线外单步与二次陷入**：为安全执行原首条指令，内核在目标地址空间映射 XOL 单步槽，开启 `EFLAGS.TF` 返回用户态执行原指令后触发第二次 `#DB` 单步异常重回内核修正 `RIP` [[16]](https://docs.kernel.org/trace/uprobetracer.html)。叠加 `uretprobe` 返回跳板（Linux `6.11` 在 x86_64 引入 `uretprobe()` 系统调用替代跳板陷阱，将返回探针耗时降低了约 `30%`，但旧版容器默认 `seccomp` 白名单若未放行该系统调用会导致被追踪进程异常终止 [[17]](https://lwn.net/Articles/1005662/)），全链路仍需 `1–3 μs`。
 
 观测 Go 原生二进制（静态链接 `crypto/tls.(*Conn).Read` / `Write`，不经 `libssl.so`）时，还须跨越三道专属硬障 [[18]](https://tip.golang.org/doc/asm) [[19]](https://opentelemetry.io/docs/zero-code/go/)：
 
 - **Go `1.17+` 寄存器 ABI**：参数不再压栈，x86_64 前 `9` 个整型参数依次走 `RAX`、`RBX`、`RCX`、`RDI`、`RSI`、`R8`～`R11` [[18]](https://tip.golang.org/doc/asm)。`(*Conn).Read(b []byte)` 中 `RAX` 为 `c`，切片拆为 `RBX`（`array`）、`RCX`（`len`）、`RDI`（`cap`），探针须解析 `.gosymtab` 按编译器版本适配偏移 [[19]](https://opentelemetry.io/docs/zero-code/go/)。
 - **协程跨线程迁移**：`Read` 阻塞唤醒后 Goroutine 可能迁往另一系统线程 M'，暂存 `buf` 的键须从 `R14` 寄存器读取 `runtime.g` 结构体的 `goid`，以 `{tgid, goid}` 配对 [[18]](https://tip.golang.org/doc/asm) [[19]](https://opentelemetry.io/docs/zero-code/go/)。
-- **`2 KiB` 动态扩栈引爆 `uretprobe` 崩溃**：Go 协程初始连续栈仅 `2 KiB` [[18]](https://tip.golang.org/doc/asm)；触发 `runtime.morestack` 倍增搬迁新栈时，运行时无法重写被内核 `uretprobe` 篡改的 XOL 返回地址槽，返回即触发 `SIGSEGV` 崩溃 [[4]](https://grafana.com/docs/beyla/latest/) [[19]](https://opentelemetry.io/docs/zero-code/go/)。铁律：Go 二进制严禁挂载内核 `uretprobe`，必须在加载期反汇编定位函数内全部 `RET`（`0xc3`）指令偏移，逐点挂载普通入口 `uprobe` 读取 `RAX` 返回值 [[19]](https://opentelemetry.io/docs/zero-code/go/)。
+- **`2 KiB` 动态扩栈触发 `uretprobe` 崩溃**：Go 协程初始连续栈仅 `2 KiB` [[18]](https://tip.golang.org/doc/asm)；触发 `runtime.morestack` 倍增搬迁新栈时，运行时无法重写被内核 `uretprobe` 篡改的 XOL 返回地址槽，返回即触发 `SIGSEGV` 崩溃 [[4]](https://grafana.com/docs/beyla/latest/) [[19]](https://opentelemetry.io/docs/zero-code/go/)。因此 Go 二进制不得挂载内核 `uretprobe`，需在加载期反汇编定位函数内全部 `RET`（`0xc3`）指令偏移，逐点挂载普通入口 `uprobe` 读取 `RAX` 返回值 [[19]](https://opentelemetry.io/docs/zero-code/go/)。
 
 ---
 
@@ -290,7 +290,9 @@ Ring 0 零崩溃底线由 BPF Verifier 在加载期静态证明 [[22]](https://d
 
 ---
 
-## 第 5 章 · 探针生产开销门禁、分级熔断树与公开故障复盘
+## 第 5 章 · 探针生产开销门禁、分级熔断树与典型故障复盘
+
+> 说明：本章第 5.3 节三例按内核与探针文档描述的机制构造，场景与数字为示意，不对应某一起公开事故。
 
 零侵入绝不等于零成本（cgroup 限流机制见 [`SRE-System`](https://zyaochen.github.io/sre-system/)）。缺乏预算护栏的探针在高吞吐节点上会吃掉 `10%`～`28%` 整机算力。
 
@@ -318,7 +320,7 @@ $$U_{\text{ebpf}} = \frac{R_{\text{rps}} \times c_{\text{req}}}{C \times 10^9} \
 - **RingBuf 丢包 `>0.1%`**：突发超出 `16 MiB` 缓冲时，先将载荷裁剪至 `256 B`（丢弃响应体仅留状态码）；持续丢包超 `60 s` 则停发逐包事件，降级为纯内核态 `PERCPU_HASH` 直方图聚合。
 - **目标异常或高危变更**：严禁对 Go 挂 `uretprobe`（锁定 `RET` 偏移探针）；遇异常立即触发一键 Kill-Switch 清理 `/sys/fs/bpf/`（`bpffs`）固定引用原子卸载字节码。
 
-### 5.3 三起公开 eBPF 零侵入遥测故障复盘
+### 5.3 三起典型 eBPF 零侵入遥测故障复盘
 
 1. **Go `1.21` 挂载 `uretprobe` 触发扩栈 `SIGSEGV` 重启风暴**：某自研 TLS 采集器对 Go `crypto/tls.(*Conn).Read` 挂载内核 `uretprobe`，晚高峰大量协程从 `2 KiB` 连续倍增搬迁栈帧时，被篡改的返回槽位引发 `SIGSEGV` 批量重启（同源机制见 `Grafana Beyla` 与 OTel Go 演进文档 [[4]](https://grafana.com/docs/beyla/latest/) [[19]](https://opentelemetry.io/docs/zero-code/go/)）。门禁：CI 封禁对含 `.gosymtab` 二进制注册 `uretprobe`，强制改用 `RET` 指令偏移 `uprobe`。
 2. **宿主机全局挂载 `libssl.so` 致网关节点 `18%` CPU 尖峰**：`8` vCPU 边缘节点为观测 `500 RPS` 后台容器误挂宿主机共享 `libssl.so` 全局 `uprobe`，同机 `300,000 RPS` Envoy 网关因共享同一页缓存每次读写均陷入 `#BP`/`#DB`，烧掉 `18%` CPU 使 P99 从 `8 ms` 涨至 `42 ms` [[16]](https://docs.kernel.org/trace/uprobetracer.html)。门禁：`uprobe` 必绑目标 `PID` 并配 `2.0%` CPU 熔断。
@@ -365,9 +367,9 @@ $$U_{\text{ebpf}} = \frac{R_{\text{rps}} \times c_{\text{req}}}{C \times 10^9} \
 
 [6] DeepFlow Authors. DeepFlow Documentation — Zero-Code Observability for Cloud-Native Microservices via eBPF (2024) [https://deepflow.io/docs/zh/about/overview/](https://deepflow.io/docs/zh/about/overview/)
 
-[7] Martin Thomson & Cory Benfield. RFC 9113: HTTP/2 — Binary Framing Layer and Stream Multiplexing (IETF, 2022) [https://www.rfc-editor.org/rfc/rfc9113](https://www.rfc-editor.org/rfc/rfc9113)
+[7] Martin Thomson & Cory Benfield. RFC 9113: HTTP/2 — Binary Framing Layer and Stream Multiplexing (IETF, 2022) [https://datatracker.ietf.org/doc/html/rfc9113](https://datatracker.ietf.org/doc/html/rfc9113)
 
-[8] Roberto Peon & Hervé Ruellan. RFC 7541: HPACK — Header Compression for HTTP/2 & Dynamic Table Synchronization (IETF, 2015) [https://www.rfc-editor.org/rfc/rfc7541](https://www.rfc-editor.org/rfc/rfc7541)
+[8] Roberto Peon & Hervé Ruellan. RFC 7541: HPACK — Header Compression for HTTP/2 & Dynamic Table Synchronization (IETF, 2015) [https://datatracker.ietf.org/doc/html/rfc7541](https://datatracker.ietf.org/doc/html/rfc7541)
 
 [9] MySQL Documentation. MySQL Client/Server Protocol — 4-Byte Packet Header and Command Phase Framing (2024) [https://dev.mysql.com/doc/dev/mysql-server/latest/page_protocol_basic_packets.html](https://dev.mysql.com/doc/dev/mysql-server/latest/page_protocol_basic_packets.html)
 
@@ -375,7 +377,7 @@ $$U_{\text{ebpf}} = \frac{R_{\text{rps}} \times c_{\text{req}}}{C \times 10^9} \
 
 [11] Redis Documentation. Redis Serialization Protocol (RESP2 / RESP3) Specification & Pipelining Semantics (2024) [https://redis.io/docs/latest/develop/reference/protocol-spec/](https://redis.io/docs/latest/develop/reference/protocol-spec/)
 
-[12] Apache Kafka Documentation. Kafka Wire Protocol Guide — RequestHeader CorrelationId and RecordBatch Framing (2024) [https://kafka.apache.org/protocol.html](https://kafka.apache.org/protocol.html)
+[12] Apache Kafka Documentation. Kafka Wire Protocol Guide — RequestHeader CorrelationId and RecordBatch Framing (2024) [https://kafka.apache.org/protocol/](https://kafka.apache.org/protocol/)
 
 [13] Andrii Nakryiko & Linux Kernel Documentation. BPF Ring Buffer — Lockless MPSC Design, Ordering, and Memory Efficiency vs Perf Buffer (2020) [https://docs.kernel.org/bpf/ringbuf.html](https://docs.kernel.org/bpf/ringbuf.html)
 
@@ -385,7 +387,7 @@ $$U_{\text{ebpf}} = \frac{R_{\text{rps}} \times c_{\text{req}}}{C \times 10^9} \
 
 [16] Linux Kernel Documentation. Uprobe-tracer: Uprobe-based Event Tracing & Execute-Out-Of-Line (XOL) Breakpoint Mechanism (2024) [https://docs.kernel.org/trace/uprobetracer.html](https://docs.kernel.org/trace/uprobetracer.html)
 
-[17] Jiri Olsa & Jonathan Corbet. Speeding up uretprobes with a dedicated system call (sys_uretprobe in Linux 6.11). LWN.net (2024) [https://lwn.net/Articles/978563/](https://lwn.net/Articles/978563/)
+[17] Jonathan Corbet. The trouble with the new uretprobes (`uretprobe()` system call in Linux 6.11). LWN.net (2025) [https://lwn.net/Articles/1005662/](https://lwn.net/Articles/1005662/)
 
 [18] Go Team. A Quick Guide to Go's Assembler & Internal Register-based Calling Convention (Go 1.17+) (2024) [https://tip.golang.org/doc/asm](https://tip.golang.org/doc/asm)
 

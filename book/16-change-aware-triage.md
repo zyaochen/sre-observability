@@ -8,8 +8,8 @@
 
 ## 导读 · 先给结论
 
-- **超过 `70%` 的生产事故直接由变更触发，告警响应首 `5 s` 必须先查时空变更交集** [[1]](https://sre.google/sre-book/effective-troubleshooting/) [[2]](https://sre.google/workbook/canarying-releases/)。把渐进发布、动态配置、特性开关、流量切重与弹性扩缩五大源头写入按 `(service, region, cell, start_time)` 排序的 ClickHouse 表，可在告警触发 `5 s` 内检索 `[-30 min, +2 min]` 窗口输出 `Top-3` 嫌疑事件，将止血耗时从人工盲查的 `42 min` 压至 `6 min`。
-- **自动金丝雀分析（ACA）必须采用「同步双生基线」取代「前后窗口对比」，并联合 `Welch's t`（或 `Mann-Whitney U`）与 `Cohen's d` 双门禁** [[11]](https://netflixtechblog.com/automated-canary-analysis-at-netflix-with-kayenta-3260bc7acc69) [[13]](https://doi.org/10.1093/biomet/34.1-2.28) [[14]](https://doi.org/10.1037/0033-2909.112.1.155)。前后对比会把早高峰 `+35%` 潮汐误判为退化；单看 `p < 0.01` 在 `n=50,000` 下会把 `20.0 ms → 20.2 ms` 算成 `t=+6.32` 引发假回滚。叠加 `|Cohen's d| ≥ 0.20` 与最小样本 `n_min=331` 才能兼顾灵敏度与零误杀。
+- **超过 `70%` 的生产事故直接由变更触发，告警响应首 `5 s` 应优先核查时空变更交集** [[1]](https://sre.google/sre-book/effective-troubleshooting/) [[2]](https://sre.google/workbook/canarying-releases/)。把渐进发布、动态配置、特性开关、流量切重与弹性扩缩五大源头写入按 `(service, region, cell, start_time)` 排序的 ClickHouse 表，可在告警触发 `5 s` 内检索 `[-30 min, +2 min]` 窗口输出 `Top-3` 嫌疑事件，将止血耗时从人工盲查的 `42 min` 压至 `6 min`。
+- **自动金丝雀分析（ACA）应采用「同步双生基线」取代「前后窗口对比」，并联合 `Welch's t`（或 `Mann-Whitney U`）与 `Cohen's d` 双门禁** [[11]](https://netflixtechblog.com/automated-canary-analysis-at-netflix-with-kayenta-3260bc7acc69) [[13]](https://doi.org/10.1093/biomet/34.1-2.28) [[14]](https://doi.org/10.1037/0033-2909.112.1.155)。前后对比会把早高峰 `+35%` 潮汐误判为退化；单看 `p < 0.01` 在 `n=50,000` 下会把 `20.0 ms → 20.2 ms` 算成 `t=+6.32` 引发假回滚。叠加 `|Cohen's d| ≥ 0.20` 与最小样本 `n_min=331` 才能兼顾灵敏度与低误杀。
 - **局部偏斜靠 `DIFF` 相对风险比（`RiskRatio`）剥离，级联风暴靠服务依赖图向被调叶子（Leaf-ward）收敛折叠** [[16]](https://www.bailis.org/papers/macrobase-sigmod2017.pdf) [[17]](https://www.vldb.org/pvldb/vol12/p419-abuzaid.pdf) [[18]](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/connector/servicegraphconnector)。全局报错 `3.2%`（`3,200/100,000`）时，`{az="use1-az2", version="v2.9"}` 以 `93.8%` 覆盖率与 `360.0x` 风险比直接浮出；末端 `redis-cart` 变更引发 `50` 条超时告警时，向叶子深搜可自动抑制上游 `49` 条症状告警（折叠率 `98.0%`，即 `98%`）。
 
 本文紧扣四个维度：信噪比与单位成本靠 `5 s` 对齐、`Cohen's d` 防误杀与 `98%` 告警折叠消除无效战情消耗；信号保真与口径靠同步双生基线剥离潮汐与 JIT 预热偏差；高基数与存储引擎借 ClickHouse 稀疏索引与 Span 按需聚合避免污染 TSDB 标签；采集背压与隔离用异步限流 Webhook 防止监控故障反锁回滚通道。
@@ -40,28 +40,28 @@ Google SRE 实证统计指出约 `70%` 的线上故障由活跃系统变更直�
 
 ![传统盲查耗时 42 min，统一变更流在 5 s 内锁定肇事开关](assets/16-change-aware-triage/fig-02.svg)
 
-### 1.2 传统监控体系失明的四个结构性断层
+### 1.2 传统监控体系漏检的四个结构性断层
 
-三支柱俱全却在变更面前失明，根源在于四处架构断层：
+三支柱俱全却在变更面前漏检，根源在于四处架构断层：
 - **「无发版变更」游离于 K8s 事件之外**：动态配置长连接推送、OpenFeature 规则求值与外部 DNS/BGP 切流在 K8s API Server 中留下的 Pod 重建记录严格为 `0`。
 - **缺失统一的爆炸半径（Blast Radius）坐标**：CI 写 `prod-east-02`、配置中心写 `us_east_cell_b`、告警写 `region="us-east-1", cell="cell-02"`，无法做确定性等值关联。
-- **把区间过程当成瞬时点**：渐进式灰度横跨 `15`～`60 min`，缓存击穿或内存泄漏更会滞后 `20`～`30 min` 爆发，零宽度竖线标注既漏掉 `5% → 50%` 步进也漏掉慢发酵变更。
+- **把区间过程当成瞬时点**：渐进式灰度横跨 `15`～`60 min`，缓存击穿或内存泄漏更会滞后 `20`～`30 min` 显现，零宽度竖线标注既漏掉 `5% → 50%` 步进也漏掉慢发酵变更。
 - **混淆止血（Mitigation）与深层根因解释（RCA）** [[1]](https://sre.google/sre-book/effective-troubleshooting/)：只要确认无状态变更与告警强耦合，应先在 `60 s` 内回滚恢复 SLO，事后再用留存的慢 Trace 与火焰图复盘代码缺陷。
 
 ---
 
 ## 第 2 章 · 一等变更事件流工程：CloudEvents / OpenFeature / Argo Rollouts 接入与时空索引
 
-把变更升级为一等遥测信号的核心契约是：任何能改变生产代码路径、配额或流量分布的控制面动作，都必须封装为标准 `CloudEvents v1.0` 信封，打齐 `(service, region, cell, timestamp)` 爆炸半径坐标写入低延迟列存 [[3]](https://github.com/cloudevents/spec/blob/v1.0.2/cloudevents/spec.md) [[4]](https://cdevents.dev/docs/)。
+把变更升级为一等遥测信号的核心契约是：任何能改变生产代码路径、配额或流量分布的控制面动作，都统一封装为标准 `CloudEvents v1.0` 信封，打齐 `(service, region, cell, timestamp)` 爆炸半径坐标写入低延迟列存 [[3]](https://github.com/cloudevents/spec/blob/v1.0.2/cloudevents/spec.md) [[4]](https://cdevents.dev/docs/)。
 
 ### 2.1 五大变更源的标准信封映射与 OpenFeature 双轨埋点
 
-依托 CNCF `CloudEvents v1.0` 顶层信封 [[3]](https://github.com/cloudevents/spec/blob/v1.0.2/cloudevents/spec.md)、CDF `CDEvents v0.4` 交付载荷 [[4]](https://cdevents.dev/docs/) 以及 OpenFeature / OTel Feature Flag 语义约定 [[5]](https://openfeature.dev/specification/sections/flag-evaluation/) [[6]](https://opentelemetry.io/docs/specs/semconv/feature-flags/feature-flags-spans/)，下图 `fig-03` 规范了五类变更源的必填爆炸半径键：
+依托 CNCF `CloudEvents v1.0` 顶层信封 [[3]](https://github.com/cloudevents/spec/blob/v1.0.2/cloudevents/spec.md)、CDF `CDEvents v0.4` 交付载荷 [[4]](https://cdevents.dev/docs/) 以及 OpenFeature / OTel Feature Flag 语义约定 [[5]](https://openfeature.dev/specification/sections/flag-evaluation/) [[6]](https://opentelemetry.io/docs/specs/semconv/feature-flags/)，下图 `fig-03` 规范了五类变更源的必填爆炸半径键：
 
 ![五类生产变更源统一映射为 CloudEvents 与爆炸半径标签](assets/16-change-aware-triage/fig-03.svg)
 
 - **容器渐进发布（`service.deployed.v0.2`）**：Argo Rollouts [[7]](https://argo-rollouts.readthedocs.io/en/stable/features/analysis/) 在每次权重阶跃（如 `5%`、`20%`、`50%`）时均发射事件，防止只看 Pod 启动而漏掉存量 Canary 扩流冲击。
-- **动态配置推送（`config.pushed.v1`）** 与 特性开关翻转（`flag.updated.v1`）：配置携带 `config_rev` 与脱敏 Diff；开关采用双轨制——控制面改规则时发 `flag.updated.v1`（含 `flag_key`、`variant`、`rule_hash`），业务进程通过 OpenFeature `TracingHook` 向当前活跃 Span 写入 `feature_flag.variant` 属性（严禁塞入 Prometheus 标签引发基数爆炸，见 [OBS-07](./07-cardinality-explosion.md)）。
+- **动态配置推送（`config.pushed.v1`）** 与 特性开关翻转（`flag.updated.v1`）：配置携带 `config_rev` 与脱敏 Diff；开关采用双轨制——控制面改规则时发 `flag.updated.v1`（含 `flag_key`、`variant`、`rule_hash`），业务进程通过 OpenFeature `TracingHook` 向当前活跃 Span 写入 `feature_flag.variant` 属性（切勿塞入 Prometheus 标签引发基数膨胀，见 [OBS-07](./07-cardinality-explosion.md)）。
 - **流量切重（`traffic.shifted.v1`）** 与 基础设施扩缩（`infra.scaled.v1`）：记录 `weight_delta`（识别友邻机房摘流带来的 `2x` 流量过载）与 `replica_delta`（识别新扩冷节点缺缓存引发的长尾）。
 
 合规 `CloudEvents v1.0` 步进载荷与 Go 进程内 OpenFeature OTel 钩子注入如下：
@@ -121,7 +121,7 @@ service:
       exporters: [clickhouse/changes]
 ```
 
-ClickHouse 侧采用 `ReplacingMergeTree(updated_at)` 维护变更区间生命周期，排序键定为 `(service, region, cell, start_time, event_id)` [[9]](https://clickhouse.com/docs/en/engines/table-engines/mergetree-family/replacingmergetree)——将单元 `cell` 置于时间戳之前，可在单索引颗粒（`8192` 行）内剪枝掉同地域其余 `15` 个健康单元的无关发布：
+ClickHouse 侧采用 `ReplacingMergeTree(updated_at)` 维护变更区间生命周期，排序键定为 `(service, region, cell, start_time, event_id)` [[9]](https://clickhouse.com/docs/reference/engines/table-engines/mergetree-family/replacingmergetree)——将单元 `cell` 置于时间戳之前，可在单索引颗粒（`8192` 行）内剪枝掉同地域其余 `15` 个健康单元的无关发布：
 
 ```sql
 CREATE TABLE observability.change_events (
@@ -134,7 +134,7 @@ CREATE TABLE observability.change_events (
 ORDER BY (service, region, cell, start_time, event_id);
 ```
 
-同时，控制面发送 Webhook 必须设 `≤ 1500 ms` 超时加异步环形缓冲（满队降级落本地文件），严防监控库抖动反向卡死线上紧急回滚指令（见 [OBS-05](./05-meta-monitoring-plane.md)）。
+同时，控制面发送 Webhook 应设 `≤ 1500 ms` 超时加异步环形缓冲（满队降级落本地文件），防止监控库抖动反向阻塞线上紧急回滚指令（见 [OBS-05](./05-meta-monitoring-plane.md)）。
 
 ### 2.3 `5 s` 自动关联查询与时空拓扑嫌疑度评分
 
@@ -294,25 +294,27 @@ HAVING risk_ratio >= 10.0 ORDER BY risk_ratio DESC LIMIT 5;
 
 ### 4.2 服务依赖图向叶子节点收敛：将 `50` 条级联超时折叠为 `1` 个根因
 
-对照下图 `fig-08`：末端 `redis-cart` 主库因动态改小 `maxmemory` 触发阻塞报出根因告警 `#50`，随即向上传染令 `cart-svc` 报 `7` 条重试风暴告警、`checkout-svc` 报 `14` 条超时告警、`order-svc` 报 `10` 条队列满告警、入口 `API Gateway` 报 `18` 条 `504` 告警——`90 s` 内共炸出 `50` 条告警（`18+14+10+7+1=50`），而旁路 `inventory-svc`（`p99 = 8 ms`）与 `postgres-inv`（`p99 = 3 ms`）全绿。
+对照下图 `fig-08`：末端 `redis-cart` 主库因动态改小 `maxmemory` 触发阻塞报出根因告警 `#50`，随即向上传染令 `cart-svc` 报 `7` 条重试风暴告警、`checkout-svc` 报 `14` 条超时告警、`order-svc` 报 `10` 条队列满告警、入口 `API Gateway` 报 `18` 条 `504` 告警——`90 s` 内共触发 `50` 条告警（`18+14+10+7+1=50`），而旁路 `inventory-svc`（`p99 = 8 ms`）与 `postgres-inv`（`p99 = 3 ms`）全绿。
 
 ![沿调用拓扑向叶子节点收敛，把 50 条级联超时折叠为 1 个根因](assets/16-change-aware-triage/fig-08.svg)
 
-借鉴 Pinpoint [[20]](https://roc.cs.berkeley.edu/papers/pinpoint-dsn02.pdf) 与 Groot [[19]](https://arxiv.org/abs/2108.00344) 的拓扑归因法则，同步阻塞逆调用边向上传染，定界必须顺着调用箭头向被依赖叶子节点（Leaf-ward）深搜：
+借鉴 Pinpoint [[20]](https://doi.org/10.1109/DSN.2002.1029005) 与 Groot [[19]](https://arxiv.org/abs/2108.00344) 的拓扑归因法则，同步阻塞逆调用边向上传染，定界应顺着调用箭头向被依赖叶子节点（Leaf-ward）深搜：
 1. **实时构图**：由 OTel `servicegraphconnector` [[18]](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/connector/servicegraphconnector) 配对父子 Span（含 `db.system` / `peer.service` 虚拟存储节点，见 [OBS-12](./12-distributed-tracing-sampling.md)）生成实时边延迟与错误率指标。
 2. **汇点收敛**：若告警节点 $`u`$ 存在被调下游 $`v`$ 同时越界，则将 $`u`$ 标为衍生症状继续下探；直至节点 $`w`$ 自身越界而其所有下游均健康（如旁路 `8 ms`/`3 ms` 分支正常）或 $`w`$ 即为末端存储叶子（`redis-cart`），锁定 $`w`$ 为根因汇点（若客户端边超时而 `redis-cart` 服务端慢查询为 `0`，则定界于两者间的网络或连接池）。
 3. **变更绑定与风暴抑制**：对汇点 `redis-cart` 自动关联 `maxmemory` 变更事件，并通过 Alertmanager 抑制规则 [[10]](https://prometheus.io/docs/alerting/latest/configuration/) 将上游 `49` 条衍生告警折叠为子事件，噪音压缩率达 `98.0%`（页面仅发 `1` 条寻呼）。
 
 ---
 
-## 第 5 章 · 公开变更致障复盘：为什么配置与开关必须纳入同级金丝雀门禁
+## 第 5 章 · 公开变更致障复盘：为什么配置与开关需纳入同级金丝雀门禁
 
-近年全球超大规模中断复盘表明，绕过容器灰度的动态配置、正则规则、BGP 策略与陈旧开关才是最危险的秒级致障源：
+> 说明：本章 4 起案例均引自公开事故复盘报告或监管文件（Cloudflare、Meta 与美国 SEC Release No. 34-70694）；前文 `checkout-svc` / `redis-cart` 排障算例为按机制构造的示意场景。
 
-1. **Cloudflare 2019-07-02 WAF 正则规则全量秒推致全球 CPU `100%`（历时 `27 min`）** [[22]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)：一条含灾难性回溯的 WAF 正则绕过分批灰度直推全球边缘节点，数秒内将全球 CPU 打满 `100%` 并报 `502` 达 `27 min`。此后规则推送强制纳入单节点 Dogfood 与小流量统计门禁（ACA）。
-2. **Cloudflare 2022-06-21 BGP 前缀重排致 `19` 个核心机房离线（占全球流量 `50%`，历时 `87 min`）** [[21]](https://blog.cloudflare.com/cloudflare-outage-on-june-21-2022/)：重组 BGP 前缀顺序的补丁并发下发至 `19` 个核心数据中心，末尾 `reject` 语句意外撤回全量公网路由，切走约 `50%` 全球流量并耗时 `87 min` 恢复——印证路由变更严禁跨单元并发盲推。
-3. **Meta 2021-10-04 骨干网配置审计失灵致全球断网（历时约 `6 h`）** [[23]](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/)：审计工具漏放危险骨干指令断开数据中心连接，触发权威 DNS 撤回 BGP 路由，并反锁依赖内部网络的一键回滚工具，迫使工程师现场物理重置，历时约 `6 h`（带外逃生通道见 [OBS-05](./05-meta-monitoring-plane.md)）。
-4. **Knight Capital 2012-08-01 僵尸开关复用与漏发事故（`45 min` 巨亏 `4.4 亿美元`）** [[24]](https://www.sec.gov/litigation/admin/2013/34-70694.pdf)：上线新交易功能复用了废弃 `8` 年的 `Power Peg` 开关标志位，且 `8` 台服务器漏更第 `8` 台；开盘翻开全局开关后唤醒旧死循环，人工盲查误回滚新代码令全集群失控，`45 min` 内亏损 `4.4 亿美元`。若备有 OpenFeature 开关清退与 `DIFF` 切片，单节点百倍异常偏斜可在 `5 s` 内自动摘流。
+全球大规模中断复盘表明，绕过容器灰度的动态配置、正则规则、BGP 策略与陈旧开关往往是秒级致障源：
+
+1. **Cloudflare 2019-07-02 WAF 正则规则全量秒推致全球 CPU `100%`（历时 `27 min`）** [[22]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)：一条含灾难性回溯的 WAF 正则绕过分批灰度直推全球边缘节点，数秒内将全球 CPU 打满 `100%` 并报 `502` 达 `27 min`。此后规则推送纳入单节点 Dogfood 与小流量统计门禁（ACA）。
+2. **Cloudflare 2022-06-21 BGP 前缀重排致 `19` 个核心机房离线（占全球流量 `50%`，流量受损约 `75 min`）** [[21]](https://blog.cloudflare.com/cloudflare-outage-on-june-21-2022/)：重组 BGP 前缀顺序的补丁并发下发至 `19` 个核心数据中心，末尾 `reject` 语句意外撤回公网路由，切走约 `50%` 全球流量，`06:27`–`07:42 UTC` 核心流量受损约 `75 min`（`08:00 UTC` 结案）——印证路由变更不宜跨单元并发直推。
+3. **Meta 2021-10-04 骨干网配置审计失灵致全球断网（历时约 `6 h`）** [[23]](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/)：审计工具漏放骨干指令断开数据中心连接，触发权威 DNS 撤回 BGP 路由，并反锁依赖内部网络的远程恢复工具，迫使工程师现场物理重置，历时约 `6 h`（带外逃生通道见 [OBS-05](./05-meta-monitoring-plane.md)）。
+4. **Knight Capital 2012-08-01 僵尸开关复用与漏发事故（`45 min` 亏损逾 `4.6 亿美元`）** [[24]](https://www.sec.gov/files/litigation/admin/2013/34-70694.pdf)：上线新交易功能复用了停用 `8` 年的 `Power Peg` 开关标志位，且 `8` 台服务器漏更第 `8` 台；开盘翻开全局开关后触发旧代码错单洪峰，人工盲查误回滚新代码令全集群失控，`45 min` 内亏损超 `4.6 亿美元`（初始预估 `4.4 亿美元`，SEC 终裁核定逾 `4.6 亿美元`）。若备有 OpenFeature 开关清退与 `DIFF` 切片，单节点百倍异常偏斜可在 `5 s` 内自动摘流。
 
 综合全篇防线，下图 `fig-09` 给出了告警触发 `5 s` 内的三路并行定界决策树：检索 `[-30 min, +2 min]` 变更并校验 `p<0.01` 且 `|d|≥0.20`（豁免 `|d|<0.20` 微漂移）、扫描 `RR≥10x` 且覆盖`≥10%` 的高维切片、沿依赖图向叶子深搜实现 `98%` 级联告警折叠。
 
@@ -332,7 +334,7 @@ HAVING risk_ratio >= 10.0 ORDER BY risk_ratio DESC LIMIT 5;
 - [ ] **6. 卡死最小样本量地板拦截冷灰度假绿灯**：核查实验组与基线组累计 `_count` 增量。判据：延迟检验每组 `n ≥ 331`、低基线错误率检验 `n ≥ 4,850`；不足时置为 `Inconclusive` 延长窗口，严禁直接放行。
 - [ ] **7. 对长尾双峰分布启用 Mann-Whitney $`U`$ 与 P99 门禁**：识别 P99/P50 `> 5.0` 的重尾服务 [[12]](https://spinnaker.io/docs/guides/user/canary/judge/) [[15]](https://doi.org/10.1214/aoms/1177730491)。判据：禁用纯算术均值对比，强制开启秩和检验与高保真直方图 P99 门禁（见 [OBS-01](./01-telemetry-math-histograms.md)）。
 - [ ] **8. 执行高维 `DIFF` SQL 剥离单 AZ 或特定开关故障批次**：运行第 4.1 节差分查询 [[16]](https://www.bailis.org/papers/macrobase-sigmod2017.pdf) [[17]](https://www.vldb.org/pvldb/vol12/p419-abuzaid.pdf)。判据：锁定 `Support ≥ 10%` 且 `RiskRatio ≥ 10x` 的切片，单 AZ 偏斜在 `2 min` 内切重摘流。
-- [ ] **9. 定期清退僵尸开关并严守 TSDB 标签边界**：扫描全量开启满 `30 d` 的旧开关与时序标签 [[5]](https://openfeature.dev/specification/sections/flag-evaluation/) [[6]](https://opentelemetry.io/docs/specs/semconv/feature-flags/feature-flags-spans/)。判据：超期开关清退率 `100%` [[24]](https://www.sec.gov/litigation/admin/2013/34-70694.pdf)；`feature_flag.*` 仅写 Span 属性，TSDB 标签检出数为 `0`。
+- [ ] **9. 定期清退僵尸开关并严守 TSDB 标签边界**：扫描全量开启满 `30 d` 的旧开关与时序标签 [[5]](https://openfeature.dev/specification/sections/flag-evaluation/) [[6]](https://opentelemetry.io/docs/specs/semconv/feature-flags/)。判据：超期开关清退率 `100%` [[24]](https://www.sec.gov/files/litigation/admin/2013/34-70694.pdf)；`feature_flag.*` 仅写 Span 属性，TSDB 标签检出数为 `0`。
 - [ ] **10. 巡检 `servicegraphconnector` 孤儿边占比**：查询未配对 Span 比率 [[18]](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/connector/servicegraphconnector)。判据：孤儿率 `< 5%`（超限按 [OBS-02](./02-otel-sdk-context.md) 修补断链），且缓存/数据库均生成独立虚拟叶子节点。
 - [ ] **11. 启用拓扑叶子收敛与 Alertmanager 风暴抑制**：并发 `≥ 5` 服务报超时时执行叶子深搜 [[10]](https://prometheus.io/docs/alerting/latest/configuration/) [[19]](https://arxiv.org/abs/2108.00344)。判据：级联告警折叠率 `≥ 90%`（如 `50` 条压为 `1` 条），并双向比对区分存储内阻塞与网络丢包。
 - [ ] **12. 强制动态配置、WAF 与 BGP 走分单元（Cell）金丝雀推送**：审计非代码发布管线 [[21]](https://blog.cloudflare.com/cloudflare-outage-on-june-21-2022/) [[22]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)。判据：严禁跨地域全量秒推；首波锁死单金丝雀单元（流量 `≤ 5%`），通过 `5`～`10 min` 统计检验后方可扩面。
@@ -359,13 +361,13 @@ HAVING risk_ratio >= 10.0 ORDER BY risk_ratio DESC LIMIT 5;
 
 [5] CNCF OpenFeature Authors. OpenFeature Specification — Flag Evaluation & Telemetry Hooks (2024) [https://openfeature.dev/specification/sections/flag-evaluation/](https://openfeature.dev/specification/sections/flag-evaluation/)
 
-[6] OpenTelemetry Authors. OpenTelemetry Semantic Conventions for Feature Flags (`feature_flag` Span Events & Attributes) (2024) [https://opentelemetry.io/docs/specs/semconv/feature-flags/feature-flags-spans/](https://opentelemetry.io/docs/specs/semconv/feature-flags/feature-flags-spans/)
+[6] OpenTelemetry Authors. OpenTelemetry Semantic Conventions for Feature Flags (2024) [https://opentelemetry.io/docs/specs/semconv/feature-flags/](https://opentelemetry.io/docs/specs/semconv/feature-flags/)
 
 [7] Argo Project Authors. Argo Rollouts Documentation — Progressive Delivery, AnalysisTemplate & Metric Providers (2024) [https://argo-rollouts.readthedocs.io/en/stable/features/analysis/](https://argo-rollouts.readthedocs.io/en/stable/features/analysis/)
 
 [8] OpenTelemetry Collector Contrib Authors. Webhook Event Receiver Documentation (`webhookeventreceiver`) (2024) [https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/receiver/webhookeventreceiver](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/receiver/webhookeventreceiver)
 
-[9] ClickHouse Authors. ClickHouse `ReplacingMergeTree` Engine & Primary Key Sparse Indexing Documentation (2024) [https://clickhouse.com/docs/en/engines/table-engines/mergetree-family/replacingmergetree](https://clickhouse.com/docs/en/engines/table-engines/mergetree-family/replacingmergetree)
+[9] ClickHouse Authors. ClickHouse `ReplacingMergeTree` Engine & Primary Key Sparse Indexing Documentation (2024) [https://clickhouse.com/docs/reference/engines/table-engines/mergetree-family/replacingmergetree](https://clickhouse.com/docs/reference/engines/table-engines/mergetree-family/replacingmergetree)
 
 [10] Prometheus Authors. Alertmanager Configuration — Webhook Receiver & Inhibition Rules (`inhibit_rules`) (2024) [https://prometheus.io/docs/alerting/latest/configuration/](https://prometheus.io/docs/alerting/latest/configuration/)
 
@@ -387,7 +389,7 @@ HAVING risk_ratio >= 10.0 ORDER BY risk_ratio DESC LIMIT 5;
 
 [19] Hanzhang Wang, Zhengkai Wu, Huai Jiang, Yixin Huang, Jiazhen Wang, Suwenasti Kopru & Tao Xie. Groot: An Event-Graph-Based Approach for Root Cause Analysis in Industrial Settings. IEEE/ACM ASE (2021) [https://arxiv.org/abs/2108.00344](https://arxiv.org/abs/2108.00344)
 
-[20] Mike Y. Chen, Emre Kiciman, Eugene Fratkin, Armando Fox & Eric Brewer. Pinpoint: Problem Determination in Large, Dynamic Internet Services. IEEE/IFIP DSN (2002) [https://roc.cs.berkeley.edu/papers/pinpoint-dsn02.pdf](https://roc.cs.berkeley.edu/papers/pinpoint-dsn02.pdf)
+[20] Mike Y. Chen, Emre Kiciman, Eugene Fratkin, Armando Fox & Eric Brewer. Pinpoint: Problem Determination in Large, Dynamic Internet Services. IEEE/IFIP DSN (2002) [https://doi.org/10.1109/DSN.2002.1029005](https://doi.org/10.1109/DSN.2002.1029005)
 
 [21] Tom Strickx & Jeremy Hartman. Cloudflare Outage on June 21, 2022 — BGP Policy Prefix Reordering Post-Mortem (2022) [https://blog.cloudflare.com/cloudflare-outage-on-june-21-2022/](https://blog.cloudflare.com/cloudflare-outage-on-june-21-2022/)
 
@@ -395,7 +397,7 @@ HAVING risk_ratio >= 10.0 ORDER BY risk_ratio DESC LIMIT 5;
 
 [23] Santosh Janardhan. More Details About the October 4 Outage — Backbone Router Configuration Audit Failure (Meta Engineering, 2021) [https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/)
 
-[24] U.S. Securities and Exchange Commission (SEC). Order Instituting Administrative and Cease-and-Desist Proceedings — In the Matter of Knight Capital Americas LLC (2013) [https://www.sec.gov/litigation/admin/2013/34-70694.pdf](https://www.sec.gov/litigation/admin/2013/34-70694.pdf)
+[24] U.S. Securities and Exchange Commission (SEC). Order Instituting Administrative and Cease-and-Desist Proceedings — In the Matter of Knight Capital Americas LLC (2013) [https://www.sec.gov/files/litigation/admin/2013/34-70694.pdf](https://www.sec.gov/files/litigation/admin/2013/34-70694.pdf)
 
 ---
 

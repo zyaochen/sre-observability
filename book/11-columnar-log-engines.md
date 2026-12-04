@@ -8,30 +8,30 @@
 
 本篇与 `OBS-06`～`OBS-08` 共同镇守高基数与存储引擎维度，并为 `OBS-20` 的信噪比与单位成本治理奠定单价底座。应用日志单行含高精度时间戳、上下文标签、堆栈与 `trace_id`（`500 B`–`2 KiB`）。把全文检索引擎当成 PB 级日志仓，错配在于读写倾斜度相差四个数量级——生产日志超 `99%` 写入后直至 `30 d` 过期从未被查，被检索的窗口不足 `1%`：
 
-1. **全文倒排索引预付 `1.2x–2.0x` 空间税与 `30 GiB` 堆税**：Lucene 同时写入 FST 词典、Postings、DocValues 与 `_source` [[1]](https://lucene.apache.org/core/9_11_0/core/org/apache/lucene/codecs/lucene99/package-summary.html) [[3]](https://www.elastic.co/guide/en/elasticsearch/reference/current/tune-for-disk-usage.html)。`100 TB/day`、`30 d`（`3,000 TB` 裸量）按 `1.5x` × 双副本占 `9,000 TB`；受 `32 GiB` 压缩指针边界（锁定 `30 GiB` 堆）与每 GiB 堆上限 `20` 个分片制约 [[2]](https://www.elastic.co/guide/en/elasticsearch/reference/current/size-your-shards.html)，被迫铺开 `> 180` 台节点，段合并吞噬 `50%` IOPS。
-2. **「仅索引标签（Loki）」与「排序列存（ClickHouse）」砍掉全文倒排表**：Loki 仅索引低基数流标签（`< 1 MB/day`），流块直传对象存储获 `5x–8x` 压缩 [[8]](https://grafana.com/docs/loki/latest/get-started/architecture/)；ClickHouse、VictoriaLogs 与 Quickwit 按列拆分同构类型，靠 `LowCardinality` 字典与 `ZSTD` 达 `10x–20x` 压缩 [[10]](https://www.vldb.org/pvldb/vol17/p3731-schulze.pdf) [[11]](https://docs.victoriametrics.com/victorialogs/keyconcepts/) [[12]](https://quickwit.io/docs/overview/architecture)。`10 TB/day` 留存 `30 d` 切至 `12:1` 列存后，月度存储与跨区传输账单从 `$75,000.00/mo` 降至 `$825.00/mo`（Uber、Cloudflare、Shopee、eBay 均借此完成 PB 级迁移 [[4]](https://www.uber.com/blog/logging-cost-optimization/) [[5]](https://blog.cloudflare.com/http-analytics-for-6m-requests-per-second-using-clickhouse/) [[6]](https://clickhouse.com/blog/migrating-from-elasticsearch-to-clickhouse-shopee) [[7]](https://clickhouse.com/blog/ebay-observability-clickhouse)）。
-3. **无倒排表大海捞针靠「稀疏主键 + 块级 Bloom Filter」闭环**：MergeTree 每 `8,192` 行抽一条主键标记常驻内存 [[16]](https://clickhouse.com/docs/en/optimize/sparse-primary-indexes)，按基数由低到高排为 `ORDER BY (ServiceName, SeverityText, toStartOfMinute(Timestamp))`；高基数 `trace_id` 挂 `tokenbf_v1` 跳数索引 [[19]](https://clickhouse.com/docs/en/optimize/skipping-indexes)，每词项 `10 bit`（`k = 7` 哈希）即可跳过 `99.18%` 无关颗粒（假阳性 `0.82%`）[[18]](https://dl.acm.org/doi/10.1145/362686.362692)。
-4. **Bloom Filter 对高频公共词完全失效**：`"ERROR"`、`"timeout"`、`"POST"` 在每 `8,192` 行内必现，`100%` 颗粒真命中，读位图沦为纯额外开销；高频维度须拆成独立低基数列走主键或 `PREWHERE` [[20]](https://clickhouse.com/docs/en/optimize/prewhere)。
-5. **NVMe 热层（`0–3 d`）与 S3 冷层（`4–30 d`）解耦算力与容量**：本地 NVMe 扛高频合并与热查，满 `3 d` 经 `TTL MOVE TO VOLUME` 下沉 S3，满 `30 d` 整分区 `DROP` 零 I/O 淘汰 [[21]](https://clickhouse.com/docs/en/engines/table-engines/mergetree-family/mergetree#table_engine-mergetree-multiple-volumes) [[22]](https://clickhouse.com/docs/en/integrations/s3/s3-backed-mergetree)，配 `max_bytes_to_read = 50 GiB` 熔断无界冷扫 [[23]](https://clickhouse.com/docs/en/operations/settings/query-complexity)。
+1. **全文倒排索引预付 `1.2x–2.0x` 空间税与 `30 GiB` 堆税**：Lucene 同时写入 FST 词典、Postings、DocValues 与 `_source` [[1]](https://lucene.apache.org/core/9_11_0/core/org/apache/lucene/codecs/lucene99/package-summary.html) [[3]](https://www.elastic.co/docs/deploy-manage/production-guidance/optimize-performance/disk-usage)。`100 TB/day`、`30 d`（`3,000 TB` 裸量）按 `1.5x` × 双副本占 `9,000 TB`；受 `32 GiB` 压缩指针边界（锁定 `30 GiB` 堆）与每 GiB 堆上限 `20` 个分片制约 [[2]](https://www.elastic.co/docs/deploy-manage/production-guidance/optimize-performance/size-shards)，被迫铺开 `> 180` 台节点，段合并吞噬 `50%` IOPS。
+2. **「仅索引标签（Loki）」与「排序列存（ClickHouse）」砍掉全文倒排表**：Loki 仅索引低基数流标签（`< 1 MB/day`），流块直传对象存储获 `5x–8x` 压缩 [[8]](https://grafana.com/docs/loki/latest/get-started/architecture/)；ClickHouse、VictoriaLogs 与 Quickwit 按列拆分同构类型，靠 `LowCardinality` 字典与 `ZSTD` 达 `10x–20x` 压缩 [[10]](https://www.vldb.org/pvldb/vol17/p3731-schulze.pdf) [[11]](https://docs.victoriametrics.com/victorialogs/keyconcepts/) [[12]](https://quickwit.io/docs/overview/architecture)。`10 TB/day` 留存 `30 d` 切至 `12:1` 列存后，月度存储与跨区传输账单从 `$75,000.00/mo` 降至 `$825.00/mo`（Uber、Cloudflare、Shopee、eBay 均借此完成 PB 级迁移 [[4]](https://www.uber.com/us/en/blog/logging/) [[5]](https://blog.cloudflare.com/http-analytics-for-6m-requests-per-second-using-clickhouse/) [[6]](https://clickhouse.com/blog/seeing-the-big-picture-shopees-journey-to-distributed-tracing-with-clickhouse) [[7]](https://innovation.ebayinc.com/stories/ou-online-analytical-processing/)）。
+3. **无倒排表大海捞针靠「稀疏主键 + 块级 Bloom Filter」闭环**：MergeTree 每 `8,192` 行抽一条主键标记常驻内存 [[16]](https://clickhouse.com/docs/guides/clickhouse/data-modelling/sparse-primary-indexes)，按基数由低到高排为 `ORDER BY (ServiceName, SeverityText, toStartOfMinute(Timestamp))`；高基数 `trace_id` 挂 `tokenbf_v1` 跳数索引 [[19]](https://clickhouse.com/docs/concepts/features/performance/skip-indexes/skipping-indexes)，每词项 `10 bit`（`k = 7` 哈希）即可跳过 `99.18%` 无关颗粒（假阳性 `0.82%`）[[18]](https://dl.acm.org/doi/10.1145/362686.362692)。
+4. **Bloom Filter 对高频公共词完全失效**：`"ERROR"`、`"timeout"`、`"POST"` 在每 `8,192` 行内必现，`100%` 颗粒真命中，读位图沦为纯额外开销；高频维度须拆成独立低基数列走主键或 `PREWHERE` [[20]](https://clickhouse.com/docs/concepts/features/performance/prewhere)。
+5. **NVMe 热层（`0–3 d`）与 S3 冷层（`4–30 d`）解耦算力与容量**：本地 NVMe 扛高频合并与热查，满 `3 d` 经 `TTL MOVE TO VOLUME` 下沉 S3，满 `30 d` 整分区 `DROP` 零 I/O 淘汰 [[21]](https://clickhouse.com/docs/reference/engines/table-engines/mergetree-family/mergetree#table_engine-mergetree-multiple-volumes) [[22]](https://clickhouse.com/docs/guides/oss/deployment-and-scaling/separation-storage-compute)，配 `max_bytes_to_read = 50 GiB` 熔断无界冷扫 [[23]](https://clickhouse.com/docs/concepts/features/configuration/settings/query-complexity)。
 
 ---
 
 ## 第 1 章 · 全文倒排索引在百 TB 日志场景的三大物理墙
 
-在日增几百 GB 的中小集群中，Elasticsearch（底层为 Apache Lucene）凭借开箱即用的任意词检索统治了早期 ELK 栈。一旦微服务规模跨过 `10 TB/day`～`100 TB/day` 门槛，全文检索引擎为低延迟随机词项查询所设计的底层数据结构，会在磁盘空间、JVM 堆内存与后台 IOPS 三个维度同时撞墙 [[2]](https://www.elastic.co/guide/en/elasticsearch/reference/current/size-your-shards.html) [[4]](https://www.uber.com/blog/logging-cost-optimization/)。
+在日增几百 GB 的中小集群中，Elasticsearch（底层为 Apache Lucene）凭借开箱即用的任意词检索统治了早期 ELK 栈。一旦微服务规模跨过 `10 TB/day`～`100 TB/day` 门槛，全文检索引擎为低延迟随机词项查询所设计的底层数据结构，会在磁盘空间、JVM 堆内存与后台 IOPS 三个维度同时撞墙 [[2]](https://www.elastic.co/docs/deploy-manage/production-guidance/optimize-performance/size-shards) [[4]](https://www.uber.com/us/en/blog/logging/)。
 
 ![全文倒排索引膨胀至原始体积 1.5 倍并在百 TB 撞穿堆内存墙](assets/11-columnar-log-engines/fig-01.svg)
 
 ### 1.1 四份冗余数据结构：为什么 `1 GB` 裸日志落盘变成 `1.2–2.0 GB`
 
-结构化 JSON 日志写入 Elasticsearch 分片时，默认动态映射与分词器在每个不可变 Lucene 段（Segment）内同时生成四套物理文件 [[1]](https://lucene.apache.org/core/9_11_0/core/org/apache/lucene/codecs/lucene99/package-summary.html) [[3]](https://www.elastic.co/guide/en/elasticsearch/reference/current/tune-for-disk-usage.html)：
+结构化 JSON 日志写入 Elasticsearch 分片时，默认动态映射与分词器在每个不可变 Lucene 段（Segment）内同时生成四套物理文件 [[1]](https://lucene.apache.org/core/9_11_0/core/org/apache/lucene/codecs/lucene99/package-summary.html) [[3]](https://www.elastic.co/docs/deploy-manage/production-guidance/optimize-performance/disk-usage)：
 
 1. **原始行存档 `_source`（`.fdt`/`.fdx`）**：为原样展示整行 JSON，默认将完整文本连同重复键名按 `16–64 KiB` 小块压缩存盘；行内混杂异构类型，难以跨行消除冗余。
 2. **分词词典（`.tim`/`.tip` FST Term Index）**：分词器按空白与标点切碎 `message`、URL、堆栈与 `trace_id`。每次请求的唯一 ID、耗时与十六进制地址令词项基数线性爆炸，FST 索引迅速膨胀。
 3. **倒排链表与位置（`.doc`/`.pos` Postings）**：每个词项关联文档号差值数组；若未改 `index_options: docs`，还额外记录词频与精确词位置（Positions），仅 `.pos` 即可吞掉裸日志 `20%–35%` 体积。
 4. **列式正排（`.dvd`/`.dvm` DocValues）与 BKD 树（`.kdd`）**：倒排表不支持 `GROUP BY` 或排序，所有 `keyword` 与数值字段又被复制一份列式 DocValues 与多维 BKD 树。
 
-四套结构叠加后，即便启用 `best_compression`（DEFLATE），单副本落盘仍达裸 JSON 的 `1.2x–2.0x`（中位数 `1.5x`）[[4]](https://www.uber.com/blog/logging-cost-optimization/) [[6]](https://clickhouse.com/blog/migrating-from-elasticsearch-to-clickhouse-shopee)。对照图 1 的 `100 TB/day`、保留 `30 d` 基准：
+四套结构叠加后，即便启用 `best_compression`（DEFLATE），单副本落盘仍达裸 JSON 的 `1.2x–2.0x`（中位数 `1.5x`）[[4]](https://www.uber.com/us/en/blog/logging/) [[6]](https://clickhouse.com/blog/seeing-the-big-picture-shopees-journey-to-distributed-tracing-with-clickhouse)。对照图 1 的 `100 TB/day`、保留 `30 d` 基准：
 
 $$
 V_{\text{raw}} = 100\text{ TB/day} \times 30\text{ d} = 3{,}000\text{ TB}\quad(\text{3.0 PB 裸日志})
@@ -41,9 +41,9 @@ $$
 
 ### 1.2 `30 GiB` JVM 压缩指针墙、段内存常驻与后台合并写放大
 
-比磁盘账单更先击穿防线的是 JVM 堆内存墙与 GC 停顿 [[2]](https://www.elastic.co/guide/en/elasticsearch/reference/current/size-your-shards.html)。64 位 HotSpot JVM 在 `-Xmx` 小于 `32 GiB` 时启用压缩对象指针（Compressed OOPs），用 `32-bit` 偏移寻址节省约 `30%` 指针内存；一旦跨过 `32 GiB` 退化为 `64-bit` 宽指针，`-Xmx=40g` 可容纳的有效对象数反而少于 `-Xmx=30g`。因此官方铁律将单节点堆硬锁在 `30 GiB` 左右。
+比磁盘账单更先击穿防线的是 JVM 堆内存墙与 GC 停顿 [[2]](https://www.elastic.co/docs/deploy-manage/production-guidance/optimize-performance/size-shards)。64 位 HotSpot JVM 在 `-Xmx` 小于 `32 GiB` 时启用压缩对象指针（Compressed OOPs），用 `32-bit` 偏移寻址节省约 `30%` 指针内存；一旦跨过 `32 GiB` 退化为 `64-bit` 宽指针，`-Xmx=40g` 可容纳的有效对象数反而少于 `-Xmx=30g`。因此官方铁律将单节点堆硬锁在 `30 GiB` 左右。
 
-在这 `30 GiB` 堆内，写入缓冲、Bulk 队列、Fielddata 缓存与数千分片的段元数据剧烈争抢 [[2]](https://www.elastic.co/guide/en/elasticsearch/reference/current/size-your-shards.html)：
+在这 `30 GiB` 堆内，写入缓冲、Bulk 队列、Fielddata 缓存与数千分片的段元数据剧烈争抢 [[2]](https://www.elastic.co/docs/deploy-manage/production-guidance/optimize-performance/size-shards)：
 
 - **分片上限锁死单机密度**：`refresh_interval: 1s` 每秒刷出新段，后台 TieredMergePolicy 持续合并小段。即便 FST 主体已迁入堆外 `mmap`，SegmentReader、动态字段映射（详见 `OBS-10`）与 LiveDocs 仍在堆内占固定开销。官方限定每 GiB 堆承载分片数 `≤ 20` 个、单分片 `30–50 GB`：`9,000 TB` 按 `50 GB`/分片切出 `180,000` 个分片，按 `30 GiB × 20 = 600` 分片/节点上限，集群被迫铺开至 `> 180` 台数据节点。
 - **段合并抢占与 Old GC 雪崩**：后台段合并持续重写磁盘，吞噬 `50%` 以上本地 IOPS；故障期拉取大跨度高基数 `terms` 聚合极易推高老年代触发 `> 10 s` Old GC 停顿，导致节点心跳超时掉线与跨可用区分片重平衡风暴。
@@ -63,7 +63,7 @@ $$
 1. **第一代：全文倒排索引（Elasticsearch / OpenSearch）**：全字段构建 FST + Postings，体积倍率 `1.2x–2.0x`（按 `1.5x` 单份容量 `4,500 TB`）。命中词典单点定位 `50–200 ms`，但亿行聚合易触发 Fielddata 熔断，百 TB 级写放大与内存成本失控。
 2. **第二代：仅索引标签流（Grafana Loki + S3 Chunks）**：只提取 `{namespace="prod", app="checkout"}` 这类低基数标签生成 `64-bit` 流指纹，日索引体积 `< 1 MB/day`；同流日志拼成 `1–2 MiB` 文本块压缩直传 S3，压缩比 `5x–8x`（按 `8x` 单份容量 `375.00 TB`，借 S3 持久性免除引擎层双副本）[[8]](https://grafana.com/docs/loki/latest/get-started/architecture/)。
    - **Loki 标签红线与全扫边界**：严禁把 `trace_id`、`user_id`、`ip` 塞进流标签 [[9]](https://grafana.com/docs/loki/latest/get-started/labels/bp-labels/)，否则每个用户裂变出仅几行日志的微型 Chunk，引发 S3 `PUT` 风暴与压缩失效。遵守低基数原则后，若未知所属服务而跨全站 `10 TB` 裸扫 `{env="prod"} |= "4f9a2c8e"`，Loki 只能靠数百 Querier 分片并发拉取 S3 块暴力解压，受限于网卡与解压核数。
-3. **第三代：排序列存 + 块级跳数索引（ClickHouse / VictoriaLogs / Quickwit）**：按 OTel 日志模型 [[14]](https://opentelemetry.io/docs/specs/otel/logs/data-model/) 拆成独立物理列并排序写盘，仅维护每 `8,192` 行一条的稀疏主键与块级 Bloom Filter，达成 `10x–20x` 压缩（按 `12x` 单份容量仅 `250.00 TB`）[[10]](https://www.vldb.org/pvldb/vol17/p3731-schulze.pdf) [[15]](https://clickhouse.com/docs/en/observability/integrating-opentelemetry)。查 `trace_id` 跳过 `99.18%` 无关块，`200–800 ms` 返回；跑亿行 `GROUP BY` 聚合时根本不碰占体积 `80%` 的 `Body` 列，用 SIMD 直扫紧凑整数列亚秒返回。（VictoriaLogs 针对动态日志流引入自动分列块与内置词项过滤器 [[11]](https://docs.victoriametrics.com/victorialogs/keyconcepts/)；Quickwit 则以无状态 Rust Tantivy 分片 Split 直写 S3，将倒排体积压回裸日志的 `20%–30%` [[12]](https://quickwit.io/docs/overview/architecture)。）
+3. **第三代：排序列存 + 块级跳数索引（ClickHouse / VictoriaLogs / Quickwit）**：按 OTel 日志模型 [[14]](https://opentelemetry.io/docs/specs/otel/logs/data-model/) 拆成独立物理列并排序写盘，仅维护每 `8,192` 行一条的稀疏主键与块级 Bloom Filter，达成 `10x–20x` 压缩（按 `12x` 单份容量仅 `250.00 TB`）[[10]](https://www.vldb.org/pvldb/vol17/p3731-schulze.pdf) [[15]](https://clickhouse.com/docs/guides/use-cases/observability/build-your-own/integrating-opentelemetry)。查 `trace_id` 跳过 `99.18%` 无关块，`200–800 ms` 返回；跑亿行 `GROUP BY` 聚合时根本不碰占体积 `80%` 的 `Body` 列，用 SIMD 直扫紧凑整数列亚秒返回。（VictoriaLogs 针对动态日志流引入自动分列块与内置词项过滤器 [[11]](https://docs.victoriametrics.com/victorialogs/keyconcepts/)；Quickwit 则以无状态 Rust Tantivy 分片 Split 直写 S3，将倒排体积压回裸日志的 `20%–30%` [[12]](https://quickwit.io/docs/overview/architecture)。）
 
 ### 2.2 全链路存储与跨区传输成本算术（`tools/arith.py log_cost`）
 
@@ -98,34 +98,36 @@ columnar 20.00 TB ($460.00/mo), raw cross-AZ $3,000.00/mo, ZSTD total $660.00/mo
 - **Loki 对象存储流块（`8:1` ZSTD）**：落盘 `37.50 TB`（存储 `$862.50` + 跨区 `$375.00`），合计 `$1,237.50/mo`；
 - **ClickHouse 排序列存（`12:1`～`15:1` ZSTD）**：`12:1` 基线落盘 `25.00 TB`（存储 `$575.00` + 跨区 `$250.00`），合计 `$825.00/mo`；高同构 `15:1` 落盘 `20.00 TB`（存储 `$460.00` + 跨区 `$200.00`），仅 `$660.00/mo`，较双副本热盘压降 `90.9x`～`113.6x`。放大 `10` 倍至 `100 TB/day`（`log_cost 100 30 12 23 0.01`），月账单亦从 `$750,000/mo` 缩至 `$8,250.00/mo`（`250.00 TB` 存储 `$5,750.00/mo` + 跨区 `$2,500.00/mo`）。
 
-### 2.3 为什么列式存储 + ZSTD 能压出 `10x–20x`：信息熵拆解与四大公开迁移复盘
+### 2.3 为什么列式存储 + ZSTD 能压出 `10x–20x`：信息熵拆解与四起公开迁移案例
+
+> 说明：本节四起案例均归纳自公开工程博客（Uber、Cloudflare、Shopee、eBay），细节以引用原文为准。
 
 行式 JSON 块做 Gzip/LZ4 普遍停在 `4x–6x`，而 ClickHouse MergeTree 稳定压出 `10x–20x` [[10]](https://www.vldb.org/pvldb/vol17/p3731-schulze.pdf) [[13]](https://datatracker.ietf.org/doc/html/rfc8878)，关键在于滑动窗口（`32–128 KiB`）内的同构字节局部性（图 4）。
 
 ![按列拆解同构类型并经排序字典编码达成 10 至 20 倍压缩](assets/11-columnar-log-engines/fig-04.svg)
 
-行式 JSON 把时间戳、键名与长异常栈交错混排，推远相邻行相同字段的匹配距离；列存先拆为独立 `.bin` 列文件，再在 `ZSTD(1)` 前叠加类型专用编码 [[17]](https://clickhouse.com/docs/en/sql-reference/data-types/lowcardinality)：
+行式 JSON 把时间戳、键名与长异常栈交错混排，推远相邻行相同字段的匹配距离；列存先拆为独立 `.bin` 列文件，再在 `ZSTD(1)` 前叠加类型专用编码 [[17]](https://clickhouse.com/docs/reference/data-types/lowcardinality)：
 1. **`Timestamp` 列（`DateTime64(9) CODEC(DoubleDelta, ZSTD(1))`）**：按服务与分钟排序后，相邻 `8,192` 行二阶时间差趋零，落盘 `< 2 B/行`。
 2. **`ServiceName` / `SeverityText`（`LowCardinality(String)`）**：将重复枚举字符串映射为紧凑整数索引，叠加主键排序后的连续相同值，游程编码（RLE）压出超 `100x` 压缩比。
 3. **`Body` 与属性列（`CODEC(ZSTD(1))`）**：同一服务的连续 `8,192` 行共享日志模板与异常栈前缀，RFC 8878 `ZSTD(1)` 以有限状态熵消除 `> 90%` 重复字节，且解压速率达 `> 1.2 GB/s/core` [[13]](https://datatracker.ietf.org/doc/html/rfc8878)。
 
 四家大规模互联网企业的公开迁移报告印证了列式收益：
-- **Uber（PB 级 ELK 迁 ClickHouse）**[[4]](https://www.uber.com/blog/logging-cost-optimization/)：面对每日数十至上百 TB JSON 日志，迁入按服务与时间排序的 MergeTree + ZSTD 后达成 `> 10x` 压缩率，平台总拥有成本下降超 `50%–70%`。
-- **Cloudflare（`6,000,000 req/s` HTTP 日志）**[[5]](https://blog.cloudflare.com/http-analytics-for-6m-requests-per-second-using-clickhouse/)：每秒超 `600 万` 请求日志经类型化列、`LowCardinality` 与 `ZSTD` 压实，实现 `12x–18x` 压缩比与亚秒级多租户下钻。
-- **Shopee（PB 级日志重构）**[[6]](https://clickhouse.com/blog/migrating-from-elasticsearch-to-clickhouse-shopee)：数百节点 ES 迁往 ClickHouse 热冷分层架构后，单份体积缩减约 `10x`、CPU 核数省 `40%`，根治大促 Old GC 掉线。
-- **eBay（统一日志与链路列存）**[[7]](https://clickhouse.com/blog/ebay-observability-clickhouse)：以稀疏主键与跳数索引承接每日数百 TB 日志与 Span，同等硬件下将在线保留期延长数倍。
+- **Uber（`20+` 套区域 ELK 集群迁 ClickHouse）**[[4]](https://www.uber.com/us/en/blog/logging/)：用无固定 Schema 的 ClickHouse 集群（`ReplicatedMergeTable` 双副本 + 类型化键值数组列 + 针对 `5%` 高频查询字段的自适应物化列）替代 `20+` 套区域 Elasticsearch 与 `50+` 条 Logstash 管道，获得 `3x–30x` 压缩比，单节点吞吐达 `300,000 logs/s`（约 ES 的 `10x`）。
+- **Cloudflare（`6,000,000 req/s` HTTP 分析管道）**[[5]](https://blog.cloudflare.com/http-analytics-for-6m-requests-per-second-using-clickhouse/)：每秒 `600 万` 请求日志经类型化列与 ClickHouse `MergeTree` 存储聚合，支撑亚秒级多租户实时下钻。
+- **Shopee（分布式链路与观测列存演进）**[[6]](https://clickhouse.com/blog/seeing-the-big-picture-shopees-journey-to-distributed-tracing-with-clickhouse)：将大规模分布式链路追踪迁至 ClickHouse 后，在 SSD 上对超 `300 亿` 行数据按 `trace_id` 检索可在秒级返回。
+- **eBay（每分钟 `10 亿` 事件 OLAP 迁 ClickHouse）**[[7]](https://innovation.ebayinc.com/stories/ou-online-analytical-processing/)：将每分钟约 `10 亿` 条应用健康事件的实时分析管线从 Apache Druid 迁至 Kubernetes 上的 ClickHouse（配合分片与物化视图），基础设施规模缩减逾 `90%`。
 
 ---
 
 ## 第 3 章 · 无倒排表的大海捞针：稀疏主键、`8,192` 行颗粒与 Bloom Filter 算术
 
-砍掉全文倒排表省下九成存储后，值班排障必须在 `10 亿` 行（`1,000,000,000` 行）日志中搜一个 `trace_id` 或 `order_id` 并守住 `200–800 ms` 响应。列式引擎靠「三层渐进剪枝 + 两阶段列延迟物化」达成这一目标（图 5）[[16]](https://clickhouse.com/docs/en/optimize/sparse-primary-indexes) [[19]](https://clickhouse.com/docs/en/optimize/skipping-indexes)。
+砍掉全文倒排表省下九成存储后，值班排障需在 `10 亿` 行（`1,000,000,000` 行）日志中搜一个 `trace_id` 或 `order_id` 并守住 `200–800 ms` 响应。列式引擎靠「三层渐进剪枝 + 两阶段列延迟物化」达成这一目标（图 5）[[16]](https://clickhouse.com/docs/guides/clickhouse/data-modelling/sparse-primary-indexes) [[19]](https://clickhouse.com/docs/concepts/features/performance/skip-indexes/skipping-indexes)。
 
 ![稀疏主键与跳数索引三层剪枝免除倒排表达成亚秒定位](assets/11-columnar-log-engines/fig-05.svg)
 
-### 3.1 `ORDER BY` 排序键铁律：为什么高精度 `Timestamp` 放第一列会让稀疏索引彻底报废
+### 3.1 `ORDER BY` 排序键准则：为什么高精度 `Timestamp` 放第一列会让稀疏索引失效
 
-ClickHouse MergeTree 的最小物理读取单元为颗粒（Granule），默认 `index_granularity = 8192`（每 `8,192` 行一个颗粒）[[16]](https://clickhouse.com/docs/en/optimize/sparse-primary-indexes)。稀疏主键文件 `primary.cidx` 每隔 `8,192` 行抽取第 `0` 行主键值写入一条索引标记（Mark）。单分区 `10 亿` 行产生的标记数 $`M`$ 为：
+ClickHouse MergeTree 的最小物理读取单元为颗粒（Granule），默认 `index_granularity = 8192`（每 `8,192` 行一个颗粒）[[16]](https://clickhouse.com/docs/guides/clickhouse/data-modelling/sparse-primary-indexes)。稀疏主键文件 `primary.cidx` 每隔 `8,192` 行抽取第 `0` 行主键值写入一条索引标记（Mark）。单分区 `10 亿` 行产生的标记数 $`M`$ 为：
 
 $$
 M = \left\lceil \frac{1{,}000{,}000{,}000}{8{,}192} \right\rceil = 122{,}071\text{ 个标记}
@@ -134,7 +136,7 @@ $$
 `122,071` 个标记体积 `< 4 MiB`（索引体积缩小 `8,192` 倍），常驻内存微秒级二分定位，再经 `.cmrk2` 映射至 `.bin` 列块偏移。但剪枝效率完全取决于 `ORDER BY` 列顺序：
 
 - **反模式 `ORDER BY (Timestamp, ServiceName)`**：每秒写入 `500,000` 行时，`8,192` 行仅跨 `16.4 ms`，混杂全部 `300` 个服务的日志。查询近 `15 min`（`PARTITION BY toDate` 已跳开 `29 d` 旧分区）且 `ServiceName = 'checkout'` 时，该窗口内每个颗粒都散落着几行 `checkout`，颗粒跳过率 `< 5%`，被迫读出全部颗粒且压缩比腰斩。
-- **黄金准则：按基数由低到高排列，并将排序时间截断至分钟桶** [[15]](https://clickhouse.com/docs/en/observability/integrating-opentelemetry)：
+- **黄金准则：按基数由低到高排列，并将排序时间截断至分钟桶** [[15]](https://clickhouse.com/docs/guides/use-cases/observability/build-your-own/integrating-opentelemetry)：
 
 $$
 \text{ORDER BY }\bigl(\text{ServiceName},\ \text{SeverityText},\ \text{toStartOfMinute(Timestamp)},\ \text{Timestamp}\bigr)
@@ -144,7 +146,7 @@ $$
 
 ### 3.2 生产级 OpenTelemetry 日志表 DDL：列编码、跳数索引与 `PREWHERE` 协同
 
-结合 OpenTelemetry 日志数据模型 [[14]](https://opentelemetry.io/docs/specs/otel/logs/data-model/) 与 ClickHouse 官方可观测 Schema 最佳实践 [[15]](https://clickhouse.com/docs/en/observability/integrating-opentelemetry)，下面给出可直接投产的列式日志建表 DDL（已预留第 4 章的 `hot_to_cold` 分层卷策略）：
+结合 OpenTelemetry 日志数据模型 [[14]](https://opentelemetry.io/docs/specs/otel/logs/data-model/) 与 ClickHouse 官方可观测 Schema 最佳实践 [[15]](https://clickhouse.com/docs/guides/use-cases/observability/build-your-own/integrating-opentelemetry)，下面给出可直接投产的列式日志建表 DDL（已预留第 4 章的 `hot_to_cold` 分层卷策略）：
 
 ```sql
 CREATE TABLE otel_logs
@@ -177,11 +179,11 @@ SETTINGS index_granularity = 8192,
          ttl_only_drop_parts = 1;
 ```
 
-注意查询执行引擎的两阶段过滤机制 `PREWHERE` [[20]](https://clickhouse.com/docs/en/optimize/prewhere)：当稀疏主键与跳数索引筛选出幸存的 `0.82%` 颗粒后，引擎并不会傻傻地把占磁盘体积 `80%` 的 `Body` 和 `LogAttributes` 宽列同步解压出来，而是先单独读取并扫描极窄的过滤谓词列（如 `TraceId = '4bf92f3577b34da6a3ce929d0e0e4736'`），只有某一行真正匹配，才按行号去解压对应的 `Body` 列块。这使未命中行的宽列解压 CPU 开销直接归零。
+注意查询执行引擎的两阶段过滤机制 `PREWHERE` [[20]](https://clickhouse.com/docs/concepts/features/performance/prewhere)：当稀疏主键与跳数索引筛选出幸存的 `0.82%` 颗粒后，引擎并不会傻傻地把占磁盘体积 `80%` 的 `Body` 和 `LogAttributes` 宽列同步解压出来，而是先单独读取并扫描极窄的过滤谓词列（如 `TraceId = '4bf92f3577b34da6a3ce929d0e0e4736'`），只有某一行真正匹配，才按行号去解压对应的 `Body` 列块。这使未命中行的宽列解压 CPU 开销直接归零。
 
 ### 3.3 Bloom Filter 跳数索引算术：位宽 $`b`$、最优哈希数 $`k`$ 与颗粒跳过率（`tools/arith.py bloom_skip`）
 
-`TraceId` 与 `Body` 中的 `order_id` 基数达数十亿，放入 `ORDER BY` 会打碎同构压缩。ClickHouse 在每 `G` 个颗粒（`GRANULARITY G`，`G = 1` 为 `8,192` 行，`G = 2` 为 `16,384` 行）上构建紧凑位图——Bloom Filter 跳数索引（`tokenbf_v1` / `ngrambf_v1`）[[18]](https://dl.acm.org/doi/10.1145/362686.362692) [[19]](https://clickhouse.com/docs/en/optimize/skipping-indexes)。
+`TraceId` 与 `Body` 中的 `order_id` 基数达数十亿，放入 `ORDER BY` 会打碎同构压缩。ClickHouse 在每 `G` 个颗粒（`GRANULARITY G`，`G = 1` 为 `8,192` 行，`G = 2` 为 `16,384` 行）上构建紧凑位图——Bloom Filter 跳数索引（`tokenbf_v1` / `ngrambf_v1`）[[18]](https://dl.acm.org/doi/10.1145/362686.362692) [[19]](https://clickhouse.com/docs/concepts/features/performance/skip-indexes/skipping-indexes)。
 
 设单索引块内去重后的唯一词项数为 $`n`$，分配给该块的位图总比特数为 $`m = 8 \times \text{size\_bytes}`$，则每词项分配位宽为 $`b = m / n`$（`bits/elem`）。按 Bloom (1970) 推导 [[18]](https://dl.acm.org/doi/10.1145/362686.362692)，最优哈希数 $`k^*`$ 与查询不在块内词项时的假阳性率 $`p_{\text{fp}}`$ 为：
 
@@ -224,7 +226,7 @@ $$
 
 - **跨块稀疏词（左上黄金象限：`trace_id` / `order_id` / `req_id`）**：千万行仅现 `5` 行（$`p_{\text{row}} = 5 \times 10^{-7}`$），真实颗粒覆盖率 `< 0.1%`～`0.41%`，其余颗粒按 `99.18%` 跳过率一步淘汰，配 `GRANULARITY 1–2` 亚秒命中。
 - **高频公共词（右上失效象限：`"ERROR"` / `"timeout"` / `"POST"`）**：哪怕全站错误率仅 `0.2%`（$`p_{\text{row}} = 0.002`$），颗粒真实命中率亦高达 $`1 - 0.998^{8{,}192} \approx 100\%`$（远超 `> 95%`）。`100%` 颗粒均真含该词，位图跳过率为 `0%`，白读位图后再解压全部数据块。
-- **子串模糊陷阱（左下与右下象限：`ngrambf_v1`）**：搜路径片段 `'/v2/checkout/pay'` 需配 `4-gram` `ngrambf_v1(4, ...)` 并将位图扩至 `32–64 KiB` [[19]](https://clickhouse.com/docs/en/optimize/skipping-indexes)；查询词短于 `4` 字符自动旁路失效，而搜 `LIKE '%err%'` 或 `'%200%'` 会因高频短子串塞满位图令假阳性逼近 `100%`，须靠 `max_bytes_to_read` 熔断兜底。高频维度一律拆为独立 `LowCardinality` 列走主键或 `PREWHERE`。
+- **子串模糊陷阱（左下与右下象限：`ngrambf_v1`）**：搜路径片段 `'/v2/checkout/pay'` 需配 `4-gram` `ngrambf_v1(4, ...)` 并将位图扩至 `32–64 KiB` [[19]](https://clickhouse.com/docs/concepts/features/performance/skip-indexes/skipping-indexes)；查询词短于 `4` 字符自动旁路失效，而搜 `LIKE '%err%'` 或 `'%200%'` 会因高频短子串塞满位图令假阳性逼近 `100%`，须靠 `max_bytes_to_read` 熔断兜底。高频维度一律拆为独立 `LowCardinality` 列走主键或 `PREWHERE`。
 
 ---
 
@@ -236,7 +238,7 @@ $$
 
 ### 4.1 多卷存储策略（`hot_nvme` → `cold_s3`）：算力与持久层解耦
 
-ClickHouse 通过多卷存储策略（Multi-Volume Storage Policy）与 S3-Backed MergeTree 将本地高速 NVMe 与廉价对象存储无缝缝合在同一张逻辑表内（图 8）[[21]](https://clickhouse.com/docs/en/engines/table-engines/mergetree-family/mergetree#table_engine-mergetree-multiple-volumes) [[22]](https://clickhouse.com/docs/en/integrations/s3/s3-backed-mergetree)：
+ClickHouse 通过多卷存储策略（Multi-Volume Storage Policy）与 S3-Backed MergeTree 将本地高速 NVMe 与廉价对象存储无缝缝合在同一张逻辑表内（图 8）[[21]](https://clickhouse.com/docs/reference/engines/table-engines/mergetree-family/mergetree#table_engine-mergetree-multiple-volumes) [[22]](https://clickhouse.com/docs/guides/oss/deployment-and-scaling/separation-storage-compute)：
 
 ```xml
 <clickhouse>
@@ -273,14 +275,14 @@ ClickHouse 通过多卷存储策略（Multi-Volume Storage Policy）与 S3-Backe
 ```
 
 对照图 8 拆解四项关键机制：
-1. **微批写入防 `Too many parts` 风暴**：每次 `INSERT` 产生独立 Part 目录；逐条直写会在数秒内冲破单分区 `> 300` 个活跃 Part 红线并报 `Too many parts (300)` 拒写 [[24]](https://clickhouse.com/docs/en/optimize/asynchronous-inserts)。必须在采集网关攒满 `1–5 s`（`10,000–100,000` 行/批）写入，或开启服务端 `async_insert=1`。
+1. **微批写入防 `Too many parts` 风暴**：每次 `INSERT` 产生独立 Part 目录；逐条直写会在数秒内冲破单分区 `> 300` 个活跃 Part 红线并报 `Too many parts (300)` 拒写 [[24]](https://clickhouse.com/docs/concepts/features/operations/insert/asyncinserts)。应在采集网关攒满 `1–5 s`（`10,000–100,000` 行/批）写入，或开启服务端 `async_insert=1`。
 2. **`0–3 d` 本地 NVMe 吸收合并与热查**：高频排序归并与近 `15 min` 故障排查（命中页缓存 `300 ms` 返回）全部留在本地 NVMe，零 S3 请求费。
-3. **满 `3 d` 下沉 S3 与 `4–30 d` 冻结**：Part 满 `3 d` 触发 `TTL MOVE TO VOLUME 'cold_s3'` 顺序上传，配 `prefer_not_to_merge=true` 禁止冷层重复合并 [[21]](https://clickhouse.com/docs/en/engines/table-engines/mergetree-family/mergetree#table_engine-mergetree-multiple-volumes)；计算存储分离下多副本共享 S3 对象，免除双盘成本 [[22]](https://clickhouse.com/docs/en/integrations/s3/s3-backed-mergetree)。
+3. **满 `3 d` 下沉 S3 与 `4–30 d` 冻结**：Part 满 `3 d` 触发 `TTL MOVE TO VOLUME 'cold_s3'` 顺序上传，配 `prefer_not_to_merge=true` 禁止冷层重复合并 [[21]](https://clickhouse.com/docs/reference/engines/table-engines/mergetree-family/mergetree#table_engine-mergetree-multiple-volumes)；计算存储分离下多副本共享 S3 对象，免除双盘成本 [[22]](https://clickhouse.com/docs/guides/oss/deployment-and-scaling/separation-storage-compute)。
 4. **整块 `TTL DROP` 零 I/O 淘汰**：开启 `ttl_only_drop_parts = 1` 按天分区后，满 `30 d` 直接删除整块元数据或批量清理 S3 对象（`TTL DROP`），零重写 I/O。本地盘仅存 `10%` 热数据，综合存储成本再省八成（`> 80%`）；冷查经稀疏索引定位偏移后发 `Range GET` 拉入本地 `500 GiB` `s3_cache` 缓存复用。
 
 ### 4.2 查询扫描熔断器与动态 JSON 列膨胀门禁
 
-为防漏写 `ServiceName` 的 `30 d` 无界查询打爆 S3 与节点内存，必须在只读 Profile 部署查询复杂度熔断器 [[23]](https://clickhouse.com/docs/en/operations/settings/query-complexity)：
+为防漏写 `ServiceName` 的 `30 d` 无界查询打爆 S3 与节点内存，需在只读 Profile 部署查询复杂度熔断器 [[23]](https://clickhouse.com/docs/concepts/features/configuration/settings/query-complexity)：
 
 ```sql
 CREATE SETTINGS PROFILE obs_log_query_guard SETTINGS
@@ -292,7 +294,7 @@ CREATE SETTINGS PROFILE obs_log_query_guard SETTINGS
 TO obs_grafana_reader;
 ```
 
-ClickHouse 先做完分区、稀疏主键与跳数索引裁剪，若剩余预估读取量 `> 50 GiB`（`max_bytes_to_read=50GiB`），在发起磁盘或 S3 I/O 前即刻熔断。同时须管控动态 JSON 子列爆炸：自由塞入随机键名会在单 Part 裂变出 `> 1,000` 个动态子列文件致后台 Merge OOM；应将核心字段提为顶层列，长尾属性放入 `Map(String,String)`（`Map(LowCardinality(String), String)`）或锁死 `JSON(max_dynamic_paths=256)`（上限 `256` 路）[[15]](https://clickhouse.com/docs/en/observability/integrating-opentelemetry)。
+ClickHouse 先做完分区、稀疏主键与跳数索引裁剪，若剩余预估读取量 `> 50 GiB`（`max_bytes_to_read=50GiB`），在发起磁盘或 S3 I/O 前即刻熔断。同时须管控动态 JSON 子列爆炸：自由塞入随机键名会在单 Part 裂变出 `> 1,000` 个动态子列文件致后台 Merge OOM；应将核心字段提为顶层列，长尾属性放入 `Map(String,String)`（`Map(LowCardinality(String), String)`）或锁死 `JSON(max_dynamic_paths=256)`（上限 `256` 路）[[15]](https://clickhouse.com/docs/guides/use-cases/observability/build-your-own/integrating-opentelemetry)。
 
 ![五类列式日志引擎生产故障的量化阈值与根治参数对照](assets/11-columnar-log-engines/fig-09.svg)
 
@@ -302,7 +304,7 @@ ClickHouse 先做完分区、稀疏主键与跳数索引裁剪，若剩余预估
 
 ## 第 5 章 · Runbook：日志引擎压缩退化、索引失效与冷热分层排障清单
 
-排障前先在 ClickHouse 节点执行以下两条系统表诊断 SQL，一分钟摸清各列真实压缩比、活跃 Part 水位与跳数索引命中率 [[10]](https://www.vldb.org/pvldb/vol17/p3731-schulze.pdf) [[16]](https://clickhouse.com/docs/en/optimize/sparse-primary-indexes)：
+排障前先在 ClickHouse 节点执行以下两条系统表诊断 SQL，一分钟摸清各列真实压缩比、活跃 Part 水位与跳数索引命中率 [[10]](https://www.vldb.org/pvldb/vol17/p3731-schulze.pdf) [[16]](https://clickhouse.com/docs/guides/clickhouse/data-modelling/sparse-primary-indexes)：
 
 ```sql
 -- 1. 按物理列核验真实压缩比与磁盘占比（揪出压缩破功的高熵列或动态列）
@@ -352,17 +354,17 @@ WHERE Timestamp >= now() - INTERVAL 1 HOUR
 
 [1] Apache Lucene Project. Apache Lucene 9.11 File Formats — Inverted Index, FST Term Dictionary, Postings Lists & DocValues Specification (2024) [https://lucene.apache.org/core/9_11_0/core/org/apache/lucene/codecs/lucene99/package-summary.html](https://lucene.apache.org/core/9_11_0/core/org/apache/lucene/codecs/lucene99/package-summary.html)
 
-[2] Elastic Engineering. Sizing Elasticsearch: Heap Size, 32 GiB Compressed OOPs Boundary & Shard Overhead Guidelines (2024) [https://www.elastic.co/guide/en/elasticsearch/reference/current/size-your-shards.html](https://www.elastic.co/guide/en/elasticsearch/reference/current/size-your-shards.html)
+[2] Elastic Engineering. Sizing Elasticsearch: Heap Size, 32 GiB Compressed OOPs Boundary & Shard Overhead Guidelines (2024) [https://www.elastic.co/docs/deploy-manage/production-guidance/optimize-performance/size-shards](https://www.elastic.co/docs/deploy-manage/production-guidance/optimize-performance/size-shards)
 
-[3] Elastic Engineering. Tune for Disk Usage & Field Storage Overhead in Elasticsearch Log Workloads (2024) [https://www.elastic.co/guide/en/elasticsearch/reference/current/tune-for-disk-usage.html](https://www.elastic.co/guide/en/elasticsearch/reference/current/tune-for-disk-usage.html)
+[3] Elastic Engineering. Tune for Disk Usage & Field Storage Overhead in Elasticsearch Log Workloads (2024) [https://www.elastic.co/docs/deploy-manage/production-guidance/optimize-performance/disk-usage](https://www.elastic.co/docs/deploy-manage/production-guidance/optimize-performance/disk-usage)
 
-[4] Uber Engineering. Logging Cost Optimization at Scale: Migrating Multi-Petabyte ELK Workloads to ClickHouse (2023) [https://www.uber.com/blog/logging-cost-optimization/](https://www.uber.com/blog/logging-cost-optimization/)
+[4] Chao Wang & Xiaobing Li (Uber Engineering). Fast and Reliable Schema-Agnostic Log Analytics Platform (2021) [https://www.uber.com/us/en/blog/logging/](https://www.uber.com/us/en/blog/logging/)
 
-[5] Cloudflare Engineering. HTTP Analytics for 6M Requests per Second Using ClickHouse (2022) [https://blog.cloudflare.com/http-analytics-for-6m-requests-per-second-using-clickhouse/](https://blog.cloudflare.com/http-analytics-for-6m-requests-per-second-using-clickhouse/)
+[5] Cloudflare Engineering. HTTP Analytics for 6M Requests per Second Using ClickHouse (2018) [https://blog.cloudflare.com/http-analytics-for-6m-requests-per-second-using-clickhouse/](https://blog.cloudflare.com/http-analytics-for-6m-requests-per-second-using-clickhouse/)
 
-[6] ClickHouse Engineering & Shopee Case Study. Migrating Petabyte-Scale Log Storage from Elasticsearch to ClickHouse at Shopee (2023) [https://clickhouse.com/blog/migrating-from-elasticsearch-to-clickhouse-shopee](https://clickhouse.com/blog/migrating-from-elasticsearch-to-clickhouse-shopee)
+[6] ClickHouse Blog (Shopee Case Study). Seeing the Big Picture: Shopee's Journey to Distributed Tracing with ClickHouse (2024) [https://clickhouse.com/blog/seeing-the-big-picture-shopees-journey-to-distributed-tracing-with-clickhouse](https://clickhouse.com/blog/seeing-the-big-picture-shopees-journey-to-distributed-tracing-with-clickhouse)
 
-[7] ClickHouse Engineering & eBay Case Study. Scaling Observability Logs and Traces with ClickHouse at eBay (2023) [https://clickhouse.com/blog/ebay-observability-clickhouse](https://clickhouse.com/blog/ebay-observability-clickhouse)
+[7] eBay Tech Blog. Our Online Analytical Processing Journey with ClickHouse on Kubernetes (2022) [https://innovation.ebayinc.com/stories/ou-online-analytical-processing/](https://innovation.ebayinc.com/stories/ou-online-analytical-processing/)
 
 [8] Grafana Labs. Grafana Loki Architecture: Label-Only Indexing, Compressed Object-Store Chunks & TSDB Shipper (v3.2) (2024) [https://grafana.com/docs/loki/latest/get-started/architecture/](https://grafana.com/docs/loki/latest/get-started/architecture/)
 
@@ -378,25 +380,25 @@ WHERE Timestamp >= now() - INTERVAL 1 HOUR
 
 [14] OpenTelemetry Authors. OpenTelemetry Log Data Model Specification — Timestamp, SeverityNumber, TraceId, Resource & Body (2024) [https://opentelemetry.io/docs/specs/otel/logs/data-model/](https://opentelemetry.io/docs/specs/otel/logs/data-model/)
 
-[15] ClickHouse Authors. ClickHouse Official Observability Guide: Storing OpenTelemetry Logs and Traces in MergeTree (2024) [https://clickhouse.com/docs/en/observability/integrating-opentelemetry](https://clickhouse.com/docs/en/observability/integrating-opentelemetry)
+[15] ClickHouse Authors. ClickHouse Official Observability Guide: Storing OpenTelemetry Logs and Traces in MergeTree (2024) [https://clickhouse.com/docs/guides/use-cases/observability/build-your-own/integrating-opentelemetry](https://clickhouse.com/docs/guides/use-cases/observability/build-your-own/integrating-opentelemetry)
 
-[16] ClickHouse Authors. Understanding the ClickHouse Sparse Primary Index (`primary.cidx`, Granules & Mark Files) (2024) [https://clickhouse.com/docs/en/optimize/sparse-primary-indexes](https://clickhouse.com/docs/en/optimize/sparse-primary-indexes)
+[16] ClickHouse Authors. Understanding the ClickHouse Sparse Primary Index (`primary.cidx`, Granules & Mark Files) (2024) [https://clickhouse.com/docs/guides/clickhouse/data-modelling/sparse-primary-indexes](https://clickhouse.com/docs/guides/clickhouse/data-modelling/sparse-primary-indexes)
 
-[17] ClickHouse Authors. ClickHouse LowCardinality Data Type & Column Compression Codecs (`DoubleDelta`, `ZSTD`) (2024) [https://clickhouse.com/docs/en/sql-reference/data-types/lowcardinality](https://clickhouse.com/docs/en/sql-reference/data-types/lowcardinality)
+[17] ClickHouse Authors. ClickHouse LowCardinality Data Type & Column Compression Codecs (`DoubleDelta`, `ZSTD`) (2024) [https://clickhouse.com/docs/reference/data-types/lowcardinality](https://clickhouse.com/docs/reference/data-types/lowcardinality)
 
 [18] Burton H. Bloom. Space/Time Trade-offs in Hash Coding with Allowable Errors. Communications of the ACM, Vol. 13, No. 7, pp. 422–426 (1970) [https://dl.acm.org/doi/10.1145/362686.362692](https://dl.acm.org/doi/10.1145/362686.362692)
 
-[19] ClickHouse Authors. Understanding Data Skipping Indexes in ClickHouse: `minmax`, `set`, `tokenbf_v1` & `ngrambf_v1` (2024) [https://clickhouse.com/docs/en/optimize/skipping-indexes](https://clickhouse.com/docs/en/optimize/skipping-indexes)
+[19] ClickHouse Authors. Understanding Data Skipping Indexes in ClickHouse: `minmax`, `set`, `tokenbf_v1` & `ngrambf_v1` (2024) [https://clickhouse.com/docs/concepts/features/performance/skip-indexes/skipping-indexes](https://clickhouse.com/docs/concepts/features/performance/skip-indexes/skipping-indexes)
 
-[20] ClickHouse Authors. PREWHERE Clause Two-Phase Column Filtering Optimization in MergeTree (2024) [https://clickhouse.com/docs/en/optimize/prewhere](https://clickhouse.com/docs/en/optimize/prewhere)
+[20] ClickHouse Authors. PREWHERE Clause Two-Phase Column Filtering Optimization in MergeTree (2024) [https://clickhouse.com/docs/concepts/features/performance/prewhere](https://clickhouse.com/docs/concepts/features/performance/prewhere)
 
-[21] ClickHouse Authors. Tiered Storage & Multi-Volume TTL Policies (`MOVE TO VOLUME`, Local NVMe + Amazon S3) (2024) [https://clickhouse.com/docs/en/engines/table-engines/mergetree-family/mergetree#table_engine-mergetree-multiple-volumes](https://clickhouse.com/docs/en/engines/table-engines/mergetree-family/mergetree#table_engine-mergetree-multiple-volumes)
+[21] ClickHouse Authors. Tiered Storage & Multi-Volume TTL Policies (`MOVE TO VOLUME`, Local NVMe + Amazon S3) (2024) [https://clickhouse.com/docs/reference/engines/table-engines/mergetree-family/mergetree#table_engine-mergetree-multiple-volumes](https://clickhouse.com/docs/reference/engines/table-engines/mergetree-family/mergetree#table_engine-mergetree-multiple-volumes)
 
-[22] ClickHouse Authors. Separating Compute and Storage: S3-Backed MergeTree with Local Filesystem Cache (2024) [https://clickhouse.com/docs/en/integrations/s3/s3-backed-mergetree](https://clickhouse.com/docs/en/integrations/s3/s3-backed-mergetree)
+[22] ClickHouse Authors. Separating Compute and Storage: S3-Backed MergeTree with Local Filesystem Cache (2024) [https://clickhouse.com/docs/guides/oss/deployment-and-scaling/separation-storage-compute](https://clickhouse.com/docs/guides/oss/deployment-and-scaling/separation-storage-compute)
 
-[23] ClickHouse Authors. Query Complexity Limits & Circuit Breakers (`max_bytes_to_read`, `max_rows_to_read`, `max_execution_time`) (2024) [https://clickhouse.com/docs/en/operations/settings/query-complexity](https://clickhouse.com/docs/en/operations/settings/query-complexity)
+[23] ClickHouse Authors. Query Complexity Limits & Circuit Breakers (`max_bytes_to_read`, `max_rows_to_read`, `max_execution_time`) (2024) [https://clickhouse.com/docs/concepts/features/configuration/settings/query-complexity](https://clickhouse.com/docs/concepts/features/configuration/settings/query-complexity)
 
-[24] ClickHouse Authors. Asynchronous Inserts & Batching Best Practices (`Too many parts` Prevention) (2024) [https://clickhouse.com/docs/en/optimize/asynchronous-inserts](https://clickhouse.com/docs/en/optimize/asynchronous-inserts)
+[24] ClickHouse Authors. Asynchronous Inserts & Batching Best Practices (`Too many parts` Prevention) (2024) [https://clickhouse.com/docs/concepts/features/operations/insert/asyncinserts](https://clickhouse.com/docs/concepts/features/operations/insert/asyncinserts)
 
 ---
 

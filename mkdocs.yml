@@ -81,7 +81,7 @@ extra:
     日志与链路: 日志与链路层 · 高吞吐日志治理、列式存储引擎、尾部采样链路与黑盒拨测 RUM
     持续剖析与关联: 持续剖析与关联层 · 全集群 eBPF 剖析、Exemplar 一跳闭环、变更定界与战情看板
     AI 遥测与成本: AI 遥测与成本层 · 万卡 GPU/RDMA 毫秒遥测、大模型/Agent 追踪与可观测 FinOps
-    索引: 索引 · 可观测性排障清单总表、公开监控失明案例库与可观测算术速查
+    索引: 索引 · 可观测性排障清单总表、监控故障案例库与可观测算术速查
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/zyaochen

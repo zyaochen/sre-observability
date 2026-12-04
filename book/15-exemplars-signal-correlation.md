@@ -9,8 +9,8 @@
 ## 导读 · 先给结论
 
 - **无显式外键的多信号底座每次事故制造 `15 min`（`900 s`）「转椅复制粘贴税」**。人工框选 `±2 min` 时间窗跨四套查询语言比对时间戳，易因时钟偏斜与高并发混叠误判，吞掉 `99.9%` 月度 SLO（`43.2 min`）三分之一预算；嵌入 `{trace_id, span_id}` 与统一资源键后，四跳总耗时压至 `45 s`。
-- **Exemplar 须算准 TSDB 内存环形缓冲与尾部采样保底契约，否则必遇 `404` 或 `8.33 min` 现场覆写**。Prometheus `--enable-feature=exemplar-storage` 使用内存单环数组（约 `200 B`/条）[[2]](https://prometheus.io/docs/prometheus/latest/feature_flags/#exemplars-storage)；`200 条/s` 写入下默认 `100,000` 条仅留存 `8.33 min`，须扩至 `720,000` 条（`137.33 MiB`）锁住 `60 min` 窗口，并在尾采配置 `exemplar.sampled=true` 保底 [[9]](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/processor/tailsamplingprocessor) [[10]](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/connector/spanmetricsconnector)，杜绝健康流丢弃 `99%` 引发悬空死链。
-- **日志严禁靠采集端正则抠 ID，须在 Span `Scope` 边界成对注入与清理结构化 `trace_id`/`span_id`**。写入 OTel Logs 原生 `16 B` `TraceId` 与 `8 B` `SpanId` [[12]](https://opentelemetry.io/docs/specs/otel/logs/data-model/#trace-context-fields)，`finally` 弹出 MDC 防线程池串线 [[13]](https://opentelemetry.io/docs/zero-code/java/agent/annotations/)；配合列式库 `10 bit`（`k=7`）Bloom 稀疏索引跳过 `99.18%` 数据块，`<50 ms` 召回堆栈 [[14]](https://clickhouse.com/docs/en/optimize/skipping-indices)。
+- **Exemplar 须算准 TSDB 内存环形缓冲与尾部采样保底契约，否则易遇 `404` 或 `8.33 min` 现场覆写**。Prometheus `--enable-feature=exemplar-storage` 使用内存单环数组（约 `200 B`/条）[[2]](https://prometheus.io/docs/prometheus/latest/feature_flags/#exemplars-storage)；`200 条/s` 写入下默认 `100,000` 条仅留存 `8.33 min`，须扩至 `720,000` 条（`137.33 MiB`）锁住 `60 min` 窗口，并在尾采配置 `exemplar.sampled=true` 保底 [[9]](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/processor/tailsamplingprocessor) [[10]](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/connector/spanmetricsconnector)，避免健康流丢弃 `99%` 引发悬空死链。
+- **日志不宜靠采集端正则抠 ID，应在 Span `Scope` 边界成对注入与清理结构化 `trace_id`/`span_id`**。写入 OTel Logs 原生 `16 B` `TraceId` 与 `8 B` `SpanId` [[12]](https://opentelemetry.io/docs/specs/otel/logs/data-model/#trace-context-fields)，`finally` 弹出 MDC 防线程池串线 [[13]](https://opentelemetry.io/docs/zero-code/java/agent/annotations/)；配合列式库 `10 bit`（`k=7`）Bloom 稀疏索引跳过 `99.18%` 数据块，`<50 ms` 召回堆栈 [[14]](https://clickhouse.com/docs/concepts/features/performance/skip-indexes/skipping-indexes)。
 - **Span Profiles 借用户态 `24 B` 线程槽位或 `BPF_MAP_TYPE_TASK_STORAGE` 绑定 `span_id`，防止低频长尾被全局均值淹没**。`8` 核容器 `60 s`（`480,000 ms` 核时）内，单次 `520 ms` JSON 序列化仅占 `0.11%`；绑定 `span_id` 后，`99 Hz` 命中的 `51` 个栈样本与 `240 ms` 锁等待将 `100%` 剥离为专属火焰图 [[16]](https://github.com/open-telemetry/opentelemetry-ebpf-profiler) [[17]](https://grafana.com/docs/pyroscope/latest/configure-client/trace-span-profiles/)。
 - **基础设施层须统一 OTel 资源键（`v1.28`），并用单副本 `k8sobjectsreceiver`（`watch`）突破 etcd `1 h` 事件驱逐**。`kube-apiserver` 默认 `--event-ttl=1h`（`60 min`）[[22]](https://kubernetes.io/docs/reference/command-line-tools-reference/kube-apiserver/)；容器遇 `FailedMount` 或 `OOMKilling` 瞬死时零应用遥测，须把事件流归档 `30 d` 同屏叠加 [[23]](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/receiver/k8sobjectsreceiver)。
 
@@ -26,9 +26,9 @@
 
 ---
 
-## 第 1 章 · 终结「转椅复制粘贴税」：跨信号双坐标模型与基数隔离铁律
+## 第 1 章 · 消除「转椅复制粘贴税」：跨信号双坐标模型与基数隔离准则
 
-2010 年 Google Dapper 论文确立了基于全局追踪树还原RPC因果路径的范式 [[7]](https://research.google/pubs/dapper-a-large-scale-distributed-systems-tracing-infrastructure/)，2015 年 SOSP 发表的 Pivot Tracing 进一步证明：只有将动态因果上下文（Happens-Before Join）与底层指标和执行状态实时联结，排障才能摆脱静态埋点孤岛 [[8]](https://cs.brown.edu/~rfonseca/pubs/mace15pivot.pdf)。然而在大量云原生生产环境里，指标、日志、链路与剖析依然运行在四套彼此失联的查询孤岛上。
+2010 年 Google Dapper 论文确立了基于全局追踪树还原 RPC 因果路径的范式 [[7]](https://research.google/pubs/dapper-a-large-scale-distributed-systems-tracing-infrastructure/)，2015 年 SOSP 发表的 Pivot Tracing 进一步证明：只有将动态因果上下文（Happens-Before Join）与底层指标和执行状态实时联结，排障才能摆脱静态埋点孤岛 [[8]](https://doi.org/10.1145/2815400.2815415)。然而在大量云原生生产环境里，指标、日志、链路与剖析依然运行在四套彼此失联的查询孤岛上。
 
 ### 1.1 拆解 `15 min`（`900 s`）手工对齐损耗：隐式时间窗相关性为什么在微突发下失效
 
@@ -45,7 +45,7 @@
 
 四步累加，传统手工对齐仅在工具切换与条件试错上就白白烧掉 $`240 + 210 + 270 + 180 = 900\text{ s}`$（`15 min`），而显式锚点一跳闭环仅需 $`10 + 10 + 15 + 10 = 45\text{ s}`$，定界效率提升 `20` 倍。
 
-### 1.2 双坐标关联公理：为什么绝不能把 `trace_id` 塞进时序标签集
+### 1.2 双坐标关联公理：为什么不能把 `trace_id` 塞进时序标签集
 
 为什么不能直接写 `http_server_duration_seconds_bucket{service="checkout", trace_id="4bf92f..."}`？答案写死在 TSDB 倒排索引内存算术里（见 [OBS-06](./06-tsdb-gorilla-internals.md) 与 [OBS-07](./07-cardinality-explosion.md)）。调用 `tools/arith.py cardinality` 复算常规四维低基数标签（`50` 服务 × `20` 路由 × `12` 状态桶 × `80` Pod，单序列常驻约 `3072 B`）：
 
@@ -54,11 +54,11 @@ python3 tools/arith.py cardinality 3072 50 20 12 80
 # 输出：active series 960,000, Head RAM 2812.5 MiB (2.747 GiB)
 ```
 
-静态维度笛卡尔积为 `960,000` 条活跃序列，占 Head 内存 `2812.5 MiB`（`2.747 GiB`）。一旦把 `128 bit` `trace_id` 塞入标签，`10,000 RPS` 在单个 `2 h`（`7,200 s`）Head 块内即制造 $`7.2 \times 10^7`$ 条一次性序列，索取超 `206 GiB` 内存直接触发 OOM。生产多信号关联必须拆分为两条正交坐标轴，如图 `fig-02` 所示：
+静态维度笛卡尔积为 `960,000` 条活跃序列，占 Head 内存 `2812.5 MiB`（`2.747 GiB`）。一旦把 `128 bit` `trace_id` 塞入标签，`10,000 RPS` 在单个 `2 h`（`7,200 s`）Head 块内即制造 $`7.2 \times 10^7`$ 条一次性序列，索取超 `206 GiB` 内存直接触发 OOM。生产多信号关联应拆分为两条正交坐标轴，如图 `fig-02` 所示：
 
 ![请求标识与资源语义约定构成四类信号无损跳转的双坐标轴](assets/15-exemplars-signal-correlation/fig-02.svg)
 
-- **纵向请求轴（`trace_id` `128 bit` + `span_id` `64 bit`）**：遵循 W3C TraceContext [[6]](https://www.w3.org/TR/trace-context/)，绝不进入 TSDB 标签。指标层以旁路附件 Exemplar 挂在 `15 s` 直方图分桶外；链路层做瀑布图主键并锁定 `800 ms` 慢 Span；日志层以 `16 B`/`8 B` 列配合 `10 bit` Bloom 稀疏索引跳过 `99.18%` 数据块、`<50 ms` 召回；剖析层写入线程槽位标记 `99 Hz` 栈样本。
+- **纵向请求轴（`trace_id` `128 bit` + `span_id` `64 bit`）**：遵循 W3C TraceContext [[6]](https://www.w3.org/TR/trace-context/)，不进入 TSDB 标签。指标层以旁路附件 Exemplar 挂在 `15 s` 直方图分桶外；链路层做瀑布图主键并锁定 `800 ms` 慢 Span；日志层以 `16 B`/`8 B` 列配合 `10 bit` Bloom 稀疏索引跳过 `99.18%` 数据块、`<50 ms` 召回；剖析层写入线程槽位标记 `99 Hz` 栈样本。
 - **横向资源轴（`service.name`、`k8s.pod.name`、`k8s.node.name`、`host.id`）**：遵循 OTel 资源语义约定 [[20]](https://opentelemetry.io/docs/specs/semconv/resource/)，在五类信号（含突破 etcd `1 h` TTL 的 K8s 事件）中保持同名同值，在未生成 `trace_id`（如挂载失败、节点死锁）时充当兜底关联键。
 
 ---
@@ -80,9 +80,9 @@ http_server_request_duration_seconds_bucket{http_route="/checkout",le="+Inf"} 50
 # EOF
 ```
 
-必须死守三条协议与 SDK 约束：
+须守住三条协议与 SDK 约束：
 
-1. **`128` 字符总长度红线**：OpenMetrics 1.0 强制规定 `{...}` 内 Exemplar 键值 UTF-8 字符总长严禁超过 `128` 字符（越界整次 Scrape 报错）。`trace_id`（`8+32=40`）加 `span_id`（`7+16=23`）共 `63` 字符，切忌混入长 URL 或 UA。
+1. **`128` 字符总长度上限**：OpenMetrics 1.0 规定 Exemplar 标签名与标签值的 UTF-8 字符总长不得超过 `128` 字符（越界整次 Scrape 报错）。`trace_id`（`8+32=40`）加 `span_id`（`7+16=23`）共 `63` 字符，切忌混入长 URL 或 UA。
 2. **分桶水塘抽样（`AlignedHistogramBucketExemplarReservoir`）**：`15 s` 窗口内高分桶 `le="1.0"` 涌入请求（如 `820 ms` 慢调用）时，SDK 为每个显式桶维护 `1` 个槽位水塘 [[5]](https://opentelemetry.io/docs/specs/otel/metrics/sdk/#exemplar)，通过 `TraceBased` 过滤（`IsSampled() == true`）即原子覆写；指数直方图则用 `SimpleFixedSizeExemplarReservoir`（`16`～`32` 槽）。
 3. **事件级精确时间戳**：末尾 `1764768854.602` 记录该 `820 ms` 请求真实完成时刻而非 `15 s` 抓取时刻，消除采样相位模糊。
 
@@ -98,7 +98,7 @@ $$R_{\text{ex}} = \frac{B_{\text{updated}}}{T_{\text{scrape}}}, \qquad W_{\text{
 
 设实例抓取 `600` 条活跃直方图，每条每 `15 s` 有 `5` 个分桶更新（$`B_{\text{updated}} = 3,000`$），则 $`R_{\text{ex}} = 3,000 / 15\text{ s} = \mathbf{200\text{ 条/s}}`$：
 
-- **默认容量失算陷阱（仅撑 `8.33 min`）**：$`N_{\text{cap}} = 100,000`$ 时 $`W_{\text{ret}} = 100,000 / 200 = 500\text{ s} \approx \mathbf{8.33\text{ min}}`$——值班人员收到告警 `9 min` 后打开面板，起障首波慢散点已被新流量彻底抹除。
+- **默认容量失算陷阱（仅撑 `8.33 min`）**：$`N_{\text{cap}} = 100,000`$ 时 $`W_{\text{ret}} = 100,000 / 200 = 500\text{ s} \approx \mathbf{8.33\text{ min}}`$——值班人员收到告警 `9 min` 后打开面板，起障首波慢散点已被新流量覆盖。
 - **`60 min` 安全窗口扩容**：锁定 `60 min`（`3,600 s`）需槽位 $`N_{\text{cap}} = 200 \times 3,600 = \mathbf{720,000}`$ 条。Prometheus Go 运行时单条均摊约 `200 B`，总内存仅 $`M_{\text{ex}} = 720,000 \times 200\text{ B} / 1024^2 \approx \mathbf{137.33\text{ MiB}}`$，付出 `137.33 MiB` 即可把 `1` 跳现场锁住 `60 min` [[2]](https://prometheus.io/docs/prometheus/latest/feature_flags/#exemplars-storage) [[3]](https://prometheus.io/docs/prometheus/latest/querying/api/#querying-exemplars)：
 
 ```yaml
@@ -158,15 +158,15 @@ OpenTelemetry Logs 数据模型直接在顶层 `LogRecord` Protobuf 结构中定
 
 ![生命周期作用域注入与清理 MDC 根治线程池日志串线](assets/15-exemplars-signal-correlation/fig-05.svg)
 
-对照图 `fig-05`，生产级日志桥接必须严守三条上下文边界纪律：
+对照图 `fig-05`，生产级日志桥接须守住三条上下文边界纪律：
 
-1. **仅在活跃 `Scope` 生命周期内注入并由 `finally` 强制清理**：在 Java（Logback/Log4j2 `MDC`）[[13]](https://opentelemetry.io/docs/zero-code/java/agent/annotations/)、Python（`contextvars`）或 Rust（`tracing`）中，严禁手工调 `MDC.put("trace_id", id)` 漏掉清理。一旦工作线程抛异常提前返回未清 `ThreadLocal`，归还线程池后处理的下一笔健康任务将继续沿用故障请求的 `32` 位十六进制 `trace_id`，导致单条慢链路混入数百行跨租户幽灵日志。标准做法是交由 OTel Log Bridge 或 `try (Scope s = span.makeCurrent())` 自动压栈并在 `close()` 恢复快照。
+1. **仅在活跃 `Scope` 生命周期内注入并由 `finally` 清理**：在 Java（Logback/Log4j2 `MDC`）[[13]](https://opentelemetry.io/docs/zero-code/java/agent/annotations/)、Python（`contextvars`）或 Rust（`tracing`）中，切勿手工调 `MDC.put("trace_id", id)` 而漏掉清理。一旦工作线程抛异常提前返回未清 `ThreadLocal`，归还线程池后处理的下一笔健康任务将继续沿用故障请求的 `32` 位十六进制 `trace_id`，导致单条慢链路混入数百行跨租户幽灵日志。标准做法是交由 OTel Log Bridge 或 `try (Scope s = span.makeCurrent())` 自动压栈并在 `close()` 恢复快照。
 2. **显式传递而非隐式继承**：Go 无线程本地存储，须向结构化日志库（`log/slog` 或 `zap`）显式传入 `ctx`，在内存栈上直接提取 `trace.SpanContextFromContext(ctx)`，零正则开销。
-3. **严禁把 `trace_id` 提升为 Loki 流标签（Stream Label）**：若配进 `{service="checkout", trace_id="..."}` 流索引，高并发独立流将打爆 Index Gateway；须写入 Loki 3.0+ Structured Metadata [[15]](https://grafana.com/docs/loki/latest/get-started/labels/structured-metadata/) 或 ClickHouse 独立列。
+3. **禁止把 `trace_id` 提升为 Loki 流标签（Stream Label）**：若配进 `{service="checkout", trace_id="..."}` 流索引，高并发独立流将冲高 Index Gateway 内存；须写入 Loki 3.0+ Structured Metadata [[15]](https://grafana.com/docs/loki/latest/get-started/labels/structured-metadata/) 或 ClickHouse 独立列。
 
 ### 3.2 `10 bit` Bloom Filter 稀疏索引算术：如何在数十 TB 日志中 `<50 ms` 召回单次调用
 
-当单日日志量达到 `10 TB` 且未对高基数 `TraceId` 建传统 B+ 树主索引时，为什么从 Tempo 点击慢 Span 跳往 ClickHouse 或 Loki 依然能在 `<50 ms`（`50 ms` 以内）返回精确日志？核心加速引擎是绑定在每个列式数据颗粒（Granule，ClickHouse 默认 `8,192` 行一块）头部的 Bloom Filter 跳块索引（Skipping Index） [[14]](https://clickhouse.com/docs/en/optimize/skipping-indices)。
+当单日日志量达到 `10 TB` 且未对高基数 `TraceId` 建传统 B+ 树主索引时，为什么从 Tempo 点击慢 Span 跳往 ClickHouse 或 Loki 依然能在 `<50 ms`（`50 ms` 以内）返回精确日志？核心加速引擎是绑定在每个列式数据颗粒（Granule，ClickHouse 默认 `8,192` 行一块）头部的 Bloom Filter 跳块索引（Skipping Index） [[14]](https://clickhouse.com/docs/concepts/features/performance/skip-indexes/skipping-indexes)。
 
 调用 `tools/arith.py bloom_skip` 计算为每个唯一 `TraceId` 分配 `10 bit` 位图预算时的最优哈希函数个数与块跳过率：
 
@@ -175,7 +175,7 @@ python3 tools/arith.py bloom_skip 10
 # 输出：k=7 hashes, false positive 0.82%, granule skip 99.18%
 ```
 
-每个元素仅消耗 `10 bit`（`1.25 B`）索引开销，取最优 `k=7` 个独立哈希函数，假阳性率即压低至 `0.82%`，意味着查询引擎在扫描对象存储或本地 NVMe 前，可直接凭块头位图跳过 `99.18%` 不包含目标 `trace_id` 的压缩数据块 [[14]](https://clickhouse.com/docs/en/optimize/skipping-indices)。再叠加慢 Span 自带的精确起止时间窗（如收窄至 `±1 min` 分区裁剪），实际需解压扫描的数据块往往不超过 `2`～`3` 个，端到端查询延迟稳定落在 `<50 ms`。
+每个元素仅消耗 `10 bit`（`1.25 B`）索引开销，取最优 `k=7` 个独立哈希函数，假阳性率即压低至 `0.82%`，意味着查询引擎在扫描对象存储或本地 NVMe 前，可直接凭块头位图跳过 `99.18%` 不包含目标 `trace_id` 的压缩数据块 [[14]](https://clickhouse.com/docs/concepts/features/performance/skip-indexes/skipping-indexes)。再叠加慢 Span 自带的精确起止时间窗（如收窄至 `±1 min` 分区裁剪），实际需解压扫描的数据块往往不超过 `2`～`3` 个，端到端查询延迟稳定落在 `<50 ms`。
 
 ```sql
 -- ClickHouse OTel 日志表：定长二进制/十六进制 TraceId + Bloom 跳块索引与毫秒级联查
@@ -270,9 +270,9 @@ func TracedOrderPricing(ctx context.Context, cart *Cart) (*PriceResult, error) {
 
 落地表 `fig-08` 时严守「全量富化 + 分流裁剪」原则：在节点级 Collector 统一运行 `resourcedetection` 与 `k8sattributesprocessor`（凭源 Pod IP 从本机/API Server 缓存自动补齐 `service.name`、`k8s.pod.name`、`k8s.node.name`、`host.id` 与 `64` 位 `container.id`）[[21]](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/processor/k8sattributesprocessor)；随后在导出到 TSDB 前，仅允许 `service.name`（集群规模 `≤500`）、`k8s.pod.name`（滚动基数 `≤50,000`）与 `k8s.node.name`（节点规模 `≤5,000`）转入指标标签，而将高抖动的 `host.id` 与 `container.id` 严格留在日志、链路与剖析的 `Resource` 元数据字典内，防止滚动发版触发 TSDB 序列膨胀（见 [OBS-07](./07-cardinality-explosion.md)）。
 
-### 5.2 填平 etcd 默认 `1 h`（`60 min`）事件失忆黑洞：单副本 `k8sobjectsreceiver` 工程
+### 5.2 填平 etcd 默认 `1 h`（`60 min`）事件驱逐盲区：单副本 `k8sobjectsreceiver` 工程
 
-线上高频事故：凌晨 `03:10` 批处理 Pod 重启致对账延迟，`04:25`（隔 `75 min`）敲 `kubectl get events` 却返回 `No resources found`。 根因在于 `kube-apiserver` 为护住 `etcd` 默认设 `--event-ttl=1h0m0s`（`1 h` / `60 min`）[[22]](https://kubernetes.io/docs/reference/command-line-tools-reference/kube-apiserver/)，超时后 `OOMKilling`、`Evicted`、`FailedMount` 与 `BackOff` 证据全部物理抹除。同时严防 DaemonSet 洪泛陷阱：若在 `500` 节点集群把 `k8sobjectsreceiver` 放进节点 DaemonSet，全集群事件将被重复拉取放大 `500` 倍并打爆 API Server 带宽。标准架构如图 `fig-09` 所示 [[23]](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/receiver/k8sobjectsreceiver)：
+线上常见场景（时间点为示意）：凌晨 `03:10` 批处理 Pod 重启致对账延迟，`04:25`（隔 `75 min`）执行 `kubectl get events` 却返回 `No resources found`。根因在于 `kube-apiserver` 为护住 `etcd` 默认设 `--event-ttl=1h0m0s`（`1 h` / `60 min`）[[22]](https://kubernetes.io/docs/reference/command-line-tools-reference/kube-apiserver/)，超时后 `OOMKilling`、`Evicted`、`FailedMount` 与 `BackOff` 事件均被清除。同时需避开 DaemonSet 洪泛陷阱：若在 `500` 节点集群把 `k8sobjectsreceiver` 放进节点 DaemonSet，全集群事件将被重复拉取放大 `500` 倍并耗尽 API Server 带宽。标准架构如图 `fig-09` 所示 [[23]](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/receiver/k8sobjectsreceiver)：
 
 ![单副本 Watch 采集突破 etcd 1 h 驱逐并按实体对齐事件](assets/15-exemplars-signal-correlation/fig-09.svg)
 
@@ -355,7 +355,7 @@ service:
 
 [7] Benjamin H. Sigelman et al. Dapper, a Large-Scale Distributed Systems Tracing Infrastructure (2010) [https://research.google/pubs/dapper-a-large-scale-distributed-systems-tracing-infrastructure/](https://research.google/pubs/dapper-a-large-scale-distributed-systems-tracing-infrastructure/)
 
-[8] Jonathan Mace, Ryan Roelke & Rodrigo Fonseca. Pivot Tracing: Dynamic Causal Monitoring. SOSP '15 (2015) [https://cs.brown.edu/~rfonseca/pubs/mace15pivot.pdf](https://cs.brown.edu/~rfonseca/pubs/mace15pivot.pdf)
+[8] Jonathan Mace, Ryan Roelke & Rodrigo Fonseca. Pivot Tracing: Dynamic Causal Monitoring. SOSP '15 (2015) [https://doi.org/10.1145/2815400.2815415](https://doi.org/10.1145/2815400.2815415)
 
 [9] OpenTelemetry Collector Contrib. Tail Sampling Processor (`tailsamplingprocessor`) (2024) [https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/processor/tailsamplingprocessor](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/processor/tailsamplingprocessor)
 
@@ -367,7 +367,7 @@ service:
 
 [13] OpenTelemetry Java Authors. MDC Auto-Instrumentation & Scoped Context (2024) [https://opentelemetry.io/docs/zero-code/java/agent/annotations/](https://opentelemetry.io/docs/zero-code/java/agent/annotations/)
 
-[14] ClickHouse Authors. ClickHouse Data Skipping Indexes (`bloom_filter`) (2024) [https://clickhouse.com/docs/en/optimize/skipping-indices](https://clickhouse.com/docs/en/optimize/skipping-indices)
+[14] ClickHouse Authors. ClickHouse Data Skipping Indexes (`bloom_filter`) (2024) [https://clickhouse.com/docs/concepts/features/performance/skip-indexes/skipping-indexes](https://clickhouse.com/docs/concepts/features/performance/skip-indexes/skipping-indexes)
 
 [15] Grafana Labs. Grafana Loki Structured Metadata Architecture (2024) [https://grafana.com/docs/loki/latest/get-started/labels/structured-metadata/](https://grafana.com/docs/loki/latest/get-started/labels/structured-metadata/)
 

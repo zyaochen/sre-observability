@@ -1,8 +1,8 @@
 {
   "type": "matrix",
-  "title": "按故障失明深度与生产反噬半径四象限归档 18 起公开案例",
-  "subtitle": "右上象限兼具监控致盲与控制面自锁，必须靠异构带外平面与本地限流解耦",
-  "source": "来源：本文第 4 章 18 起公开监控失明与观测雪崩案例分类统计",
+  "title": "按故障失明深度与生产反噬半径四象限归档 18 起故障案例",
+  "subtitle": "右上象限兼具监控致盲与控制面自锁，须靠异构带外平面与本地限流解耦",
+  "source": "来源：本文第 4 章 18 起监控故障、遥测过载与成本失控案例分类统计",
   "x": {
     "label": "对生产业务与预算的反噬半径",
     "low": "仅观测面降级或局部延迟",
@@ -17,18 +17,18 @@
     {
       "title": "失明但业务未连坐（4 起）",
       "items": [
-        "① AWS S3 状态页绿灯图标缓存死点",
-        "⑥ Cloudflare PDX 断电致控制面失明",
-        "⑦ Cloudflare 日志积压 / ⑧ Datadog 12 h 中断"
+        "① AWS S3 状态页绿灯图标存储死点",
+        "⑥ Cloudflare PDX-04 断电致控面中断",
+        "⑦ Cloudflare 丢 55% 日志 / ⑧ Datadog 27 h"
       ],
       "tone": "contrast"
     },
     {
       "title": "共因失明叠生产反噬（5 起）",
       "items": [
-        "② AWS us-east-1 私有网拥塞致监控调度双盲",
+        "② AWS us-east-1/Kinesis 致监控调度双盲",
         "③ Meta BGP 撤回锁死带内 NOC 与门禁",
-        "④ Slack 盲扩 1500 节点 / ⑤ Knight / ⑱ CORS"
+        "④ Slack 盲扩 1200 节点 / ⑤ Knight / ⑱ CORS"
       ],
       "tone": "risk",
       "highlight": true
@@ -36,9 +36,9 @@
     {
       "title": "引擎过载局部自保（5 起）",
       "items": [
-        "⑨ GitLab 高基数 OOM / ⑩ Mimir 2.5x 回放",
+        "⑨ TSDB 高基数 OOM / ⑩ Mimir 2.5x 回放",
         "⑪ Thanos 合并停摆 / ⑬ ClickHouse 300 Part",
-        "⑫ PCRE 灾难回溯打满单核阻塞日志流"
+        "⑫ Cloudflare PCRE 回溯打满 CPU 27 min"
       ],
       "tone": "base"
     },

@@ -2,17 +2,17 @@
 
 > **一句话**：日志链路在故障风暴中最反直觉的三重失守，在于业务线程持全局锁同步向 `64 KiB` 容器 `stdout` 管道刷写日志，将宿主机 `500 ms` 磁盘 I/O 抖动逆向放大为 `100%` 应用 RPC 线程假死；用 `logrotate copytruncate` 原地截断文件，在拷贝与清零的竞态窗口内永久蒸发最关键的崩溃前报错；以及放任多行异常栈走 PCRE 回溯正则与无约束动态 JSON 键直写后端，在吃掉采集器逾 `40%` CPU 的同时因同名字段类型冲突触发 `HTTP 400` 整批拒写。
 >
-> 🎯 **这篇文档解决什么问题**：线上数据库连接池耗尽引发海量异常堆栈输出，SRE 尚未查明根因，却发现全部核心微服务 RPC P99 时延飙上 `10 s` 乃至健康检查超时重启——抓取 `pprof` 或 `jstack` 发现 `200` 个工作线程全数卡死在 `write(fd=1)` 等待标准输出锁；或者每逢整点文件轮转就莫名丢失数百毫秒交易审计日志；更常见的是日常运转正常的 Elasticsearch 集群，恰在故障爆发时因服务 A 写 `"status": 200`、服务 B 写 `"status": "ok"` 抛出 `mapper_parsing_exception`，把最救命的 `ERROR` 日志 `100%` 拒之门外。本篇沿着日志从应用内存跨越容器管道、宿主机文件系统、边缘解析器直至存储网关的全路径，给出非阻塞环形缓冲、Linux inode 原子轮转续传、源端结构化直出、Schema 强契约门禁、PII 边缘擦除与 `tools/arith.py log_cost` 压缩成本核算体系。
+> 🎯 **这篇文档解决什么问题**：线上数据库连接池耗尽引发海量异常堆栈输出，SRE 尚未查明根因，却发现全部核心微服务 RPC P99 时延升至 `10 s` 乃至健康检查超时重启——抓取 `pprof` 或 `jstack` 发现 `200` 个工作线程全数卡死在 `write(fd=1)` 等待标准输出锁；或者每逢整点文件轮转就莫名丢失数百毫秒交易审计日志；更常见的是日常运转正常的 Elasticsearch 集群，恰在故障爆发时因服务 A 写 `"status": 200`、服务 B 写 `"status": "ok"` 抛出 `mapper_parsing_exception`，把最关键的 `ERROR` 日志 `100%` 拒之门外。本篇沿着日志从应用内存跨越容器管道、宿主机文件系统、边缘解析器直至存储网关的全路径，给出非阻塞环形缓冲、Linux inode 原子轮转续传、源端结构化直出、Schema 强契约门禁、PII 边缘擦除与 `tools/arith.py log_cost` 压缩成本核算体系。
 >
 > 使用方式：第 1 章剖析容器 `stdout` `64 KiB` 管道反压传导机制，落地无锁 RingBuffer 与按日志级别有损卸荷；第 2 章拆解 Linux VFS `(dev, inode)` 语义，对比 `copytruncate` 竞态丢数与 `rename+create` 断点续传；第 3 章量化多行堆栈 + PCRE 回溯正则为何吞噬逾 `40%` CPU，推进源端 JSON / OTLP 结构化直出；第 4 章治理跨服务动态 JSON 类型冲突、`1000` 字段膨胀上限与死信旁路（DLQ）；第 5 章实施 `Authorization`/JWT/银行卡号边缘脱敏并复算 `8:1` 列式压缩成本；线上排障直翻第 6 章 12 项量化 Runbook。文中公开数据核对于 2026 年 12 月。
 
 ## 导读 · 先给结论
 
-- **严禁在业务线程持全局锁同步写 `stdout`/`stderr`，容器标准输出本质是仅 `64 KiB` 的内核匿名管道**。Kubernetes CRI 下容器 `fd=1` 连向 `containerd-shim` 匿名管道（默认 `16` 页即 `65,536 B = 64 KiB`）[[1]](https://man7.org/linux/man-pages/man7/pipe.7.html) [[2]](https://kubernetes.io/docs/concepts/cluster-administration/logging/)。宿主机 `/var/log/pods` 一旦发生 `500 ms` 脏页回写阻塞，`64 MiB/s` 报错洪峰仅 `1 ms` 即塞满管道，冻结 `100%` 业务 RPC 线程 [[3]](https://github.com/containerd/containerd/blob/main/internal/cri/io/logger.go)。应用内必须配有界无锁 RingBuffer（`8192` 槽、`16 MiB`），水位 `≥ 80%` 主动丢弃 `DEBUG`/`INFO`，保住 `ERROR` 与业务低时延 [[5]](https://logging.apache.org/log4j/2.x/manual/async.html)。
+- **避免在业务线程持全局锁同步写 `stdout`/`stderr`，容器标准输出本质是仅 `64 KiB` 的内核匿名管道**。Kubernetes CRI 下容器 `fd=1` 连向 `containerd-shim` 匿名管道（默认 `16` 页即 `65,536 B = 64 KiB`）[[1]](https://man7.org/linux/man-pages/man7/pipe.7.html) [[2]](https://kubernetes.io/docs/concepts/cluster-administration/logging/)。宿主机 `/var/log/pods` 一旦发生 `500 ms` 脏页回写阻塞，`64 MiB/s` 报错洪峰仅 `1 ms` 即塞满管道，冻结 `100%` 业务 RPC 线程 [[3]](https://github.com/containerd/containerd/blob/main/internal/cri/io/logger.go)。应用内宜配有界无锁 RingBuffer（`8192` 槽、`16 MiB`），水位 `≥ 80%` 主动丢弃 `DEBUG`/`INFO`，保住 `ERROR` 与业务低时延 [[5]](https://logging.apache.org/log4j/2.x/manual/async.html)。
 - **文件轮转禁用 `copytruncate`，统一采用 `rename+create` 配合持久化 `(dev, inode)` 检查点实现 `0 B` 丢失**。`copytruncate` 在 `cp` 读完 `100 MiB` 到 `truncate(0)` 清零的竞态窗口内会永久抹除新增的 `2 MiB` 日志，漏配 `O_APPEND` 还会在 `102 MiB` 偏移处造出稀疏零字节洞 [[9]](https://man7.org/linux/man-pages/man2/open.2.html) [[10]](https://man7.org/linux/man-pages/man8/logrotate.8.html)。原子 `rename` 切换 inode（`#40921` → `#40988`）加宿主机持久卷存储 `256 B` 首部指纹，才能跨重启与轮转零丢行续传 [[11]](https://vector.dev/docs/reference/configuration/sources/file/) [[13]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/receiver/filelogreceiver/README.md)。
 - **将采集端 PCRE 多行正则前移为源端 JSON 或 OTLP 直出，单节点采集 CPU 可从 `46.5%` 压至 `6.8%` 以下**。单机 `50,000 lines/s`（`512 B`/行）下，多行栈合并叠 PCRE 回溯会吞掉 `1 核` 配额的 `46.5%` 甚至触发 $`O(2^n)`$ 挂死 [[14]](https://swtch.com/~rsc/regexp/regexp1.html) [[16]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)；源端单行 JSON（`simdjson` 解析占 `6.8%`）或二进制 OTLP Logs（`3.2%`）降幅超 `85%` 且原生注入 `trace_id` [[17]](https://arxiv.org/abs/1902.08318) [[18]](https://opentelemetry.io/docs/specs/otel/logs/data-model/)。
-- **采集边缘必须锁死顶层 `≤ 64` 个强类型标准列，未知动态键归入 `Map` 列并用死信列（DLQ）兜底**。跨服务混写 `"status": 200` 与 `"status": "ok"` 会触发 Elasticsearch `HTTP 400` `mapper_parsing_exception` 拒写 `100%` 故障日志，动态键 `"user_9812"` 则会冲破 `1000` 字段上限导致全索引断写 [[19]](https://www.elastic.co/guide/en/elasticsearch/reference/current/dynamic-mapping.html) [[20]](https://opentelemetry.io/docs/specs/semconv/)。
-- **边缘擦除敏感凭据并开启结构化 `8:1` ZSTD 压缩，可将 `10 TB/d` 日志月成本从 `$9,900.00` 压至 `$1,237.50`（降 `87.5%`）**。出宿主机前剥离 `Authorization`/Cookie/JWT 与通过 Luhn 校验的 `13–19` 位卡号 [[22]](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html) [[23]](https://www.pcisecuritystandards.org/document_library/)；按 `30 天` 留存、存储 `$23/TB-mo` 与跨区 `$0.01/GB` 复算（`tools/arith.py log_cost`），消除 `$3,000.00/mo` 明文跨区传输并转为 `8:1` 列式压缩后月省 `$8,662.50` [[24]](https://facebook.github.io/zstd/)。
+- **采集边缘应锁死顶层 `≤ 64` 个强类型标准列，未知动态键归入 `Map` 列并用死信列（DLQ）兜底**。跨服务混写 `"status": 200` 与 `"status": "ok"` 会触发 Elasticsearch `HTTP 400` `mapper_parsing_exception` 拒写 `100%` 故障日志，动态键 `"user_9812"` 则会冲破 `1000` 字段上限导致全索引断写 [[19]](https://www.elastic.co/docs/manage-data/data-store/mapping/dynamic-mapping) [[20]](https://opentelemetry.io/docs/specs/semconv/)。
+- **边缘擦除敏感凭据并开启结构化 `8:1` ZSTD 压缩，可将 `10 TB/d` 日志月成本从 `$9,900.00` 压至 `$1,237.50`（降 `87.5%`）**。出宿主机前剥离 `Authorization`/Cookie/JWT 与通过 Luhn 校验的 `13–19` 位卡号 [[22]](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html) [[23]](https://www.pcisecuritystandards.org/document_library/)；按 `30 天` 留存、存储 `$23/TB-mo` 与跨区 `$0.01/GB` 复算（`tools/arith.py log_cost`），消除 `$3,000.00/mo` 明文跨区传输并转为 `8:1` 列式压缩后月省 `$8,662.50` [[24]](https://datatracker.ietf.org/doc/html/rfc8878)。
 
 本文把四个核心维度落到日志治理层：采集背压与隔离靠无锁队列分级丢弃与线性 RE2 阻断反压；信号保真与口径靠原子轮转、`256 B` 指纹与 DLQ 保住崩溃现场并绑定 `trace_id`；高基数与存储引擎借顶层 `≤ 64` 列契约与 `Map` 装袋根治 Mapping 爆炸（列式内核见 [OBS-11](./11-columnar-log-engines.md)）；信噪比与单位成本借边缘去噪与 `8:1` 压缩双降网络与存储支出。
 
@@ -20,7 +20,7 @@
 |---|---|---|---|
 | 第 1 章 · 容器 `stdout` 阻塞陷阱 | 为何宿主磁盘抖动 `500 ms` 会让全容器 RPC 假死？ | `64 KiB` 管道、`8192` 槽队列、`80%` 丢 `DEBUG` | 栈 `write(fd=1)` 与 `dropped_logs_total` |
 | 第 2 章 · 文件轮转与 inode 续传 | 为何整点 `logrotate` 总会凭空少掉几千行日志？ | `copytruncate` 竞态、`rename+create`、`256 B` 指纹 | `logrotate` 配置与宿主 checkpoint 卷 |
-| 第 3 章 · 多行栈与正则解析灾难 | 采集 DaemonSet 为何单核 CPU 常年飙超 `40%`？ | PCRE $`O(2^n)`$、RE2 线性保证、源端 JSON/OTLP | Agent 火焰图与单行截断 `16 KiB` |
+| 第 3 章 · 多行栈与正则解析灾难 | 采集 DaemonSet 为何单核 CPU 常年超过 `40%`？ | PCRE $`O(2^n)`$、RE2 线性保证、源端 JSON/OTLP | Agent 火焰图与单行截断 `16 KiB` |
 | 第 4 章 · 字段膨胀与类型冲突门禁 | 为何平时正常的日志库一遇故障就报 `400` 拒写？ | 同名异构冲突、`1000` 字段顶、顶层 `≤ 64` 列 + DLQ | `rejected` 指标与网关 OTTL 契约 |
 | 第 5–6 章 · PII 脱敏、成本与清单 | JWT 怎么拦？`10 TB/d` 日志月花销怎样砍 `87.5%`？ | 凭据擦除、Luhn 掩码、`log_cost` `8:1`、12 项清单 | `arith.py log_cost` 与分流决策树 |
 
@@ -163,9 +163,9 @@ Linux 文件路径只是底层 `inode`（`(st_dev, st_ino)`）的目录项别名
 
 ![rename+create 配合 inode 位点持久化实现轮转零丢行](assets/10-log-collection-schema/fig-04.svg)
 
-对照上图 `fig-04` [[11]](https://vector.dev/docs/reference/configuration/sources/file/) [[12]](https://docs.fluentbit.io/manual/pipeline/inputs/tail) [[13]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/receiver/filelogreceiver/README.md)：
+对照上图 `fig-04` [[11]](https://vector.dev/docs/reference/configuration/sources/file/) [[12]](https://docs.fluentbit.io/manual/data-pipeline/inputs/tail) [[13]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/receiver/filelogreceiver/README.md)：
 
-- **目录项 `O(1)` 原子切换与双句柄排空**：`rename("app.log", "app.log.1")` 仅做 `O(1)` 目录项切换，零块拷贝；新建 `app.log` 分配新 `inode #40988` 并经 CRI 或 `SIGHUP` 通知应用切流。Agent 继续持旧 `#40921` 读完 `99`→`102 MiB` 尾数（`Rotate_Wait` 默认 `5 s` [[12]](https://docs.fluentbit.io/manual/pipeline/inputs/tail)）再释放，同时从 `0` 读取 `#40988`，全程 `0 B` 丢失。
+- **目录项 `O(1)` 原子切换与双句柄排空**：`rename("app.log", "app.log.1")` 仅做 `O(1)` 目录项切换，零块拷贝；新建 `app.log` 分配新 `inode #40988` 并经 CRI 或 `SIGHUP` 通知应用切流。Agent 继续持旧 `#40921` 读完 `99`→`102 MiB` 尾数（`Rotate_Wait` 默认 `5 s` [[12]](https://docs.fluentbit.io/manual/data-pipeline/inputs/tail)）再释放，同时从 `0` 读取 `#40988`，全程 `0 B` 丢失。
 - **`256 B` 首部指纹与宿主机 `hostPath` 检查点**：为防 ext4 快速复用已删 `#40921` 造成新文件漏采，Vector / OTel `filelog` 对文件首部 `256 B` 计算校验和指纹与 `(dev, inode)` 联合匹配 [[11]](https://vector.dev/docs/reference/configuration/sources/file/) [[13]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/receiver/filelogreceiver/README.md)。同时 DaemonSet 检查点目录严禁放 `emptyDir`（否则重启引发全盘重发或断档），必须挂载宿主机 `hostPath` 并 `exclude` 采集器自身日志防自激死循环：
 
 ```yaml
@@ -182,7 +182,7 @@ receivers:
     include:
       - /var/log/pods/*/*/*.log
     exclude:
-      # 铁律：必须排除采集器自身日志，否则解析报错写 stdout 又被自己采入形成指数级死循环！
+      # 约束：排除采集器自身日志，否则解析报错写 stdout 又被自己采入形成指数级死循环
       - /var/log/pods/obs_otel-agent-*/*/*.log
     start_at: end                             # 首次冷启动从末尾跟进；后续升级全靠 storage 精确续传
     include_file_path: true
@@ -264,15 +264,15 @@ func NewProductionLogger() *slog.Logger {
 
 ### 4.1 同名异构字段类型冲突与 `1000` 字段膨胀爆炸
 
-开启 Dynamic Mapping 的每日索引以 UTC `00:00` 后首条到达文档锁定字段类型 [[19]](https://www.elastic.co/guide/en/elasticsearch/reference/current/dynamic-mapping.html)，四类跨服务冲突会在故障期引爆拒写：
+开启 Dynamic Mapping 的每日索引以 UTC `00:00` 后首条到达文档锁定字段类型 [[19]](https://www.elastic.co/docs/manage-data/data-store/mapping/dynamic-mapping)，四类跨服务冲突会在故障期触发拒写：
 
 ![跨服务同名 JSON 键类型冲突导致故障日志 100% 拒写](assets/10-log-collection-schema/fig-06.svg)
 
-对照上图 `fig-06` [[19]](https://www.elastic.co/guide/en/elasticsearch/reference/current/dynamic-mapping.html) [[20]](https://opentelemetry.io/docs/specs/semconv/)：
+对照上图 `fig-06` [[19]](https://www.elastic.co/docs/manage-data/data-store/mapping/dynamic-mapping) [[20]](https://opentelemetry.io/docs/specs/semconv/)：
 
 1. **数值 vs 字符串（`"status": 200` vs `"status": "ok"`）**：服务 A 首写 `"status": 200` 将字段锁为 `long`；晚高峰服务 B 熔断写出 `"status": "ok"` 或 `"circuit_open"` 时，触发 `HTTP 400` `mapper_parsing_exception`，报错文档被 `100%` 丢弃。
-2. **标量 vs 嵌套对象（`"error": "timeout"` vs `"error": {"code": 504}`）**：Lucene 中标量 `error` 与对象 `error.code` 互斥，后写方触发 `object mapping` 冲突整行拒写 [[19]](https://www.elastic.co/guide/en/elasticsearch/reference/current/dynamic-mapping.html)。
-3. **动态键名爆炸（`"user_9812": "vip"`）**：把业务 ID 拼入键名会迅速冲破默认 `index.mapping.total_fields.limit = 1000` 上限 [[19]](https://www.elastic.co/guide/en/elasticsearch/reference/current/dynamic-mapping.html)，使全索引对所有微服务的新字段日志断写；盲目调高上限则会撑爆 Master 集群元数据内存（见 [OBS-11](./11-columnar-log-engines.md)）。ClickHouse 新版 `JSON` 列同样需靠 `max_dynamic_paths` 限制动态子列数 [[21]](https://clickhouse.com/blog/a-new-powerful-json-data-type-for-clickhouse)。
+2. **标量 vs 嵌套对象（`"error": "timeout"` vs `"error": {"code": 504}`）**：Lucene 中标量 `error` 与对象 `error.code` 互斥，后写方触发 `object mapping` 冲突整行拒写 [[19]](https://www.elastic.co/docs/manage-data/data-store/mapping/dynamic-mapping)。
+3. **动态键名爆炸（`"user_9812": "vip"`）**：把业务 ID 拼入键名会迅速冲破默认 `index.mapping.total_fields.limit = 1000` 上限 [[19]](https://www.elastic.co/docs/manage-data/data-store/mapping/dynamic-mapping)，使全索引对所有微服务的新字段日志断写；盲目调高上限则会撑爆 Master 集群元数据内存（见 [OBS-11](./11-columnar-log-engines.md)）。ClickHouse 新版 `JSON` 列同样需靠 `max_dynamic_paths` 限制动态子列数 [[21]](https://clickhouse.com/blog/a-new-powerful-json-data-type-for-clickhouse)。
 4. **布尔 vs 计数混用（`"retried": true` vs `"retried": 3`）**：同名字段混表布尔标记与重试次数，触发类型强转异常丢弃上下文。
 
 ### 4.2 边缘 Schema 强契约门禁：顶层 `≤ 64` 标准列 + `Map` 装袋 + 死信旁路（DLQ）
@@ -280,7 +280,7 @@ func NewProductionLogger() *slog.Logger {
 采集网关在落库前必须执行三道硬契约 [[20]](https://opentelemetry.io/docs/specs/semconv/) [[21]](https://clickhouse.com/blog/a-new-powerful-json-data-type-for-clickhouse)：
 
 - **对齐 OpenTelemetry SemConv `v1.27`，锁死顶层 `≤ 64` 个强类型列**：全集群顶层仅保留 `≤ 64` 个标准强类型列（如整型 `http.response.status_code`、字符串 `error.type` / `error.message`、布尔 `is_retried`、整型 `retry.count`）[[20]](https://opentelemetry.io/docs/specs/semconv/)，提取时严格校验类型。
-- **未知动态键装入 `attributes` `Map(String, String)`**：白名单外的扩展字段（含 `"user_9812"`）统一收敛至单一 `attributes` `Map` 列（或 ES `flattened`）[[19]](https://www.elastic.co/guide/en/elasticsearch/reference/current/dynamic-mapping.html) [[21]](https://clickhouse.com/blog/a-new-powerful-json-data-type-for-clickhouse)，使物理列数恒定。
+- **未知动态键装入 `attributes` `Map(String, String)`**：白名单外的扩展字段（含 `"user_9812"`）统一收敛至单一 `attributes` `Map` 列（或 ES `flattened`）[[19]](https://www.elastic.co/docs/manage-data/data-store/mapping/dynamic-mapping) [[21]](https://clickhouse.com/blog/a-new-powerful-json-data-type-for-clickhouse)，使物理列数恒定。
 - **畸形负载旁路死信列（DLQ / `raw_body`）**：截断 JSON 或类型越界行原样存入不建复杂子索引的 `raw_body` 并标 `_parse_error = true`，确保 `0` 条故障日志因校验而丢失。
 
 ---
@@ -320,7 +320,7 @@ processors:
 
 ### 5.2 日志容量与全链路网络成本算术（`tools/arith.py log_cost` 复算）
 
-日志支出中最隐蔽的黑洞是采集代理跨可用区（Cross-AZ）传输未压缩明文日志的云网络费。设日均原始日志量为 $`V_{\text{day}}`$（`TB/d`，十进制 $`1\text{ TB} = 1000\text{ GB}`$），留存 $`D`$ 天，结构化列式 + ZSTD 压缩比为 $`r_{\text{col}} \ge 1.0`$ [[24]](https://facebook.github.io/zstd/)，对象存储单价 $`P_{\text{store}}`$（`$/TB-mo`），跨区流量单价 $`P_{\text{az}}`$（`$/GB`），按 `30 天` 月度复算（`tools/arith.py log_cost`）：
+日志支出中最隐蔽的黑洞是采集代理跨可用区（Cross-AZ）传输未压缩明文日志的云网络费。设日均原始日志量为 $`V_{\text{day}}`$（`TB/d`，十进制 $`1\text{ TB} = 1000\text{ GB}`$），留存 $`D`$ 天，结构化列式 + ZSTD 压缩比为 $`r_{\text{col}} \ge 1.0`$ [[24]](https://datatracker.ietf.org/doc/html/rfc8878)，对象存储单价 $`P_{\text{store}}`$（`$/TB-mo`），跨区流量单价 $`P_{\text{az}}`$（`$/GB`），按 `30 天` 月度复算（`tools/arith.py log_cost`）：
 
 $$
 S_{\text{col}} = \frac{V_{\text{day}} \cdot D}{r_{\text{col}}}, \qquad
@@ -404,7 +404,7 @@ columnar 37.50 TB ($862.50/mo), raw cross-AZ $3,000.00/mo, ZSTD total $1,237.50/
 
 [11] Datadog / Vector Authors. Vector `file` Source Reference — Inode Tracking, `fingerprint.strategy` (`256`-Byte Checksum) & Checkpointing (2024) [https://vector.dev/docs/reference/configuration/sources/file/](https://vector.dev/docs/reference/configuration/sources/file/)
 
-[12] Fluent Bit Authors. `tail` Input Plugin — SQLite Offset Database (`DB.locking`), `Rotate_Wait` & `inotify` Event Tracking (2024) [https://docs.fluentbit.io/manual/pipeline/inputs/tail](https://docs.fluentbit.io/manual/pipeline/inputs/tail)
+[12] Fluent Bit Authors. `tail` Input Plugin — SQLite Offset Database (`DB.locking`), `Rotate_Wait` & `inotify` Event Tracking (2024) [https://docs.fluentbit.io/manual/data-pipeline/inputs/tail](https://docs.fluentbit.io/manual/data-pipeline/inputs/tail)
 
 [13] OpenTelemetry Collector Contrib Authors. Filelog Receiver (`filelogreceiver`) — Stanza Operators, `file_storage` Checkpointing & `multiline` Reassembly (2024) [https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/receiver/filelogreceiver/README.md](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/receiver/filelogreceiver/README.md)
 
@@ -418,7 +418,7 @@ columnar 37.50 TB ($862.50/mo), raw cross-AZ $3,000.00/mo, ZSTD total $1,237.50/
 
 [18] OpenTelemetry Authors. OpenTelemetry Logs Data Model Specification v1.3.0 — Severity, Trace Context Correlation & Structured `Body`/`Attributes` (2024) [https://opentelemetry.io/docs/specs/otel/logs/data-model/](https://opentelemetry.io/docs/specs/otel/logs/data-model/)
 
-[19] Elastic Authors. Elasticsearch Dynamic Mapping, `mapper_parsing_exception` Type Conflicts & `index.mapping.total_fields.limit` (`1000` Fields Cap) (2024) [https://www.elastic.co/guide/en/elasticsearch/reference/current/dynamic-mapping.html](https://www.elastic.co/guide/en/elasticsearch/reference/current/dynamic-mapping.html)
+[19] Elastic Authors. Elasticsearch Dynamic Mapping, `mapper_parsing_exception` Type Conflicts & `index.mapping.total_fields.limit` (`1000` Fields Cap) (2024) [https://www.elastic.co/docs/manage-data/data-store/mapping/dynamic-mapping](https://www.elastic.co/docs/manage-data/data-store/mapping/dynamic-mapping)
 
 [20] OpenTelemetry Authors. OpenTelemetry Semantic Conventions v1.27.0 — HTTP, Error, Exception & Log Attribute Naming Contracts (2024) [https://opentelemetry.io/docs/specs/semconv/](https://opentelemetry.io/docs/specs/semconv/)
 
@@ -428,7 +428,7 @@ columnar 37.50 TB ($862.50/mo), raw cross-AZ $3,000.00/mo, ZSTD total $1,237.50/
 
 [23] PCI Security Standards Council. PCI DSS v4.0 — Requirement 3.3 & 3.4: Primary Account Number (`PAN` 13–19 Digits) Masking and Sensitive Authentication Data Rules (2024) [https://www.pcisecuritystandards.org/document_library/](https://www.pcisecuritystandards.org/document_library/)
 
-[24] Yann Collet & Meta Engineering. Zstandard (`zstd`) Real-Time Data Compression Algorithm & Structured Dictionary Compression (2024) [https://facebook.github.io/zstd/](https://facebook.github.io/zstd/)
+[24] Yann Collet & Murray Kucherawy. RFC 8878: Zstandard Compression and the `application/zstd` Media Type. IETF (2021) [https://datatracker.ietf.org/doc/html/rfc8878](https://datatracker.ietf.org/doc/html/rfc8878)
 
 ---
 

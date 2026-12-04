@@ -9,16 +9,16 @@
 前十二篇的白盒遥测体系暗含一个隐式前提：数据包已穿过公网路由、递归 DNS、CDN 边缘与浏览器 JS 引擎抵达源站网卡。一旦故障卡在机房门外，仅盯源站便会落入口径失真。核心结论有五条：
 
 1. **服务端成功率是以“请求抵达网关”为条件的概率估计，前置断流会让源站维持 `100.00%` 假绿灯**：`1 - (5xx / total)` 仅统计幸存流量；2021 年 Meta 权威 DNS 随 BGP 撤销下线 [[4]](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/)、边缘证书过期或前端抛 `SyntaxError` 时，API 调用跌至 `0 次`，`0 个错误请求` 令错误率恒为 `0.00%` [[1]](https://sre.google/sre-book/monitoring-distributed-systems/) [[2]](https://sre.google/workbook/implementing-slos/)。
-2. **多点拨测须脱离同云与同 ASN，用 `5` 取 `3` 多数派兼顾 `0.0078%` 低误报与 `< 60 s` 检出**：单点偶发抖动 $`p = 2\%`$、真故障检出率 $`d = 85\%`$ 下，`1-of-5` 单轮误报 `9.6079%`（双轮仍年误报 `19,408 次`），`5-of-5` 漏掉 `55.63%` 真雪崩；取 `3-of-5` 配 `15 s` 双轮确认，年误报仅 `0.01 次`，叠区域 `3` 取 `2` 可在 `< 60 s` 抓获局部黑洞 [[3]](https://sre.google/workbook/alerting-on-slos/) [[10]](https://github.com/prometheus/blackbox_exporter)。
+2. **多点拨测须脱离同云与同 ASN，用 `5` 取 `3` 多数派兼顾 `0.0078%` 低误报与 `< 60 s` 检出**：单点偶发抖动 $`p = 2\%`$、真故障检出率 $`d = 85\%`$ 下，`1-of-5` 单轮误报 `9.6079%`（双轮仍年误报 `19,408 次`），`5-of-5` 漏掉 `55.63%` 真实故障；取 `3-of-5` 配 `15 s` 双轮确认，年误报仅 `0.01 次`，叠区域 `3` 取 `2` 可在 `< 60 s` 捕获局部黑洞 [[3]](https://sre.google/workbook/alerting-on-slos/) [[10]](https://github.com/prometheus/blackbox_exporter)。
 3. **协议探针与无头浏览器分层编排，写流量经四层沙箱硬隔离**：`blackbox_exporter` 单次仅 `2 MiB` RAM、`< 2 ms` CPU，跑 `15 s` 高频协议扫描 [[10]](https://github.com/prometheus/blackbox_exporter)；Playwright 单实例占 `350 MiB` RAM（`175 倍`）与 `1.2 s` CPU [[12]](https://playwright.dev/docs/intro)，按 `60 s` 跑核心事务，凭 HMAC 签名的 `X-Synthetic-Probe` 与 `tenant_id=0` 阻断扣款、发货与数仓污染。
 4. **跨域 `traceparent` 贯通须先放行 CORS 预检与 `Timing-Allow-Origin`**：跨域 `fetch` 塞入 `traceparent` 会触发 `OPTIONS` 预检 [[17]](https://www.w3.org/TR/trace-context/) [[19]](https://fetch.spec.whatwg.org/#http-cors-protocol)，网关漏配 `Access-Control-Allow-Headers: traceparent` 会直接阻断下单请求；CDN 漏配 `Timing-Allow-Origin` 则会将跨域 DNS/TLS/TTFB 明细全数抹零 [[14]](https://www.w3.org/TR/resource-timing/)。
-5. **黑盒管凌晨兜底，RUM 管真机长尾，区域黑洞靠周同比流量骤跌 `40%` 封口**：合成探针测不出低端机主线程卡顿（`INP > 200 ms`）[[20]](https://web.dev/articles/vitals) [[21]](https://w3c.github.io/long-animation-frames/)；而省级路由黑洞吞没 RUM 信标时，唯有网关按 GeoIP + ASN 的周同比流量骤跌（如跌 `40%`）能第一时间报警 [[1]](https://sre.google/sre-book/monitoring-distributed-systems/) [[3]](https://sre.google/workbook/alerting-on-slos/)。
+5. **黑盒管凌晨兜底，RUM 管真机长尾，区域黑洞靠周同比流量跌落 `40%` 封口**：合成探针测不出低端机主线程卡顿（`INP > 200 ms`）[[20]](https://web.dev/articles/vitals) [[21]](https://w3c.github.io/long-animation-frames/)；而省级路由黑洞吞没 RUM 信标时，唯有网关按 GeoIP + ASN 的周同比流量显著下降（如跌 `40%`）能及时报警 [[1]](https://sre.google/sre-book/monitoring-distributed-systems/) [[3]](https://sre.google/workbook/alerting-on-slos/)。
 
 ![五道前置屏障拦截请求，源站 5xx 错误率恒为 0.00%](assets/13-synthetic-rum-blackbox/fig-01.svg)
 
 ---
 
-## 第 1 章 · “零请求等于零错误”：服务端白盒 SLI 的五道失明屏障
+## 第 1 章 · “零请求等于零错误”：服务端白盒 SLI 的五道前置盲区
 
 生产事故复盘中最令研发团队费解的一幕是：值班群已被客服升级工单淹没，而源站 Ingress Nginx、Envoy 与业务微服务的可用性看板依然整齐停在 `100.00%`，HTTP `5xx` 错误率恒为 `0.00%`。白盒监控并未算错算式，真正的根源在于观测点的空间位置决定了样本总体（Sample Population）的边界 [[1]](https://sre.google/sre-book/monitoring-distributed-systems/) [[2]](https://sre.google/workbook/implementing-slos/)。
 
@@ -42,13 +42,13 @@ $$
 
 按协议与加载次序自下而上，图 1 的五道屏障对应五类典型事故：
 
-1. **BGP 劫持、路由撤销与省级黑洞（抵达源站 `0%`）**：域间路由靠 BGP-4 交换前缀可达性 [[6]](https://www.rfc-editor.org/rfc/rfc4271)。上游泄露更长掩码或光缆中断引发省际黑洞时，`TCP SYN` 半途静默丢弃，源站无任何日志。2021 年 10 月 4 日 Meta 断网 `6 小时` 期间，维护指令误撤外部 BGP 通告，全球连入流量归零，而机房内微服务并未抛 `500` [[4]](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/)。
-2. **权威 DNS 委派断裂、DNSSEC 过期或 `SERVFAIL`（解析失败 `100%`）**：客户端首跳须向本地递归器查域名 [[7]](https://www.rfc-editor.org/rfc/rfc1035)。若 TLD 胶水记录错位、DNSSEC `RRSIG` 失效或权威 NS 不可达，缓存过期后统一返回 `SERVFAIL`，终端止步域名寻址，连入源站比例为 `0%` [[4]](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/) [[7]](https://www.rfc-editor.org/rfc/rfc1035)。
-3. **Anycast CDN 边缘 TLS 过期、OCSP 失效或边缘崩溃**：流量由边缘节点终结 TLS 1.3 握手 [[8]](https://www.rfc-editor.org/rfc/rfc8446)。若边缘漏刷证书、漏拼中间 CA 或 `Must-Staple` 的 OCSP 装订过期 [[9]](https://www.rfc-editor.org/rfc/rfc6066)，`ClientHello` 在边缘即断连。2021 年 6 月 8 日 Fastly 边缘软件缺陷致全球 `85%` 请求在 CDN 直接返 `503`，源站负载反而“下降” [[5]](https://www.fastly.com/blog/summary-of-june-8-outage)。
-4. **入口 HTML 返 `200`，前端 JS 破损致渲染白屏（API 调用 `0 次`）**：SPA 入口 `index.html` 极速返 `200`，但若发布错位令 `app.8f3c1a.js` 返 `404`，或未转译语法在旧 WebKit 抛 `SyntaxError`，根组件挂载前即退出。用户面对白屏，后端 API 调用为 `0 次`，网关 `200` 率 `100.00%`、`5xx` 率 `0.00%`。
+1. **BGP 劫持、路由撤销与省级黑洞（抵达源站 `0%`）**：域间路由靠 BGP-4 交换前缀可达性 [[6]](https://www.rfc-editor.org/info/rfc4271/)。上游泄露更长掩码或光缆中断引发省际黑洞时，`TCP SYN` 半途静默丢弃，源站无任何日志。2021 年 10 月 4 日 Meta 断网约 `6 小时` 期间，维护指令误撤外部 BGP 通告，全球连入流量归零，而机房内微服务并未抛 `500` [[4]](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/)。
+2. **权威 DNS 委派断裂、DNSSEC 过期或 `SERVFAIL`（解析失败 `100%`）**：客户端首跳须向本地递归器查域名 [[7]](https://www.rfc-editor.org/info/rfc1035/)。若 TLD 胶水记录错位、DNSSEC `RRSIG` 失效或权威 NS 不可达，缓存过期后统一返回 `SERVFAIL`，终端止步域名寻址，连入源站比例为 `0%` [[4]](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/) [[7]](https://www.rfc-editor.org/info/rfc1035/)。
+3. **Anycast CDN 边缘 TLS 过期、OCSP 失效或边缘故障**：流量由边缘节点终结 TLS 1.3 握手 [[8]](https://www.rfc-editor.org/info/rfc8446/)。若边缘漏刷证书、漏拼中间 CA 或 `Must-Staple` 的 OCSP 装订过期 [[9]](https://www.rfc-editor.org/info/rfc6066/)，`ClientHello` 在边缘即断连。2021 年 6 月 8 日 Fastly 边缘软件缺陷致全球 `85%` 请求在 CDN 直接返 `503`，源站负载反而“下降” [[5]](https://www.fastly.com/blog/summary-of-june-8-outage)。
+4. **入口 HTML 返 `200`，前端 JS 破损致渲染白屏（API 调用 `0 次`）**：SPA 入口 `index.html` 返 `200`，但若发布错位令 `app.8f3c1a.js` 返 `404`，或未转译语法在旧 WebKit 抛 `SyntaxError`，根组件挂载前即退出。用户面对白屏，后端 API 调用为 `0 次`，网关 `200` 率 `100.00%`、`5xx` 率 `0.00%`。
 5. **WAF 误封或 CORS 预检拦截（`403` / 预检失败）**：WAF 误封移动 NAT 段返 `403`，或网关漏配跨域头令浏览器在 `OPTIONS` 阶段阻断 `POST` [[19]](https://fetch.spec.whatwg.org/#http-cors-protocol)，微服务 RED 面板毫无感知。
 
-刺破这五层屏障须靠外部双防线：黑盒拨测在凌晨无流量时按秒级拷问全球链路，真实用户体验监控（RUM）在亿万真机内采集渲染与交互真相 [[1]](https://sre.google/sre-book/monitoring-distributed-systems/)。
+穿透这五层屏障需靠外部双防线：黑盒拨测在凌晨无流量时按秒级巡检全球链路，真实用户体验监控（RUM）在真实终端内采集渲染与交互指标 [[1]](https://sre.google/sre-book/monitoring-distributed-systems/)。
 
 ---
 
@@ -60,9 +60,9 @@ $$
 
 探针选址（POP）须守住三条物理隔离准则（延续 `OBS-05` 零共因耦合原则）：
 
-1. **脱离生产同云与同自治系统号（ASN）**：如图 2 所示，全球五点覆盖欧陆法兰克福 POP（`AS3320`）、北美弗吉尼亚 POP（`AS7018`）、亚太新加坡与东京（`AS7473` / `AS2516`）与南美圣保罗 POP（`AS28573`），跨越不同一级运营商骨干网以暴露单海缆或单 ISP 路由泄露 [[6]](https://www.rfc-editor.org/rfc/rfc4271)。
-2. **绕过 VPC 私有缓存 DNS，直查公共递归与权威 NS**：云主机默认 `/etc/resolv.conf` 指向元数据解析器（如 `169.254.169.253`）会短路同云域名。探针须显式指定公共/运营商递归 DNS，并单设直查权威 NS 专道，在缓存过期前提前捕获委派断裂 [[7]](https://www.rfc-editor.org/rfc/rfc1035) [[10]](https://github.com/prometheus/blackbox_exporter)。
-3. **强制新建连接，禁掉 HTTP Keep-Alive 与 TLS 会话复用**：长连接复用与 TLS 1.3 会话票据 [[8]](https://www.rfc-editor.org/rfc/rfc8446) 会掩盖权威 DNS 挂死、防火墙拦新 `SYN` 或新握手证书刚过期（旧连接仍返 `200`），每次探测必须完整重走 DNS、三次握手与 TLS 协商。
+1. **脱离生产同云与同自治系统号（ASN）**：如图 2 所示，全球五点覆盖欧陆法兰克福 POP（`AS3320`）、北美弗吉尼亚 POP（`AS7018`）、亚太新加坡与东京（`AS7473` / `AS2516`）与南美圣保罗 POP（`AS28573`），跨越不同一级运营商骨干网以暴露单海缆或单 ISP 路由泄露 [[6]](https://www.rfc-editor.org/info/rfc4271/)。
+2. **绕过 VPC 私有缓存 DNS，直查公共递归与权威 NS**：云主机默认 `/etc/resolv.conf` 指向元数据解析器（如 `169.254.169.253`）会短路同云域名。探针须显式指定公共/运营商递归 DNS，并单设直查权威 NS 专道，在缓存过期前提前捕获委派断裂 [[7]](https://www.rfc-editor.org/info/rfc1035/) [[10]](https://github.com/prometheus/blackbox_exporter)。
+3. **新建连接，关闭 HTTP Keep-Alive 与 TLS 会话复用**：长连接复用与 TLS 1.3 会话票据 [[8]](https://www.rfc-editor.org/info/rfc8446/) 会掩盖权威 DNS 挂死、防火墙拦新 `SYN` 或新握手证书刚过期（旧连接仍返 `200`），每次探测应完整重走 DNS、三次握手与 TLS 协商。
 
 ![异构五点拨测跨运营商独立汇聚，60 s 内锁定区域黑洞](assets/13-synthetic-rum-blackbox/fig-02.svg)
 
@@ -106,9 +106,9 @@ done
 
 对照图 3 的五档算术结果，三条工程边界清晰分明：
 
-1. **`1-of-5`（`k=1`）必引发告警疲劳**：单点 `2%` 抖动并联后单轮误报放大至 $`1 - 0.98^5 = \mathbf{9.6079\%}`$（漏报 `0.01%`）。即便加连续 `2` 轮确认（$`0.096079^2 \approx 0.9231\%`$），`15 s` 周期下全年仍炸出 `19,408 次/年` 假寻呼（日均 `53` 次）。`2-of-5`（`k=2`）单轮误报 `0.3842%`、漏报 `0.22%`，双轮确认年误报 `31.0 次/年`，仅宜作低优工单预警（Warning）。
-2. **`5-of-5`（`k=5`）与 `4-of-5`（`k=4`）漏掉真雪崩**：全挂才报（`k=5`）单轮误报虽为 `0.0000%`（年误报 `0.00 次/年`），但任一 POP 命中残余缓存返 `200` 即压制告警，单轮漏报高达 $`1 - 0.85^5 = \mathbf{55.63\%}`$；`4-of-5`（`k=4`，误报 `0.0001%`、年误报 `0.00 次/年`）漏报亦达 `16.48%`。
-3. **黄金标准 `3-of-5`（`k=3` 简单多数派）**：单轮误报压低三个数量级至 `0.0078%`，真故障漏报仅 `2.66%`；叠连续 `2` 轮（`30 s`）确认后双轮误报 $`6.0 \times 10^{-8}`$，年误报仅 `0.01 次/年`，端到端检出耗时稳控在 `< 60 s`（探测 `5 s` + 抓取 `15 s` + 窗口 `30 s` + 评估 `10 s`）。
+1. **`1-of-5`（`k=1`）易引发告警疲劳**：单点 `2%` 抖动并联后单轮误报放大至 $`1 - 0.98^5 = \mathbf{9.6079\%}`$（漏报 `0.01%`）。即便加连续 `2` 轮确认（$`0.096079^2 \approx 0.9231\%`$），`15 s` 周期下全年仍会产生 `19,408 次/年` 假寻呼（日均 `53` 次）。`2-of-5`（`k=2`）单轮误报 `0.3842%`、漏报 `0.22%`，双轮确认年误报 `31.0 次/年`，仅宜作低优工单预警（Warning）。
+2. **`5-of-5`（`k=5`）与 `4-of-5`（`k=4`）漏掉真实故障**：全挂才报（`k=5`）单轮误报虽为 `0.0000%`（年误报 `0.00 次/年`），但任一 POP 命中残余缓存返 `200` 即压制告警，单轮漏报高达 $`1 - 0.85^5 = \mathbf{55.63\%}`$；`4-of-5`（`k=4`，误报 `0.0001%`、年误报 `0.00 次/年`）漏报亦达 `16.48%`。
+3. **推荐配置 `3-of-5`（`k=3` 简单多数派）**：单轮误报压低三个数量级至 `0.0078%`，真故障漏报仅 `2.66%`；叠连续 `2` 轮（`30 s`）确认后双轮误报 $`6.0 \times 10^{-8}`$，年误报仅 `0.01 次/年`，端到端检出耗时控制在 `< 60 s`（探测 `5 s` + 抓取 `15 s` + 窗口 `30 s` + 评估 `10 s`）。
 
 若故障仅为亚太区域运营商黑洞（如图 2 仅新加坡 `AS7473` 与东京 `AS2516` 超时），全局 `5` 取 `3` 凑不够票数。解法是在核心大区各铺 $`n_{\text{reg}} = 3`$ 个本地异构 ISP POP，叠一条区域 `3` 取 `2` 规则：`python3 tools/arith.py probe_quorum 2 3 0.02 0.85` 给出单轮误报 `0.1184%`、漏报 `6.08%`，连续 `3` 轮（`for: 45s`，总检出 `< 60 s`）确认后年误报低至 `0.0035 次/年`。
 
@@ -124,7 +124,7 @@ done
 - **全量浏览器拨测（Playwright）**：单实例常驻 `350 MiB`（膨胀 `175 倍`）、单次耗 `1.2 s` CPU [[12]](https://playwright.dev/docs/intro)；若高频全量开启，探针自身 CPU 节流排队会造成假慢误报。
 - **双层协同（省 `90%` RAM）**：`15 s` 协议层兜底连通性，仅抽 `3–5` 条营收主路径按 `60 s` 跑 Playwright，常态节省 `90%` RAM 且关键交互全覆盖。
 
-生产级 `blackbox_exporter` 配置与 Prometheus 多数派规则如下 [[6]](https://www.rfc-editor.org/rfc/rfc4271) [[10]](https://github.com/prometheus/blackbox_exporter)：
+生产级 `blackbox_exporter` 配置与 Prometheus 多数派规则如下 [[6]](https://www.rfc-editor.org/info/rfc4271/) [[10]](https://github.com/prometheus/blackbox_exporter)：
 
 ```yaml
 # 1. blackbox.yml —— 强制冷连接、TLS 强校验与业务载荷断言（blackbox_exporter v0.25+）
@@ -216,13 +216,13 @@ groups:
           summary: "边缘 TLS 证书链最快将在 {{ $value | humanizeDuration }} 后过期（{{ $labels.target }}）"
 ```
 
-注意三个防坑要点：第一，`ip_protocol_fallback: false` 严禁混测双栈，防止 IPv6 瘫痪时静默回退 IPv4 掩盖纯 IPv6 蜂窝网断联；第二，`probe_ssl_earliest_cert_expiry` 取证书链（含中间 CA）最早过期时间戳 [[10]](https://github.com/prometheus/blackbox_exporter)，拦截中间证书提前过期；第三，Playwright 失败瞬间须自动落盘 `.zip` Trace（含 HAR、控制台异常与失败帧 DOM 快照）[[12]](https://playwright.dev/docs/intro) 留存白屏现场。
+注意三个防坑要点：第一，`ip_protocol_fallback: false` 避免混测双栈，防止 IPv6 不可用时静默回退 IPv4 掩盖纯 IPv6 蜂窝网断联；第二，`probe_ssl_earliest_cert_expiry` 取证书链（含中间 CA）最早过期时间戳 [[10]](https://github.com/prometheus/blackbox_exporter)，拦截中间证书提前过期；第三，Playwright 失败瞬间自动落盘 `.zip` Trace（含 HAR、控制台异常与失败帧 DOM 快照）[[12]](https://playwright.dev/docs/intro) 留存白屏现场。
 
 ---
 
 ## 第 3 章 · DNS/TCP/TLS/TTFB 分段计时解剖与生产拨测沙箱隔离
 
-面对一次 `1,280 ms` 的跨洋加载，笼统的总耗时只会引发网络、网关、后端与前端互推。必须凭单调时钟拆出互斥时间片，并为写路径合成流量套上四层隔离护栏。
+面对一次 `1,280 ms` 的跨洋加载，笼统的总耗时只会引发网络、网关、后端与前端互推。需凭单调时钟拆出互斥时间片，并为写路径合成流量配置四层隔离护栏。
 
 ### 3.1 W3C `Navigation Timing` 与 Go `httptrace` 的六段互斥计时模型
 
@@ -232,9 +232,9 @@ groups:
 
 对照图 5 的跨洋冷连接剖面（总计 `1,280 ms`），六段互斥窗口与 `probe_http_duration_seconds{phase="..."}` 映射如下：
 
-1. **DNS 寻址（`0–120 ms`，耗时 `120 ms`）**：`domainLookupEnd - domainLookupStart`（Blackbox `phase="resolve"`）。冷查达 `120 ms` 或 `> 500 ms` 直指递归转发拥塞、权威 NS 绕行或 `AAAA` 超时 [[7]](https://www.rfc-editor.org/rfc/rfc1035) [[13]](https://www.w3.org/TR/navigation-timing-2/)。
+1. **DNS 寻址（`0–120 ms`，耗时 `120 ms`）**：`domainLookupEnd - domainLookupStart`（Blackbox `phase="resolve"`）。冷查达 `120 ms` 或 `> 500 ms` 直指递归转发拥塞、权威 NS 绕行或 `AAAA` 超时 [[7]](https://www.rfc-editor.org/info/rfc1035/) [[13]](https://www.w3.org/TR/navigation-timing-2/)。
 2. **TCP 握手（`120–260 ms`，耗时 `140 ms`）**：HTTPS 下切忌误用含 TLS 的 `connectEnd - connectStart`，纯 TCP RTT 须算 `secureConnectionStart - connectStart`（`260 - 120 = 140 ms`，Blackbox `phase="connect"`）[[10]](https://github.com/prometheus/blackbox_exporter) [[14]](https://www.w3.org/TR/resource-timing/)。若骤增 `1,000 ms`（Linux 初始 `RTO`），坐实 `SYN` 丢包重传。
-3. **TLS 协商（`260–480 ms`，耗时 `220 ms`）**：`connectEnd - secureConnectionStart`（Blackbox `phase="tls"`）。TLS 1.3 正常仅 1-RTT [[8]](https://www.rfc-editor.org/rfc/rfc8446)；膨胀至 `220 ms`（令网络与证书握手占去 `0–480 ms`）多因边缘漏开 OCSP Stapling [[9]](https://www.rfc-editor.org/rfc/rfc6066)，客户端同步跨国查吊销列表阻塞。
+3. **TLS 协商（`260–480 ms`，耗时 `220 ms`）**：`connectEnd - secureConnectionStart`（Blackbox `phase="tls"`）。TLS 1.3 正常仅 1-RTT [[8]](https://www.rfc-editor.org/info/rfc8446/)；膨胀至 `220 ms`（令网络与证书握手占去 `0–480 ms`）多因边缘漏开 OCSP Stapling [[9]](https://www.rfc-editor.org/info/rfc6066/)，客户端同步跨国查吊销列表阻塞。
 4. **首字节 TTFB（`480–820 ms`，耗时 `340 ms`）**：`responseStart - requestStart`（Blackbox `phase="processing"`），含 CDN 回源、网关鉴权与后端查询。配合 W3C Server Timing 注入 `Server-Timing: db;dur=48.2, app;dur=92.5` [[16]](https://www.w3.org/TR/server-timing/)，前端可读出服务端内部明细。
 5. **正文下载（`820–1,020 ms`，耗时 `200 ms`）**：`responseEnd - responseStart`（Blackbox `phase="transfer"`，与 TTFB 合称服务端处理与传输窗口 `480–1,020 ms`）。此段过长说明缺 Brotli 压缩、包体过大或下行带宽受限。
 6. **DOM 挂载（`1,020–1,280 ms`，耗时 `260 ms`）**：`loadEventEnd - responseEnd`（渲染阻塞窗口 `1,020–1,280 ms`），纯耗在主线程脚本解析与组件水合。
@@ -277,14 +277,14 @@ SPA 骨架屏 `200 ms` 即触发 `onload`，业界统一以真实用户 P75 分�
 
 ### 4.2 前端异常采集、Source Map 离线符号化与防源码泄露门禁
 
-混淆后异常栈形如 `app.8f3c1a.js:1:48291`，须按 ECMA-426 Source Map 的 Base64 VLQ `mappings` 反解回源码行列 [[22]](https://tc39.es/ecma426/)，并死守两条红线：
+混淆后异常栈形如 `app.8f3c1a.js:1:48291`，须按 ECMA-426 Source Map 的 Base64 VLQ `mappings` 反解回源码行列 [[22]](https://tc39.es/ecma426/)，并守住两条边界：
 
-- **公网剥离 `.js.map`**：CI 构建写入唯一 `Debug ID` [[22]](https://tc39.es/ecma426/) 后剥离 `.map`，仅内传符号化服务离线反解，严禁上传公网 CDN 泄露源码。
+- **公网剥离 `.js.map`**：CI 构建写入唯一 `Debug ID` [[22]](https://tc39.es/ecma426/) 后剥离 `.map`，仅内传符号化服务离线反解，禁止上传公网 CDN 泄露源码。
 - **消除跨域 `"Script error."` 掩码**：跨 CDN `<script>` 须加 `crossorigin="anonymous"` 且配 `Access-Control-Allow-Origin`，否则浏览器将报错抹平为无栈帧的 `"Script error."` [[19]](https://fetch.spec.whatwg.org/#http-cors-protocol)。
 
 ### 4.3 跨域 `traceparent` 注入的三大陷阱：CORS 预检阻断、`Timing-Allow-Origin` 抹零与卸载丢包
 
-浏览器 RUM 为请求注入 W3C Trace Context 标头 `traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01`（简记 `00-4bf9...01`）[[17]](https://www.w3.org/TR/trace-context/)，可与后端 Span 共享同一 `trace_id` 一跳合龙。但冒然开启常在上线当天引发跨域接口全线瘫痪（图 7）：
+浏览器 RUM 为请求注入 W3C Trace Context 标头 `traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01`（简记 `00-4bf9...01`）[[17]](https://www.w3.org/TR/trace-context/)，可与后端 Span 共享同一 `trace_id` 一跳合龙。但未经网关灰度直接开启，常在上线当天引发跨域接口大面积阻断（图 7）：
 
 ![跨域预检与 Timing-Allow-Origin 双重放行打通前后端全链路](assets/13-synthetic-rum-blackbox/fig-07.svg)
 
@@ -365,15 +365,17 @@ location /v1/ {
 
 ### 5.1 当 RUM 信标自身也被黑洞吞没：季节性周同比流量跌落检测（`-40%`）
 
-图 8 还原了区域路由黑洞演进曲线（`00:00` 至 `00:30` UTC）：
+> 说明：图 8 与本节的区域路由黑洞曲线按边缘流量周同比检测机制构造，时间点与百分比数字为示意，不对应某一起特定公开事故。
+
+图 8 给出了区域路由黑洞的演进曲线（`00:00` 至 `00:30` UTC）：
 
 ![区域运营商黑洞瞬间，服务端错误率躺平而流量骤跌 40%](assets/13-synthetic-rum-blackbox/fig-08.svg)
 
 观察图 8 三条序列：
 
-- **源站健康率（`1 - 5xx%`）躺平在 `99.95%`–`99.96%`**：`00:00` 至 `00:25` 网关 `5xx` 仅 `0.04%`–`0.05%`，错误率告警完全静默。
+- **源站健康率（`1 - 5xx%`）停留在 `99.95%`–`99.96%`**：`00:00` 至 `00:25` 网关 `5xx` 仅 `0.04%`–`0.05%`，错误率告警完全静默。
 - **移动端离线错误补报滞后 `20 min`**：断网期本地积压的超时日志无法发出，实时错误占比仅从 `1%` 微升至 `2%`–`3%`，直到 `00:30` 通网后才集中冲刷至 `42%`。
-- **唯一当场显形的是 GeoIP + ASN 实到 QPS 暴跌 `40%`**：占上周同刻基线比例从 `00:00` 的 `100%`、`00:05` 的 `99%`，于 `00:10` 骤跌至 `60%`（`00:15` 为 `58%`，`00:20` 为 `59%`，`00:25` 为 `60%`，`00:30` 恢复 `99%`）。
+- **唯一当场显形的是 GeoIP + ASN 实到 QPS 下降 `40%`**：占上周同刻基线比例从 `00:00` 的 `100%`、`00:05` 的 `99%`，于 `00:10` 跌落至 `60%`（`00:15` 为 `58%`，`00:20` 为 `59%`，`00:25` 为 `60%`，`00:30` 恢复 `99%`）。
 
 应对昼夜与周末潮汐，网关须按低基数 `{region_code, asn_group}`（禁拼 IP，守住 `OBS-07` 基数护栏）对比 `7d` 与 `14d` 同刻均值，并过滤拨测流量与小样本噪声 [[1]](https://sre.google/sre-book/monitoring-distributed-systems/) [[3]](https://sre.google/workbook/alerting-on-slos/)：
 
@@ -434,7 +436,7 @@ and
 - [ ] **9. 锁定前端 `traceparent` 注入域名白名单**：审计 RUM SDK `propagateTraceHeaderCorsUrls` 正则配置；严禁设为 `/.*/` 向第三方统计、地图或支付外域泄露内部 `trace_id` 或诱发未知第三方 CORS 阻断，白名单外注入数 `= 0`。
 - [ ] **10. 开启 CDN 与跨域 API 的 `Timing-Allow-Origin` 响应头**：在浏览器控制台抽检 `performance.getEntriesByType('resource')` 中跨域核心静态资源与 API 条目；`responseStart > 0` 的非零分段计时完整率 `>= 99%`。
 - [ ] **11. 验证 Source Map 公网剥离与 `sendBeacon` 卸载投递**：向公网 CDN 请求生产 `.js.map` 路径必须返回 `404` / `403`（符号化仅走内部 `Debug ID` 服务）；核查前端卸载上报统一采用 `visibilitychange + navigator.sendBeacon` 且单批载荷严格限制在 `<= 32 KiB`（低于浏览器 `64 KiB` 硬上限）。
-- [ ] **12. 部署按区域与运营商维度的周同比流量骤跌告警**：核查边缘网关是否针对 `{region_code, asn_group}` 配置 `offset 7d / 14d` 流量跌落规则（基线 `>= 200 req/s` 下跌落 `> 35%` 告警），填补单地市运营商黑洞吞没 RUM 信标时的失明窗口。
+- [ ] **12. 部署按区域与运营商维度的周同比流量跌落告警**：核查边缘网关是否针对 `{region_code, asn_group}` 配置 `offset 7d / 14d` 流量跌落规则（基线 `>= 200 req/s` 下跌落 `> 35%` 告警），填补单地市运营商黑洞吞没 RUM 信标时的盲区窗口。
 
 ---
 
@@ -457,13 +459,13 @@ and
 
 [5] Nick Sullivan, Suzanne Aldrich. *How Fastly's June 8, 2021 Outage Happened*, Fastly Blog (2021) [https://www.fastly.com/blog/summary-of-june-8-outage](https://www.fastly.com/blog/summary-of-june-8-outage)
 
-[6] Yakov Rekhter, Tony Li, Susan Hares. *RFC 4271: A Border Gateway Protocol 4 (BGP-4)* (IETF, 2006) [https://www.rfc-editor.org/rfc/rfc4271](https://www.rfc-editor.org/rfc/rfc4271)
+[6] Yakov Rekhter, Tony Li, Susan Hares. *RFC 4271: A Border Gateway Protocol 4 (BGP-4)* (IETF, 2006) [https://www.rfc-editor.org/info/rfc4271/](https://www.rfc-editor.org/info/rfc4271/)
 
-[7] Paul Mockapetris. *RFC 1035: Domain Names — Implementation and Specification* (IETF, 1987) [https://www.rfc-editor.org/rfc/rfc1035](https://www.rfc-editor.org/rfc/rfc1035)
+[7] Paul Mockapetris. *RFC 1035: Domain Names — Implementation and Specification* (IETF, 1987) [https://www.rfc-editor.org/info/rfc1035/](https://www.rfc-editor.org/info/rfc1035/)
 
-[8] Eric Rescorla. *RFC 8446: The Transport Layer Security (TLS) Protocol Version 1.3* (IETF, 2018) [https://www.rfc-editor.org/rfc/rfc8446](https://www.rfc-editor.org/rfc/rfc8446)
+[8] Eric Rescorla. *RFC 8446: The Transport Layer Security (TLS) Protocol Version 1.3* (IETF, 2018) [https://www.rfc-editor.org/info/rfc8446/](https://www.rfc-editor.org/info/rfc8446/)
 
-[9] Donald Eastlake 3rd. *RFC 6066: Transport Layer Security (TLS) Extensions: Extension Definitions (OCSP Stapling)* (IETF, 2011) [https://www.rfc-editor.org/rfc/rfc6066](https://www.rfc-editor.org/rfc/rfc6066)
+[9] Donald Eastlake 3rd. *RFC 6066: Transport Layer Security (TLS) Extensions: Extension Definitions (OCSP Stapling)* (IETF, 2011) [https://www.rfc-editor.org/info/rfc6066/](https://www.rfc-editor.org/info/rfc6066/)
 
 [10] Prometheus Authors. *Blackbox Exporter: Probing Endpoints over HTTP, HTTPS, DNS, TCP, ICMP and gRPC* (2024) [https://github.com/prometheus/blackbox_exporter](https://github.com/prometheus/blackbox_exporter)
 

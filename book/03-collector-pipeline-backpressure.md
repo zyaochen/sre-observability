@@ -2,17 +2,17 @@
 
 > **一句话**：采集链路在生产事故中最致命的失守，在于业务流量洪峰或后端存储抖动撞击 OpenTelemetry Collector 时，因「`processors` 数组错把 `batch` 排在 `memory_limiter` 之前」、「Go 运行时缺乏 `GOMEMLIMIT` 引发容器 `137 OOMKill` 连环雪崩」、「纯内存发送队列在 `98 s` 内溢满丢尽故障现场日志」，以及「Kubernetes `ClusterIP` 钉死 gRPC HTTP/2 长连接造成单实例过载与尾部采样断链」。
 >
-> 🎯 **这篇文档解决什么问题**：线上刚爆发大面积超时故障，SRE 打开监控与链路检索却发现最后 `15 min` 数据一片空白——排查发现中心 OTel Collector 因下游 ClickHouse 写入变慢导致内存暴涨被内核连续强杀，重启拉起后又被 `500` 台节点代理的无退避重试风暴瞬间打挂；或者将 Gateway 从 `3` 副本扩容到 `6` 副本后，新 Pod 流量长期为 `0`，旧 Pod 仍吃下 `85%` 负载直至 CPU 跑满。本篇从「本机 DaemonSet 轻代理 + 中心 Deployment 重网关」双层拓扑出发，拆解流水线串行执行顺序陷阱，结合 `tools/arith.py` 精算 `collector_mem` 四级内存水位与 `wal_disk` 本地压缩磁盘队列，打通 Headless DNS 与一致性哈希路由，并复盘公开控制面过载事故。
+> 🎯 **这篇文档解决什么问题**：线上刚爆发大面积超时故障，SRE 打开监控与链路检索却发现最后 `15 min` 数据一片空白——排查发现中心 OTel Collector 因下游 ClickHouse 写入变慢导致内存上涨被内核连续强杀，重启拉起后又被 `500` 台节点代理的无退避重试风暴打挂；或者将 Gateway 从 `3` 副本扩容到 `6` 副本后，新 Pod 流量长期为 `0`，旧 Pod 仍吃下 `85%` 负载直至 CPU 跑满。本篇从「本机 DaemonSet 轻代理 + 中心 Deployment 重网关」双层拓扑出发，拆解流水线串行执行顺序陷阱，结合 `tools/arith.py` 精算 `collector_mem` 四级内存水位与 `wal_disk` 本地压缩磁盘队列，打通 Headless DNS 与一致性哈希路由，并复盘采集背压与过载故障。
 >
-> 使用方式：第 1 章确立 DaemonSet 与 Gateway 双层职责切分及 `memory_limiter` 首位铁律；第 2 章推导 `collector_mem` 内存预算公式，对齐 cgroup `memory.max`、`GOMEMLIMIT`（`80%`）与软硬限流线；第 3 章权衡 `batch` 攒批压缩收益并核算 `50 GiB` `file_storage` 磁盘队列扛住 `30 min` 断连的排空算术；第 4 章破解 K8s gRPC 长连接钉死与按 `TraceID` 一致性哈希路由；第 5 章复盘无抖动重试风暴与公开过载故障；线上急救直接翻第 6 章 12 条量化 Runbook。文中公开数据核对于 2026 年 12 月。
+> 使用方式：第 1 章确立 DaemonSet 与 Gateway 双层职责切分及 `memory_limiter` 首位铁律；第 2 章推导 `collector_mem` 内存预算公式，对齐 cgroup `memory.max`、`GOMEMLIMIT`（`80%`）与软硬限流线；第 3 章权衡 `batch` 攒批压缩收益并核算 `50 GiB` `file_storage` 磁盘队列扛住 `30 min` 断连的排空算术；第 4 章破解 K8s gRPC 长连接钉死与按 `TraceID` 一致性哈希路由；第 5 章复盘无抖动重试风暴与采集过载故障；线上急救直接翻第 6 章 12 条量化 Runbook。文中公开数据核对于 2026 年 12 月。
 
 ## 导读 · 先给结论
 
-- **严禁让业务 Pod 直连外部存储或把重状态任务塞进宿主机 DaemonSet，生产标准拓扑是「节点轻代理 + 中心重网关」双层分离**。每台宿主机部署 `1` 个 DaemonSet 实例（配额锁死 `0.5–1 核`、`512 MiB` 上限），只负责近源接收本机 `4317`/`4318` OTLP 流量、采集容器日志及调用本机 Kubelet 注入 Pod 标签 [[1]](https://opentelemetry.io/docs/collector/architecture/) [[2]](https://opentelemetry.io/docs/collector/deployment/)；跨节点 `TraceID` 汇聚、`10 s` 尾部采样、`50 GiB` 本地 WAL 磁盘缓冲与后端数据库写密钥统一收归独立弹性伸缩的 Deployment Gateway 池（单副本 `4–8 核`、`4096 MiB` 上限）[[2]](https://opentelemetry.io/docs/collector/deployment/) [[3]](https://opentelemetry.io/docs/collector/scaling/)。
-- **`memory_limiter` 必须排在每个流水线 `processors` 数组的第 `1` 位，顺序错位等同于裸奔**。OTel Collector 严格按声明顺序在单协程或扇出链内串行调用处理器 [[1]](https://opentelemetry.io/docs/collector/architecture/)；若将 `batch`、`k8sattributes` 或高分配正则 `transform` 置于 `memory_limiter` 之前，当内存越过软限返回拒收信号时，前置缓冲池与解析对象早已在堆上完成分配，直接把容器推向 `137 OOMKill` [[4]](https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/memorylimiterprocessor/README.md)。
-- **防 OOM 必须让容器 `memory.max`、`GOMEMLIMIT`、`limit_mib` 与软限形成严格单调递减的四道水位阶梯**。以 `4096 MiB` 中心网关为例，稳态 `100,000 spans/s`（`100k spans/s`）、单条内存态 `1500 B`、`2 s` 攒批叠 `10 s` 尾采及 `1.25` 倍 GC 余量共需 `2145.8 MiB`（`≤53%`）；往上依次设置软限 `2458 MiB`（`60%`，超限回 `HTTP 429` / `gRPC 14`）、硬限 `limit_mib = 3072 MiB`（`75%`，含 `614 MiB` `spike_limit_mib` 缓冲带）、Go 运行时 `GOMEMLIMIT = 3276 MiB`（`80%`）[[7]](https://tip.golang.org/doc/gc-guide)，为堆外栈、网络缓冲与页表留足 `820 MiB`（`20%`）安全带 [[4]](https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/memorylimiterprocessor/README.md) [[8]](https://docs.kernel.org/admin-guide/cgroup-v2.html)。
-- **靠纯内存队列撑不过 `2 min` 后端维护，故障现场保真必须挂载 ZSTD 压缩 + `file_storage` 磁盘 WAL**。`20 MiB/s` 原始遥测流经 `4:1` ZSTD 压缩后仅以 `5.00 MiB/s` 写入本地 SSD [[11]](https://www.rfc-editor.org/rfc/rfc8878) [[14]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/extension/storage/filestorage/README.md)，`50 GiB` 磁盘队列最长可兜底 `2.84 h`；即便 ClickHouse 或 TSDB 彻底断连 `30 min`（落盘 `8.79 GiB`），恢复后按 `2.5` 倍速率回放仅需 `20.0 min` 即可排空且零丢数 [[13]](https://github.com/open-telemetry/opentelemetry-collector/blob/main/exporter/exporterhelper/README.md)。
-- **Kubernetes 默认 `ClusterIP` 无法均衡 gRPC HTTP/2 长连接，必须改用 Headless Service 配合 `loadbalancingexporter` 一致性哈希或服务端连接寿命轮转**。L4 虚 IP 只在 TCP 建连瞬间选一次后端，扩容新 Pod 会完全空转 [[16]](https://kubernetes.io/blog/2018/11/07/grpc-load-balancing-on-kubernetes-without-tears/)；无状态日志/指标网关应设 `max_connection_age: 300s` 强制重连均摊 [[17]](https://pkg.go.dev/google.golang.org/grpc/keepalive)，有状态尾采网关则必须经 Headless DNS 发现全体 Pod IP 并按 `TraceID` 在 `100` 虚拟节点哈希环上确定性路由 [[18]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/exporter/loadbalancingexporter/README.md) [[19]](https://dl.acm.org/doi/10.1145/258533.258660)。
+- **避免让业务 Pod 直连外部存储或把重状态任务塞进宿主机 DaemonSet，生产标准拓扑是「节点轻代理 + 中心重网关」双层分离**。每台宿主机部署 `1` 个 DaemonSet 实例（配额锁死 `0.5–1 核`、`512 MiB` 上限），只负责近源接收本机 `4317`/`4318` OTLP 流量、采集容器日志及调用本机 Kubelet 注入 Pod 标签 [[1]](https://opentelemetry.io/docs/collector/architecture/) [[2]](https://opentelemetry.io/docs/collector/deploy/)；跨节点 `TraceID` 汇聚、`10 s` 尾部采样、`50 GiB` 本地 WAL 磁盘缓冲与后端数据库写密钥统一收归独立弹性伸缩的 Deployment Gateway 池（单副本 `4–8 核`、`4096 MiB` 上限）[[2]](https://opentelemetry.io/docs/collector/deploy/) [[3]](https://opentelemetry.io/docs/collector/scaling/)。
+- **`memory_limiter` 必须排在每个流水线 `processors` 数组的第 `1` 位，顺序错位会使背压失效**。OTel Collector 严格按声明顺序在单协程或扇出链内串行调用处理器 [[1]](https://opentelemetry.io/docs/collector/architecture/)；若将 `batch`、`k8sattributes` 或高分配正则 `transform` 置于 `memory_limiter` 之前，当内存越过软限返回拒收信号时，前置缓冲池与解析对象早已在堆上完成分配，直接把容器推向 `137 OOMKill` [[4]](https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/memorylimiterprocessor/README.md)。
+- **防 OOM 需让容器 `memory.max`、`GOMEMLIMIT`、`limit_mib` 与软限形成严格单调递减的四道水位阶梯**。以 `4096 MiB` 中心网关为例，稳态 `100,000 spans/s`（`100k spans/s`）、单条内存态 `1500 B`、`2 s` 攒批叠 `10 s` 尾采及 `1.25` 倍 GC 余量共需 `2145.8 MiB`（`≤53%`）；往上依次设置软限 `2458 MiB`（`60%`，超限回 `HTTP 429` / `gRPC 14`）、硬限 `limit_mib = 3072 MiB`（`75%`，含 `614 MiB` `spike_limit_mib` 缓冲带）、Go 运行时 `GOMEMLIMIT = 3276 MiB`（`80%`）[[7]](https://tip.golang.org/doc/gc-guide)，为堆外栈、网络缓冲与页表留足 `820 MiB`（`20%`）安全带 [[4]](https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/memorylimiterprocessor/README.md) [[8]](https://docs.kernel.org/admin-guide/cgroup-v2.html)。
+- **靠纯内存队列撑不过 `2 min` 后端维护，故障现场保真需挂载 ZSTD 压缩 + `file_storage` 磁盘 WAL**。`20 MiB/s` 原始遥测流经 `4:1` ZSTD 压缩后仅以 `5.00 MiB/s` 写入本地 SSD [[11]](https://datatracker.ietf.org/doc/html/rfc8878) [[14]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/extension/storage/filestorage/README.md)，`50 GiB` 磁盘队列最长可兜底 `2.84 h`；即便 ClickHouse 或 TSDB 断连 `30 min`（落盘 `8.79 GiB`），恢复后按 `2.5` 倍速率回放仅需 `20.0 min` 即可排空且零丢数 [[13]](https://github.com/open-telemetry/opentelemetry-collector/blob/main/exporter/exporterhelper/README.md)。
+- **Kubernetes 默认 `ClusterIP` 无法均衡 gRPC HTTP/2 长连接，应改用 Headless Service 配合 `loadbalancingexporter` 一致性哈希或服务端连接寿命轮转**。L4 虚 IP 只在 TCP 建连瞬间选一次后端，扩容新 Pod 会完全空转 [[16]](https://kubernetes.io/blog/2018/11/07/grpc-load-balancing-on-kubernetes-without-tears/)；无状态日志/指标网关应设 `max_connection_age: 300s` 强制重连均摊 [[17]](https://pkg.go.dev/google.golang.org/grpc/keepalive)，有状态尾采网关则需经 Headless DNS 发现全体 Pod IP 并按 `TraceID` 在 `100` 虚拟节点哈希环上确定性路由 [[18]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/exporter/loadbalancingexporter/README.md) [[19]](https://dl.acm.org/doi/10.1145/258533.258660)。
 
 本文把全书四个核心维度落到采集网关层：采集背压与隔离靠双层资源池物理隔离、四道内存水位与指数退避抖动锁死爆炸半径；信号保真与口径借 `file_storage` 本地 WAL 保住事故窗口最珍贵的崩溃前遥测，并用按 `TraceID` 一致性路由确保尾部采样看见完整调用树；高基数与存储引擎在网关层提前裁剪冗余属性并以 `8192` 条大块 ZSTD 压缩减轻存储端写入 IOPS；信噪比与单位成本通过消除 `18` 倍重试风暴与跨可用区无效未压缩传输，压降采集基础设施开销。
 
@@ -34,13 +34,13 @@
 
 ### 1.1 DaemonSet 节点代理与 Deployment 中心网关的职责切分
 
-节点规模突破百台后，「业务直写后端」或「单层 DaemonSet 直写后端」会撞上三堵硬墙 [[2]](https://opentelemetry.io/docs/collector/deployment/) [[3]](https://opentelemetry.io/docs/collector/scaling/)：
+节点规模突破百台后，「业务直写后端」或「单层 DaemonSet 直写后端」会撞上三堵硬墙 [[2]](https://opentelemetry.io/docs/collector/deploy/) [[3]](https://opentelemetry.io/docs/collector/scaling/)：
 
-1. **宿主机资源争抢**：在 DaemonSet 上跑多行正则清洗或大内存排队，故障期日志暴涨 `5` 倍会吃光宿主机 CPU 与页缓存，拖慢同机业务容器（见 [`SRE-System`](https://zyaochen.github.io/sre-system/)）。
+1. **宿主机资源争抢**：在 DaemonSet 上跑多行正则清洗或大内存排队，故障期日志上涨 `5` 倍会吃光宿主机 CPU 与页缓存，拖慢同机业务容器（见 [`SRE-System`](https://zyaochen.github.io/sre-system/)）。
 2. **跨节点状态无法收敛**：同一 `TraceID` 的数十个 Span 分散在不同宿主机生成，单机 DaemonSet 只见局部切片，无法执行全链路尾部采样或服务级聚合。
 3. **存储连接爆炸与密钥泛滥**：`800` 台宿主机各开 `8` 条连接即产生 `6,400` 条长连接高频小包冲击存储；且数据库写密钥下发至全部边缘节点会急剧扩大安全暴露面（见 [`SRE-Security`](https://zyaochen.github.io/sre-security/)）。
 
-对照导读中的 `fig-01`，生产底座统一采用 「① DaemonSet 节点代理 + ② Deployment 中心网关」 双层拓扑 [[2]](https://opentelemetry.io/docs/collector/deployment/)：
+对照导读中的 `fig-01`，生产底座统一采用 「① DaemonSet 节点代理 + ② Deployment 中心网关」 双层拓扑 [[2]](https://opentelemetry.io/docs/collector/deploy/)：
 
 - **① DaemonSet 节点代理（每宿主机 `1` 实例）**：近源监听本机 `4317`（gRPC）与 `4318`（HTTP）端口（RTT `< 0.5 ms`）并采集 `/var/log/pods` 容器日志 [[1]](https://opentelemetry.io/docs/collector/architecture/)；`k8sattributes` 开启 `filter.node_from_env_var: KUBE_NODE_NAME` 仅拉取本机 Kubelet/Pod 标签（元数据内存从数百 MiB 压至 `< 30 MiB`）[[5]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/k8sattributesprocessor/README.md)。配额严锁 `0.5–1 核` CPU、`512 MiB` 上限，无状态转发且不持有后端存储写密钥。
 - **② Deployment 中心网关（独立资源池）**：独占污点隔离节点池并弹性扩缩容，单实例配额 `4–8 核` CPU、`4096 MiB` 上限 [[3]](https://opentelemetry.io/docs/collector/scaling/)。集中承担 PII 正则脱敏（`transform` [[6]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/transformprocessor/README.md)）、按 `TraceID` 汇聚的 `10 s` 尾部采样、`8192` 条大块攒批、挂载 `50 GiB` WAL 磁盘队列及托管后端数据库凭证。
@@ -63,7 +63,7 @@ service:
       exporters: [otlp/backend]
 ```
 
-追踪调用栈即可看清它为何必致 `137 OOMKill` [[4]](https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/memorylimiterprocessor/README.md)：当内存越过软限（如 `2458 MiB`）时，`memory_limiter` 靠在入口直接返回错误（映射为 `HTTP 429` 或 `gRPC 14 UNAVAILABLE` [[9]](https://opentelemetry.io/docs/specs/otlp/)）实施背压。但在反例中，Receiver 收到 `4317` / `4318` 流量后先经 `k8sattributes` 与 `transform/pii` 分配大量临时切片，再塞进异步截断边界 `batch`（窗口驻留 `286.1 MiB`，洪峰期成倍暴涨）并立即向 Receiver 返回成功 [[10]](https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/batchprocessor/README.md)。上游收不到任何拒收信号继续全速灌入；待 `200 ms` 或 `8192` 条触发 `batch` 向下游刷出时，被后置 `memory_limiter` 拒绝的数据要么半途静默丢失，要么连同前置缓冲池直接顶穿物理内存触发 `137 OOMKill`。
+追踪调用栈即可看清它为何必致 `137 OOMKill` [[4]](https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/memorylimiterprocessor/README.md)：当内存越过软限（如 `2458 MiB`）时，`memory_limiter` 靠在入口直接返回错误（映射为 `HTTP 429` 或 `gRPC 14 UNAVAILABLE` [[9]](https://opentelemetry.io/docs/specs/otlp/)）实施背压。但在反例中，Receiver 收到 `4317` / `4318` 流量后先经 `k8sattributes` 与 `transform/pii` 分配大量临时切片，再塞进异步截断边界 `batch`（窗口驻留 `286.1 MiB`，洪峰期成倍上升）并立即向 Receiver 返回成功 [[10]](https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/batchprocessor/README.md)。上游收不到任何拒收信号继续全速灌入；待 `200 ms` 或 `8192` 条触发 `batch` 向下游刷出时，被后置 `memory_limiter` 拒绝的数据要么半途静默丢失，要么连同前置缓冲池直接顶穿物理内存触发 `137 OOMKill`。
 
 因此必须严守铁律：在每条流水线中，`memory_limiter` 永远排在 `processors` 第 `1` 位，而 `batch` 排在过滤裁剪之后、紧贴 Exporter 之前，让超限流量在跨出 Receiver 瞬间即退回上游 `50 GiB` 磁盘队列。
 
@@ -155,7 +155,7 @@ service:
 
 ### 3.1 `batch` 参数精算：`send_batch_size`、`send_batch_max_size` 与 `4 MiB` gRPC 陷阱
 
-`batch` 处理器由三个旋钮控制发包 [[10]](https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/batchprocessor/README.md)：`send_batch_size`（触发刷新的条目数，默认 `8192`）、`timeout`（低峰兜底窗口，默认 `200ms`）与 `send_batch_max_size`（单包硬上限，默认 `0` 即无上限）。小批次直发既会打爆 ClickHouse 分区合并（见 [OBS-11](./11-columnar-log-engines.md)），又无法发挥 ZSTD（RFC 8878）字典窗口对重复 `service.name` 与 URL 前缀的压缩威力 [[11]](https://www.rfc-editor.org/rfc/rfc8878)。按单 Span 内存态 `1500 B` 核算四档参数如下：
+`batch` 处理器由三个旋钮控制发包 [[10]](https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/batchprocessor/README.md)：`send_batch_size`（触发刷新的条目数，默认 `8192`）、`timeout`（低峰兜底窗口，默认 `200ms`）与 `send_batch_max_size`（单包硬上限，默认 `0` 即无上限）。小批次直发既会打爆 ClickHouse 分区合并（见 [OBS-11](./11-columnar-log-engines.md)），又无法发挥 ZSTD（RFC 8878）字典窗口对重复 `service.name` 与 URL 前缀的压缩威力 [[11]](https://datatracker.ietf.org/doc/html/rfc8878)。按单 Span 内存态 `1500 B` 核算四档参数如下：
 
 ![Batch 攒批规模在网络压缩效率与内存驻留间权衡](assets/03-collector-pipeline-backpressure/fig-05.svg)
 
@@ -181,7 +181,7 @@ $$
 代入中心网关生产参数：$`D_{\text{gib}} = 50\text{ GiB}`$，$`W_{\text{raw}} = 20\text{ MiB/s}`$，ZSTD 压缩比 $`C = 4`$（`4:1`），恢复回放倍数 $`k_{\text{replay}} = 2.5`$：
 
 - **稳态兜底与 `30 min` 断连表现**：实际落盘速率仅 `5.00 MiB/s`，`50 GiB` 最久可扛 `2.84 h`，满盘排空耗时 `1.90 h`。面对 `30 min` 存储中断，顺序落盘仅 $`5.00 \times 1800 = 9000\text{ MiB} = \mathbf{8.79\text{ GiB}}`$；第 `30 min` 恢复后按 `2.5` 倍吞吐回放，耗时 $`30 / (2.5 - 1.0) = \mathbf{20.0\text{ min}}`$，于第 `50 min` 追平归零。
-- **故障期 `2` 倍暴涨（$`40\text{ MiB/s}`$）**：落盘 `10.00 MiB/s`，仍可硬扛 `1.42 h`（排空 `0.95 h`）。
+- **故障期 `2` 倍上涨（$`40\text{ MiB/s}`$）**：落盘 `10.00 MiB/s`，仍可硬扛 `1.42 h`（排空 `0.95 h`）。
 
 ```bash
 $ python3 tools/arith.py wal_disk 50 20 4 2.5
@@ -241,7 +241,9 @@ exporters:
 
 ---
 
-## 第 5 章 · 重试风暴倍增算术与公开采集背压故障复盘
+## 第 5 章 · 重试风暴倍增算术与采集背压故障复盘
+
+> 说明：本章第 5.2 节第 1 例为公开披露的生产事故，细节以引用原文为准；第 2 例按官方文档描述的流水线与负载均衡机制构造，场景与数字为示意。
 
 采集背压的最后一道防线是阻止下游短暂限流演变为上游自杀式重试风暴 [[20]](https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/) [[21]](https://sre.google/sre-book/addressing-cascading-failures/)。
 
@@ -254,14 +256,14 @@ exporters:
 对照上图 `fig-08`：
 
 1. **正常无报错稳态**：有效请求与实收总冲击均为 `10,000 req/s`（`10000 req/s`）。
-2. **固定 `5 s` 无抖动重试**：关闭随机化（`randomization_factor: 0`）使数万失败批次每逢 `5 s` 整点同步齐射，峰值冲击飙至 `65,000 req/s`（`65000 req/s`，`6.5` 倍），周期性把刚恢复的网关重锤进限流态。
-3. **`10` 个并发消费者无退避死循环**：开启 `num_consumers: 10` 却误配毫秒级紧循环重试，单代理瞬间飙至 `360 req/s`，`500` 台合流轰出 `180,000 req/s`（`180000 req/s`，`18` 倍流量风暴）。网关 CPU 全耗在握手与组装错误包上，陷入有效吞吐归零的亚稳态死锁 [[21]](https://sre.google/sre-book/addressing-cascading-failures/)。
+2. **固定 `5 s` 无抖动重试**：关闭随机化（`randomization_factor: 0`）使数万失败批次每逢 `5 s` 整点同步齐射，峰值冲击升至 `65,000 req/s`（`65000 req/s`，`6.5` 倍），周期性把刚恢复的网关推回限流态。
+3. **`10` 个并发消费者无退避死循环**：开启 `num_consumers: 10` 却误配毫秒级紧循环重试，单代理升至 `360 req/s`，`500` 台合流打出 `180,000 req/s`（`180000 req/s`，`18` 倍流量风暴）。网关 CPU 全耗在握手与组装错误包上，陷入有效吞吐归零的亚稳态死锁 [[21]](https://sre.google/sre-book/addressing-cascading-failures/)。
 4. **指数退避 + 全抖动**：严格解析 OTLP `Retry-After` 元数据 [[9]](https://opentelemetry.io/docs/specs/otlp/) 并按 $`T_n = \text{Uniform}(0.5, 1.5) \cdot \min(T_{\max}, T_0 \cdot 2^n)`$ 弥散重试时机 [[20]](https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/)，总冲击压制在 `13,500 req/s`（`13500 req/s`，额外重试仅 `+35%`）。
 
-### 5.2 两起公开采集背压与过载事故复盘
+### 5.2 两起采集背压与过载故障复盘
 
-1. **Cloudflare 控制面与分析日志流水线背压级联中断（2023 年 11 月）**：北美主数据中心掉电后，全量分析遥测切入容量偏小的灾备 Kafka/ClickHouse 池引发严重反向背压，拖累共池控制面持续逾 `36 h` [[22]](https://blog.cloudflare.com/post-mortem-on-cloudflare-control-plane-and-analytics-outage/)（控制面解耦见 [OBS-05](./05-meta-monitoring-plane.md)）。更关键的是主站恢复供电后，边缘持久缓冲积压的历史洪流与实时全量流量同时倾泻，失控的追赶倍数 $`k_{\text{replay}}`$ 反复打爆下游 ClickHouse 合并内存，直至团队主动节流回放并降级非核心日志才恢复平稳。教训：WAL 队列除了限制磁盘上限，恢复端必须锁死 `num_consumers` 控制 $`k_{\text{replay}} \le 2.5`$。
-2. **OTel Collector `processors` 错序叠 `ClusterIP` 偏斜全灭案例**：社区公开生产案例中 [[3]](https://opentelemetry.io/docs/collector/scaling/) [[4]](https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/memorylimiterprocessor/README.md)，`4` 副本 `4096 MiB` Gateway 未设 `GOMEMLIMIT`、将 `5 s` `batch` 排在 `memory_limiter` 之前且挂在 `ClusterIP` 后。大促流量翻倍时，单旧 Pod 因长连接钉死吃下逾 `60%` 流量率先 `137 OOMKill`，断开的 `360` 条连接瞬间砸垮其余 `3` 台触发多米诺团灭，瘫痪 `22 min`；改为 「`memory_limiter` 首位 + `GOMEMLIMIT=3276MiB` + Headless 一致性哈希」 后，同等 `3` 倍洪峰 `0` 重启通过。
+1. **Cloudflare 控制面与分析服务中断（2023-11-02）**：俄勒冈核心数据中心 `PDX-04` 供电中断后，仅部署于该中心的日志与分析底座（Kafka / ClickHouse）不可用，导致高可用集群内紧耦合依赖它们的控制面服务发生非优雅故障；而在 `13:43 UTC` 拉起灾备站点控制面时，此前持续失败的客户端 API 请求形成惊群冲击（Thundering Herd），团队不得不紧急启用速率限制才于 `17:57 UTC` 稳住核心控制面，全量日志与分析服务历时约 `40.7 h`（至 11 月 4 日 `04:25 UTC`）恢复 [[22]](https://blog.cloudflare.com/post-mortem-on-cloudflare-control-plane-and-analytics-outage/)（控制面解耦见 [OBS-05](./05-meta-monitoring-plane.md)）。教训：日志分析管道不得成为控制面强依赖，且恢复与切流入口需配置限速与有界 `num_consumers`（控制 $`k_{\text{replay}} \le 2.5`$）遏制重放惊群。
+2. **OTel Collector `processors` 错序叠 `ClusterIP` 偏斜全灭（构造场景）**：按官方扩展与限流机制构造典型误配 [[3]](https://opentelemetry.io/docs/collector/scaling/) [[4]](https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/memorylimiterprocessor/README.md)——`4` 副本 `4096 MiB` Gateway 未设 `GOMEMLIMIT`、将 `5 s` `batch` 排在 `memory_limiter` 之前且挂在 `ClusterIP` 后。流量翻倍时，单旧 Pod 因长连接钉死吃下逾 `60%` 流量率先 `137 OOMKill`，断开的 `360` 条连接转投其余 `3` 台触发连锁重启，中断 `22 min`；改为「`memory_limiter` 首位 + `GOMEMLIMIT=3276MiB` + Headless 一致性哈希」后，同等 `3` 倍洪峰 `0` 重启通过。
 
 ---
 
@@ -297,7 +299,7 @@ OTel Collector 默认在 `:8888/metrics` 暴露自身健康度指标 [[23]](http
 
 [1] OpenTelemetry Authors. OpenTelemetry Collector Documentation: Architecture & Components (Receivers, Processors, Exporters, Connectors) (2024) [https://opentelemetry.io/docs/collector/architecture/](https://opentelemetry.io/docs/collector/architecture/)
 
-[2] OpenTelemetry Authors. OpenTelemetry Collector Deployment Patterns — Agent (DaemonSet) and Gateway (Deployment) Topologies (2024) [https://opentelemetry.io/docs/collector/deployment/](https://opentelemetry.io/docs/collector/deployment/)
+[2] OpenTelemetry Authors. OpenTelemetry Collector Deployment Patterns — Agent (DaemonSet) and Gateway (Deployment) Topologies (2024) [https://opentelemetry.io/docs/collector/deploy/](https://opentelemetry.io/docs/collector/deploy/)
 
 [3] OpenTelemetry Authors. OpenTelemetry Collector Scaling, Sizing & Pipeline Fan-out Guidelines (2024) [https://opentelemetry.io/docs/collector/scaling/](https://opentelemetry.io/docs/collector/scaling/)
 
@@ -315,7 +317,7 @@ OTel Collector 默认在 `:8888/metrics` 暴露自身健康度指标 [[23]](http
 
 [10] OpenTelemetry Collector Authors. Batch Processor (`batchprocessor`) Configuration (`send_batch_size`, `send_batch_max_size`, `timeout`) (2024) [https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/batchprocessor/README.md](https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/batchprocessor/README.md)
 
-[11] Yann Collet & Murray Kucherawy. RFC 8878: Zstandard Compression and the `application/zstd` Media Type (IETF, 2021) [https://www.rfc-editor.org/rfc/rfc8878](https://www.rfc-editor.org/rfc/rfc8878)
+[11] Yann Collet & Murray Kucherawy. RFC 8878: Zstandard Compression and the `application/zstd` Media Type (IETF, 2021) [https://datatracker.ietf.org/doc/html/rfc8878](https://datatracker.ietf.org/doc/html/rfc8878)
 
 [12] gRPC Authors. gRPC Performance Best Practices & Default Message Size Limits (`4 MiB` Max Receive Message Size) (2024) [https://grpc.io/docs/guides/performance/](https://grpc.io/docs/guides/performance/)
 
@@ -337,7 +339,7 @@ OTel Collector 默认在 `:8888/metrics` 暴露自身健康度指标 [[23]](http
 
 [21] Betsy Beyer, Chris Jones, Jennifer Petoff & Niall Richard Murphy. Site Reliability Engineering — Chapter 22: Addressing Cascading Failures (Retries, Backoff, Jitter & Load Shedding) (O'Reilly, 2016) [https://sre.google/sre-book/addressing-cascading-failures/](https://sre.google/sre-book/addressing-cascading-failures/)
 
-[22] Matthew Prince & Tom Strickx. Post-Mortem on Cloudflare Control Plane and Analytics Logs Pipeline Backpressure Outage (Nov 2, 2023) [https://blog.cloudflare.com/post-mortem-on-cloudflare-control-plane-and-analytics-outage/](https://blog.cloudflare.com/post-mortem-on-cloudflare-control-plane-and-analytics-outage/)
+[22] Matthew Prince. Post-Mortem on Cloudflare Control Plane and Analytics Outage (Nov 2, 2023) [https://blog.cloudflare.com/post-mortem-on-cloudflare-control-plane-and-analytics-outage/](https://blog.cloudflare.com/post-mortem-on-cloudflare-control-plane-and-analytics-outage/)
 
 [23] OpenTelemetry Authors. OpenTelemetry Collector Internal Telemetry & Troubleshooting (`:8888/metrics` Health Signals) (2024) [https://opentelemetry.io/docs/collector/internal-telemetry/](https://opentelemetry.io/docs/collector/internal-telemetry/)
 

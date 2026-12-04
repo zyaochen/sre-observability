@@ -8,11 +8,11 @@
 
 ## 导读 · 先给结论
 
-- **公共库与中间件严禁依赖 `opentelemetry-sdk`，唯有进程 `main` 入口有权装配导出流水线**。OpenTelemetry 规范 v1.38 将 API 与 SDK 拆为物理独立的包 [[2]](https://opentelemetry.io/docs/specs/otel/overview/) [[4]](https://opentelemetry.io/docs/specs/otel/library-guidelines/)。宿主未注册 SDK 时，API 默认返回无状态 No-op 单例，单次 `startSpan()` 做到 `0` 堆分配、耗时 `<5 ns` [[3]](https://opentelemetry.io/docs/specs/otel/trace/api/)；底层库私引 SDK 则会引爆 gRPC/Protobuf 传递依赖冲突。
-- **W3C `traceparent` 用定长 `55 B` 贯通异构栈，而未裁剪 `baggage` 会在扇出链路上引发带宽爆炸与跨境隐私泄露**。`traceparent` 固定编码为 `55` 字节 ASCII [[6]](https://www.w3.org/TR/trace-context-1/)，而 `baggage` 默认沿每跳下游请求全量复制 [[8]](https://www.w3.org/TR/baggage/)。入口 `10,000 QPS`、扇出 $`F = 50`$ 时，`55 B` `traceparent` 仅占 `27.5 MB/s`，`2048 B` `baggage` 却吞掉 `1024.0 MB/s`（越过 `8 KiB` 即触发 Nginx `400` 或 Envoy `431` 拒收 [[10]](https://nginx.org/en/docs/http/ngx_http_core_module.html#large_client_header_buffers) [[11]](https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_conn_man/headers)）；出向客户端未配信任域白名单时，还会把 `baggage` 里的 `uid` 与租户标签明文发往第三方 SaaS [[8]](https://www.w3.org/TR/baggage/)。
-- **链路碎成「孤儿 Span」源于隐式槽位无法自动跨越线程池、脱离协程与批量扇入边界**。Java 裸 `ExecutorService` 丢弃 `ThreadLocal` 生成新根 [[13]](https://opentelemetry.io/docs/languages/java/instrumentation/)；Go 误传 `context.Background()` 当场断链 [[14]](https://pkg.go.dev/context)；Kafka 一次拉取 `100` 条消息时若强绑第 `1` 条做 `Parent` 会丢弃其余 `99` 条父链，必须新建消费根并用 `Span Links`（默认上限 `128` 条）双向关联 [[17]](https://opentelemetry.io/docs/specs/semconv/messaging/messaging-spans/)。
-- **SDK 严守「宁丢遥测、不堵业务」底线，生产严禁挂载 `SimpleSpanProcessor`**。`BatchSpanProcessor` 维护默认 $`Q = 2048`$ 槽有界环形队列，业务线程 `span.end()` 仅做 `<100 ns` CAS 入队；满槽立即非阻塞丢弃并将 `dropped` 计数 `+1`，后台单线程 `30000 ms` 导出超时绝不传染业务线程 [[18]](https://opentelemetry.io/docs/specs/otel/trace/sdk/) [[23]](https://opentelemetry.io/docs/specs/otel/error-handling/)。
-- **K8s 自动注入必须按语言精算冷启动、内存余量与符号表约束**。Operator v0.113 注入 `60 MiB` JVM `javaagent` 会令冷启动延长 `+3.5 s`～`+8.0 s`、内存净增 `+120`～`+250 MiB` [[20]](https://opentelemetry.io/docs/kubernetes/operator/automatic/)；Python/Node 预加载在 Alpine `musl` 上易触发 C 库冲突；Go eBPF 伴生探针启动仅增 `+0.2 s`～`+0.6 s`，但二进制一旦用 `-ldflags="-s -w"` 剥离符号表即刻失明 [[21]](https://opentelemetry.io/docs/zero-code/go/)。
+- **公共库与中间件不得依赖 `opentelemetry-sdk`，唯有进程 `main` 入口负责装配导出流水线**。OpenTelemetry 规范 v1.38 将 API 与 SDK 拆为物理独立的包 [[2]](https://opentelemetry.io/docs/specs/otel/overview/) [[4]](https://opentelemetry.io/docs/specs/otel/library-guidelines/)。宿主未注册 SDK 时，API 默认返回无状态 No-op 单例，单次 `startSpan()` 做到 `0` 堆分配、耗时 `<5 ns` [[3]](https://opentelemetry.io/docs/specs/otel/trace/api/)；底层库私引 SDK 则会触发 gRPC/Protobuf 传递依赖冲突。
+- **W3C `traceparent` 用定长 `55 B` 贯通异构栈，而未裁剪 `baggage` 会在扇出链路上引发带宽放大与跨境隐私泄露**。`traceparent` 固定编码为 `55` 字节 ASCII [[6]](https://www.w3.org/TR/trace-context-1/)，而 `baggage` 默认沿每跳下游请求全量复制 [[8]](https://www.w3.org/TR/baggage/)。入口 `10,000 QPS`、扇出 $`F = 50`$ 时，`55 B` `traceparent` 仅占 `27.5 MB/s`，`2048 B` `baggage` 却吞掉 `1024.0 MB/s`（越过 `8 KiB` 即触发 Nginx `400` 或 Envoy `431` 拒收 [[10]](https://nginx.org/en/docs/http/ngx_http_core_module.html#large_client_header_buffers) [[11]](https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_conn_man/headers)）；出向客户端未配信任域白名单时，还会把 `baggage` 里的 `uid` 与租户标签明文发往第三方 SaaS [[8]](https://www.w3.org/TR/baggage/)。
+- **链路碎成「孤儿 Span」源于隐式槽位无法自动跨越线程池、脱离协程与批量扇入边界**。Java 裸 `ExecutorService` 丢弃 `ThreadLocal` 生成新根 [[13]](https://opentelemetry.io/docs/languages/java/instrumentation/)；Go 误传 `context.Background()` 当场断链 [[14]](https://pkg.go.dev/context)；Kafka 一次拉取 `100` 条消息时若强绑第 `1` 条做 `Parent` 会丢弃其余 `99` 条父链，需新建消费根并用 `Span Links`（默认上限 `128` 条）双向关联 [[17]](https://opentelemetry.io/docs/specs/semconv/messaging/messaging-spans/)。
+- **SDK 坚守「宁丢遥测、不堵业务」底线，生产环境禁用 `SimpleSpanProcessor`**。`BatchSpanProcessor` 维护默认 $`Q = 2048`$ 槽有界环形队列，业务线程 `span.end()` 仅做 `<100 ns` CAS 入队；满槽立即非阻塞丢弃并将 `dropped` 计数 `+1`，后台单线程 `30000 ms` 导出超时不会阻塞业务线程 [[18]](https://opentelemetry.io/docs/specs/otel/trace/sdk/) [[23]](https://opentelemetry.io/docs/specs/otel/error-handling/)。
+- **K8s 自动注入需按语言核算冷启动、内存余量与符号表约束**。Operator v0.113 注入 `60 MiB` JVM `javaagent` 会令冷启动延长 `+3.5 s`～`+8.0 s`、内存净增 `+120`～`+250 MiB` [[20]](https://opentelemetry.io/docs/platforms/kubernetes/operator/automatic/)；Python/Node 预加载在 Alpine `musl` 上易触发 C 库冲突；Go eBPF 伴生探针启动仅增 `+0.2 s`～`+0.6 s`，但二进制一旦用 `-ldflags="-s -w"` 剥离符号表便无法解析偏移 [[21]](https://opentelemetry.io/docs/zero-code/go/)。
 
 本文把全书四个维度落到应用进程采集现场：信号保真与口径守护 W3C 传播、跨线程上下文与批量消费 `Span Links` 完整性；采集背压与隔离靠 No-op 契约、`BatchSpanProcessor` 非阻塞有界队列与注入资源门禁锁死爆炸半径；高基数与存储引擎从源头约束单 Span 属性上限（默认 `128` 个）；信噪比与单位成本拦截膨胀 `baggage` 扇出带宽与无效空转 Span。
 
@@ -113,20 +113,20 @@ $$
 
 - **直连调用（$`F = 1`$）**：`traceparent` 占 `0.55 MB/s`；`2048 B` Baggage 涨至 `20.48 MB/s`。
 - **轻度扇出（$`F = 10`$）**：`traceparent` 占 `5.5 MB/s`；`2048 B` Baggage 涨至 `204.8 MB/s`。
-- **中度微服务（$`F = 50`$）**：`traceparent` 占 `27.5 MB/s`；`2048 B` Baggage 飙至 `1024.0 MB/s`（折合 `8.192 Gbps`，凭空吃满近一张万兆网卡）。
+- **中度微服务（$`F = 50`$）**：`traceparent` 占 `27.5 MB/s`；`2048 B` Baggage 升至 `1024.0 MB/s`（折合 `8.192 Gbps`，凭空吃满近一张万兆网卡）。
 - **深度扇出（$`F = 120`$）**：`traceparent` 为 `66.0 MB/s`；`2048 B` Baggage 高达 `2457.6 MB/s`（`19.66 Gbps`）。
 
 ![2048 B Baggage 经 50 倍扇出吞掉 1024 MB/s](assets/02-otel-sdk-context/fig-03.svg)
 
-更危险的是代理层硬截断：RFC 9110 允许网关拒收超大请求头 [[9]](https://www.rfc-editor.org/rfc/rfc9110)。Nginx `large_client_header_buffers` 默认单行上限仅 `8 KiB`（`8192 B`） [[10]](https://nginx.org/en/docs/http/ngx_http_core_module.html#large_client_header_buffers)，Envoy `max_request_headers_kb` 默认总头上限 `60 KiB`（加固模板常收紧至 `16 KiB`）[[11]](https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_conn_man/headers)。原本携带 `5 KiB` Cookie/JWT 的请求一旦叠加多层追加的 `baggage` 越过 `8 KiB`，下游代理立即返回 `HTTP 400` 或 `HTTP 431 Request Header Fields Too Large` 引发线上雪崩。
+更危险的是代理层硬截断：RFC 9110 允许网关拒收超大请求头 [[9]](https://datatracker.ietf.org/doc/html/rfc9110)。Nginx `large_client_header_buffers` 默认单行上限仅 `8 KiB`（`8192 B`） [[10]](https://nginx.org/en/docs/http/ngx_http_core_module.html#large_client_header_buffers)，Envoy `max_request_headers_kb` 默认总头上限 `60 KiB`（加固模板常收紧至 `16 KiB`）[[11]](https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_conn_man/headers)。原本携带 `5 KiB` Cookie/JWT 的请求一旦叠加多层追加的 `baggage` 越过 `8 KiB`，下游代理立即返回 `HTTP 400` 或 `HTTP 431 Request Header Fields Too Large` 引发线上雪崩。
 
-### 2.3 跨信任域边界泄露：出向第三方 SaaS 必须按域名白名单剥离
+### 2.3 跨信任域边界泄露：出向第三方 SaaS 按域名白名单剥离
 
 W3C Baggage 规范在安全章节特别警告了跨信任域泄露风险 [[8]](https://www.w3.org/TR/baggage/)：若注册全局默认传播器并自动拦截所有 HTTP 客户端，一旦订单或通知服务调用外部支付网关、短信通道等第三方公网 SaaS，传播器会把 `baggage: uid=948102,tenant=vip` 连同 `tracestate` 原样发往公网，被三方访问日志明文落盘，造成 PII 与商业拓扑越界泄露。
 
 ![出向客户端未按域名白名单剥离，Baggage 直泄三方 SaaS](assets/02-otel-sdk-context/fig-04.svg)
 
-对照上图 `fig-04` 下半区正例，生产出向（Egress）层必须执行双门禁：一是键名白名单与 `≤180 B` 硬配额（严禁放入 `uid`/邮箱/Token，守住 W3C `180 B` 最小互操作红线 [[8]](https://www.w3.org/TR/baggage/)）；二是按信任域后缀（如 `.svc.cluster.local`）条件注入，发往非信任公网域名的请求强制剥离传播头：
+对照上图 `fig-04` 下半区正例，生产出向（Egress）层需执行双门禁：一是键名白名单与 `≤180 B` 硬配额（切勿放入 `uid`/邮箱/Token，守住 W3C `180 B` 最小互操作红线 [[8]](https://www.w3.org/TR/baggage/)）；二是按信任域后缀（如 `.svc.cluster.local`）条件注入，发往非信任公网域名的请求自动剥离传播头：
 
 ```go
 // InjectHTTP 仅对集群信任域后缀注入追踪头与 ≤180 B 白名单 Baggage，发往外部 SaaS 强制剥离
@@ -195,7 +195,7 @@ go func(ctx context.Context) {
 
 OpenTelemetry 数据模型中每个 Span 的 `parent_span_id` 只能填 唯一 `1` 个 父 ID，而 `links` 数组可挂载多条上游 `SpanContext` [[3]](https://opentelemetry.io/docs/specs/otel/trace/api/) [[17]](https://opentelemetry.io/docs/specs/semconv/messaging/messaging-spans/)。对照下图 `fig-07`，上游 `Producer A`、`Producer B` 至 `Producer C` 在各自 `Trace T_A`（`msg#1`）、`Trace T_B`（`msg#2`）…… `Trace T_C`（`msg#100`）中投递消息，消费者单次 `poll` 批拉 `100` 条合并落库：
 
-- **反例（强绑单 `Parent`）**：将 `msg#1` 设为 `Parent` 会把整批耗时全挂在 `Trace T_A` 名下，其余 `99` 条上游链路（`msg#2`～`msg#100`）断头失踪；若在常驻流循环里链式互认 `Parent`，还会拼出百万 Span 巨型链路打爆 Jaeger 查询内存 [[22]](https://www.jaegertracing.io/docs/latest/architecture/)。
+- **反例（强绑单 `Parent`）**：将 `msg#1` 设为 `Parent` 会把整批耗时全挂在 `Trace T_A` 名下，其余 `99` 条上游链路（`msg#2`～`msg#100`）断头失踪；若在常驻流循环里链式互认 `Parent`，还会拼出百万 Span 巨型链路打爆 Jaeger 查询内存 [[22]](https://www.jaegertracing.io/docs/2.23/architecture/)。
 - **规范方案（新建消费根 + `Span Links`）**：按 Messaging Semantic Conventions `v1.27+` [[17]](https://opentelemetry.io/docs/specs/semconv/messaging/messaging-spans/)，批消费应新建无父节点的消费侧根 Trace，并将提取出的 `100` 条上游 `SpanContext` 挂入 `Span Links` 实现双向跳转。注意 SDK 默认 `maxNumberOfLinks = 128` 条 [[18]](https://opentelemetry.io/docs/specs/otel/trace/sdk/)，单批拉取超 `128` 条时须调高 `OTEL_SPAN_LINK_COUNT_LIMIT`。
 
 ![批量消费用 Span Links 聚拢多上游，避免丢失父链](assets/02-otel-sdk-context/fig-07.svg)
@@ -206,9 +206,9 @@ OpenTelemetry 数据模型中每个 Span 的 `parent_span_id` 只能填 唯一 `
 
 SDK 与业务共享同一进程堆与线程资源，一旦下游 Collector 宕机或跨区网络黑洞，设计失当的导出器就会把监控故障演化为业务雪崩 [[23]](https://opentelemetry.io/docs/specs/otel/error-handling/)。
 
-### 4.1 严禁上线的 `SimpleSpanProcessor` 与 `BatchSpanProcessor` 隔离边界
+### 4.1 禁用 `SimpleSpanProcessor` 与 `BatchSpanProcessor` 隔离边界
 
-`SimpleSpanProcessor` 在业务线程 `span.end()` 栈内同步序列化并阻塞发送网络包（即便写容器 `stdout` 也会受管道反压拖死主线程，见 [OBS-10](./10-log-collection-schema.md)），生产严禁使用 [[18]](https://opentelemetry.io/docs/specs/otel/trace/sdk/)。生产唯一合规的 `BatchSpanProcessor` 通过有界环形缓冲彻底解耦业务与网络（见下图 `fig-08`）[[18]](https://opentelemetry.io/docs/specs/otel/trace/sdk/)：
+`SimpleSpanProcessor` 在业务线程 `span.end()` 栈内同步序列化并阻塞发送网络包（即便写容器 `stdout` 也会受管道反压拖慢主线程，见 [OBS-10](./10-log-collection-schema.md)），生产环境不宜使用 [[18]](https://opentelemetry.io/docs/specs/otel/trace/sdk/)。生产推荐的 `BatchSpanProcessor` 通过有界环形缓冲解耦业务与网络（见下图 `fig-08`）[[18]](https://opentelemetry.io/docs/specs/otel/trace/sdk/)：
 
 1. **`maxQueueSize = 2048`**：业务线程 `span.end()` 仅做 `<100 ns` 无锁 CAS 入队；
 2. **满槽非阻塞丢弃**：满载时绝不阻塞等待，立即丢弃并将 `otel.sdk.processor.span.dropped` 计数 `+1`；
@@ -232,9 +232,11 @@ $$
 
 ---
 
-## 第 5 章 · K8s Operator 零侵入自动注入与公开事故复盘：冷启动、内存代价与符号表门禁
+## 第 5 章 · K8s Operator 零侵入自动注入与典型故障复盘：冷启动、内存代价与符号表门禁
 
-面对存量数百个无人维护代码仓库的多语言微服务，逐个修改业务构建文件往往推进缓慢。Kubernetes 环境下的 OpenTelemetry Operator（v0.113+） 提供了基于 `MutatingAdmissionWebhook` 与 `Instrumentation` CRD 的声明式零代码自动注入能力 [[20]](https://opentelemetry.io/docs/kubernetes/operator/automatic/)：用户只需给 Namespace 或 Deployment 打上一行 `instrumentation.opentelemetry.io/inject-java: "true"` 注解，Webhook 就会在 Pod 创建时动态织入 `initContainer`、共享 `emptyDir` 卷与运行时环境变量。
+> 说明：本章第 5.2 节三例按引用文档描述的自动注入与编译机制构造，场景与数字为示意，不对应某一起公开事故。
+
+面对存量数百个无人维护代码仓库的多语言微服务，逐个修改业务构建文件往往推进缓慢。Kubernetes 环境下的 OpenTelemetry Operator（v0.113+） 提供了基于 `MutatingAdmissionWebhook` 与 `Instrumentation` CRD 的声明式零代码自动注入能力 [[20]](https://opentelemetry.io/docs/platforms/kubernetes/operator/automatic/)：用户只需给 Namespace 或 Deployment 打上一行 `instrumentation.opentelemetry.io/inject-java: "true"` 注解，Webhook 就会在 Pod 创建时动态织入 `initContainer`、共享 `emptyDir` 卷与运行时环境变量。
 
 然而，「零改业务代码」绝不等于「零运行时开销」。三种主流注入路径在底层原理、冷启动惩罚与内存足迹上差异悬殊，对照下图 `fig-09`：
 
@@ -242,8 +244,8 @@ $$
 
 ### 5.1 三类自动注入路径的资源开销核算与防护配置
 
-1. **① JVM 字节码织入（`javaagent` · ByteBuddy）**：`initContainer` 拷入约 `60 MiB` 探针包并追加 `JAVA_TOOL_OPTIONS=-javaagent:...` [[20]](https://opentelemetry.io/docs/kubernetes/operator/automatic/)。类加载期动态改写字节码会令 Spring Boot 冷启动延长 `+3.5 s` ～ `+8.0 s`，并使容器常驻内存（主要是堆外 Metaspace、CodeCache 与缓冲队列）净增 `+120` ～ `+250 MiB`。
-2. **② 解释器预加载（Python `PYTHONPATH` / Node.js `NODE_OPTIONS`）**：在解释器入口预加载钩子模块执行导入期 Monkey-Patching，冷启动增量 `+0.4 s` ～ `+1.5 s`，解释器常驻内存净增 `+30` ～ `+80 MiB` [[20]](https://opentelemetry.io/docs/kubernetes/operator/automatic/)。
+1. **① JVM 字节码织入（`javaagent` · ByteBuddy）**：`initContainer` 拷入约 `60 MiB` 探针包并追加 `JAVA_TOOL_OPTIONS=-javaagent:...` [[20]](https://opentelemetry.io/docs/platforms/kubernetes/operator/automatic/)。类加载期动态改写字节码会令 Spring Boot 冷启动延长 `+3.5 s` ～ `+8.0 s`，并使容器常驻内存（主要是堆外 Metaspace、CodeCache 与缓冲队列）净增 `+120` ～ `+250 MiB`。
+2. **② 解释器预加载（Python `PYTHONPATH` / Node.js `NODE_OPTIONS`）**：在解释器入口预加载钩子模块执行导入期 Monkey-Patching，冷启动增量 `+0.4 s` ～ `+1.5 s`，解释器常驻内存净增 `+30` ～ `+80 MiB` [[20]](https://opentelemetry.io/docs/platforms/kubernetes/operator/automatic/)。
 3. **③ Go eBPF 伴生探针（`opentelemetry-go-instrumentation` Sidecar）**：向 Pod 注入启用 `shareProcessNamespace: true` 的特权受控 Sidecar，通过 eBPF `uprobe` 挂载目标 Go 二进制函数入口，直接按偏移读取寄存器/栈帧与 `runtime.g` 协程结构体还原调用链 [[21]](https://opentelemetry.io/docs/zero-code/go/)（内核 RingBuf 机制见 [OBS-04](./04-ebpf-zero-code-telemetry.md)）。探针挂载仅增 `+0.2 s` ～ `+0.6 s`，独立 Sidecar 消耗 `+45` ～ `+110 MiB` 内存 [[21]](https://opentelemetry.io/docs/zero-code/go/)。
 
 生产启用自动注入时必须下发受控 `Instrumentation` CRD（指向本机 DaemonSet Collector 并限制头部采样率）：
@@ -270,8 +272,8 @@ spec:
 ### 5.2 三起典型自动注入与埋点故障复盘
 
 1. **事故一：Java 自动注入触发滚动发布 `CrashLoopBackOff` 与堆外 OOM**。某 Spring Boot 服务配置 `memory.limits = 1024Mi`、`-Xmx768m`（仅留 `256 MiB` 堆外余量），`livenessProbe` 设 `initialDelaySeconds: 15`。注入 `javaagent` 后，发布期受 `cpu.max` 限流与 `14,000` 个类字节码转换挤压，启动耗时从 `11 s` 涨至 `22 s`，半途被 `15 s` 存活探针强杀；启动成功的实例又因探针吃掉 `190 MiB` Metaspace/CodeCache 触发 cgroup OOM Killer（见 [`SRE-System`](https://zyaochen.github.io/sre-system/)）。修复门禁：`memory.limits` 在 `-Xmx` 之上至少预留 `+300 MiB` 堆外余量，并配置宽限期 `≥ 60 s` 的独立 `startupProbe`。
-2. **事故二：Python Alpine `musl` 镜像挂载 `glibc` 预编译探针崩溃**。`python:3.11-alpine` 容器被默认探针镜像注入 `manylinux` 预编译 `grpcio` `.so` 后抛出 `Error loading shared library ld-linux-x86-64.so.2` 导致进程无法拉起。修复门禁：Alpine 基础镜像必须显式指定 `-alpine` 探针镜像，或改用纯脚本 `http/protobuf`（端口 `4318`）导出器解耦 C ABI [[19]](https://opentelemetry.io/docs/specs/otlp/) [[20]](https://opentelemetry.io/docs/kubernetes/operator/automatic/)。
-3. **事故三：Go 编译 `-ldflags="-s -w"` 剥离符号表致 eBPF 探针失明**。全局构建脚本加入 `-s -w` 剥离 `.symtab` 与 DWARF 节后，Go eBPF Sidecar 报 `failed to find symbol` 且产出跌为 `0` [[21]](https://opentelemetry.io/docs/zero-code/go/)。修复门禁：被 eBPF 观测的 Go 二进制严禁传入 `-s -w`（保留符号表仅增磁盘镜像 `15`～`30 MB`，且运行时不占常驻物理内存 RSS）。
+2. **事故二：Python Alpine `musl` 镜像挂载 `glibc` 预编译探针崩溃**。`python:3.11-alpine` 容器被默认探针镜像注入 `manylinux` 预编译 `grpcio` `.so` 后抛出 `Error loading shared library ld-linux-x86-64.so.2` 导致进程无法拉起。修复门禁：Alpine 基础镜像必须显式指定 `-alpine` 探针镜像，或改用纯脚本 `http/protobuf`（端口 `4318`）导出器解耦 C ABI [[19]](https://opentelemetry.io/docs/specs/otlp/) [[20]](https://opentelemetry.io/docs/platforms/kubernetes/operator/automatic/)。
+3. **事故三：Go 编译 `-ldflags="-s -w"` 剥离符号表致 eBPF 探针无数据**。全局构建脚本加入 `-s -w` 剥离 `.symtab` 与 DWARF 节后，Go eBPF Sidecar 报 `failed to find symbol` 且产出跌为 `0` [[21]](https://opentelemetry.io/docs/zero-code/go/)。修复门禁：被 eBPF 观测的 Go 二进制不应传入 `-s -w`（保留符号表仅增磁盘镜像 `15`～`30 MB`，且运行时不占常驻物理内存 RSS）。
 
 ---
 
@@ -319,7 +321,7 @@ spec:
 
 [8] Sergey Kanzhelev & W3C Distributed Tracing Working Group. W3C Baggage Specification — Format, Limits, Security and Privacy Considerations (2024) [https://www.w3.org/TR/baggage/](https://www.w3.org/TR/baggage/)
 
-[9] Roy Fielding, Mark Nottingham & Julian Reschke. RFC 9110: HTTP Semantics — Header Fields and Field Limits (IETF, 2022) [https://www.rfc-editor.org/rfc/rfc9110](https://www.rfc-editor.org/rfc/rfc9110)
+[9] Roy Fielding, Mark Nottingham & Julian Reschke. RFC 9110: HTTP Semantics — Header Fields and Field Limits (IETF, 2022) [https://datatracker.ietf.org/doc/html/rfc9110](https://datatracker.ietf.org/doc/html/rfc9110)
 
 [10] NGINX Documentation. ngx_http_core_module — large_client_header_buffers Directive (2024) [https://nginx.org/en/docs/http/ngx_http_core_module.html#large_client_header_buffers](https://nginx.org/en/docs/http/ngx_http_core_module.html#large_client_header_buffers)
 
@@ -341,11 +343,11 @@ spec:
 
 [19] OpenTelemetry Authors. OpenTelemetry Protocol (OTLP) Specification v1.3.0 (gRPC 4317 / HTTP 4318) (2024) [https://opentelemetry.io/docs/specs/otlp/](https://opentelemetry.io/docs/specs/otlp/)
 
-[20] OpenTelemetry Operator Authors. OpenTelemetry Operator for Kubernetes — Auto-Instrumentation CRDs & Webhook Injection (2024) [https://opentelemetry.io/docs/kubernetes/operator/automatic/](https://opentelemetry.io/docs/kubernetes/operator/automatic/)
+[20] OpenTelemetry Operator Authors. OpenTelemetry Operator for Kubernetes — Auto-Instrumentation CRDs & Webhook Injection (2024) [https://opentelemetry.io/docs/platforms/kubernetes/operator/automatic/](https://opentelemetry.io/docs/platforms/kubernetes/operator/automatic/)
 
 [21] OpenTelemetry Go Instrumentation Authors. OpenTelemetry Go Auto-Instrumentation using eBPF uprobes (2024) [https://opentelemetry.io/docs/zero-code/go/](https://opentelemetry.io/docs/zero-code/go/)
 
-[22] Jaeger Authors. Jaeger Distributed Tracing Architecture & Span Model Documentation (2024) [https://www.jaegertracing.io/docs/latest/architecture/](https://www.jaegertracing.io/docs/latest/architecture/)
+[22] Jaeger Authors. Jaeger Distributed Tracing Architecture & Span Model Documentation (2024) [https://www.jaegertracing.io/docs/2.23/architecture/](https://www.jaegertracing.io/docs/2.23/architecture/)
 
 [23] OpenTelemetry Authors. OpenTelemetry Error Handling Principles — Never Crash or Block the Host Application (2024) [https://opentelemetry.io/docs/specs/otel/error-handling/](https://opentelemetry.io/docs/specs/otel/error-handling/)
 

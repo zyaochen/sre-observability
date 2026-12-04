@@ -8,21 +8,21 @@
 
 本篇收官信噪比与单位成本维度。云原生遥测体积增速天然呈乘数放大（微服务拆分裂变 Span × 滚动发布放大 Pod 基数 × 默认 SDK 暴露数十个分桶）。治理成本不能靠盲目缩短保留期，须顺着单价敏感度依次斩断四类损耗：
 
-1. **观测税失控主因在热索引内存（`38%`）与跨区网络（`27%`），冷存储仅占 `12%`**：2023 年 Coinbase 单一商业 SaaS 年账单达 `$65M` [[1]](https://www.theregister.com/2023/05/05/datadog_65m_customer_coinbase/)，行业观测支出普遍占云底座 `10%–30%` [[12]](https://chronosphere.io/learn/cloud-native-observability-report/)。在云底座 `$1,200,000`、观测账单 `$180,000`（`15.00%` 税率）基准下，热内存与自定义指标溢价占 `38%`，跨 AZ 传输占 `27%`，S3 冷存仅占 `12%`。
+1. **观测税失控主因在热索引内存（`38%`）与跨区网络（`27%`），冷存储仅占 `12%`**：2023 年 Coinbase 单一商业 SaaS 年账单达 `$65M` [[1]](https://blog.pragmaticengineer.com/datadog-65m-year-customer-mystery/)，缺乏配额治理的云原生集群观测支出常升至云底座 `10%–30%` [[12]](https://chronosphere.io/learn/new-report-finds-good-observability-is-a-must-have-for-cloud-native-companies/)。在云底座 `$1,200,000`、观测账单 `$180,000`（`15.00%` 税率）基准算例下，热内存与自定义指标溢价占 `38%`，跨 AZ 传输占 `27%`，S3 冷存仅占 `12%`。
 2. **未压缩跨 AZ 传输费反超 S3 列存月租 `3x–5x`（实算 `3.48x`–`6.96x`）**：公有云跨 AZ 按出向 `$0.01/GB` + 入向 `$0.01/GB`（往返 `$0.02/GB`）计费 [[3]](https://aws.amazon.com/ec2/pricing/on-demand/#Data_Transfer_within_the_same_AWS_Region)。`10 TB/day` 留存 `30 d` 经 `8:1` ZSTD 存 S3（`$23/TB-mo` [[4]](https://aws.amazon.com/s3/pricing/)）月租仅 `$862.50/mo`，单向跨区裸传却达 `$3,000.00/mo`（`3.48x`），往返达 `$6,000.00/mo`（`6.96x`）。边缘攒满 `4–8 MiB`（`8,192` 条/批）压 `ZSTD(3)` 并配 `trafficDistribution: PreferClose` [[6]](https://kubernetes.io/docs/concepts/services-networking/service/#traffic-distribution) 直写 S3，跨区网络费归零（`$0/mo`）。
-3. **`60%–85%` 序列 `90 d` 零查询，清退暗数据 + 流式预聚合压降 `250x` 基数**：联查看板、告警与 `90 d` `system.query_log` [[13]](https://grafana.com/docs/mimir/latest/manage/tools/mimirtool/#analyze) [[21]](https://clickhouse.com/docs/en/operations/system-tables/query_log) 可揪出 `60%–85%` 零查询序列 [[12]](https://chronosphere.io/learn/cloud-native-observability-report/)；网关按 `30 s` 窗口合并直方图分桶并剥离 `pod`/`container_id` [[16]](https://docs.victoriametrics.com/stream-aggregation/)，可将 `500,000` 条序列压至 `2,000` 条（`250x`）且 P99 零失真。
-4. **稳态 `INFO` + 燃烧率触发 `10 min` `DEBUG`**：`99.5%` 稳态仅采 `INFO/WARN/ERROR` 与 `1%` 采样；当 `5m/1h` 错误预算燃烧率 `> 14.4x` [[19]](https://sre.google/workbook/alerting-on-slos/) 时，`3 s` 内经 OpAMP [[18]](https://opentelemetry.io/docs/specs/opamp/) 下发 `TTL = 600 s`（`10 min`）的 `DEBUG` 与 `100%` 采样覆写，到期强制回退。
-5. **治理后观测税率从 `15.00%–25.00%` 压回 `5.85%–7.50%`**：复算 `tools/arith.py obs_roi`，清退 `80%` 僵尸数据叠加 `25%` 降采样后，常规集群从 `$180,000/mo` 降至 `$70,200/mo`（省 `$109,800`，税率 `5.85%`），重度集群从 `$300,000/mo` 降至 `$90,000/mo`（省 `$210,000`，税率 `7.50%`），配 FOCUS 1.0 分摊 [[2]](https://focus.finops.org/focus-specification/v1-0/) 严守 P1 `MTTD ≤ 3 min`。
+3. **`60%–85%` 序列 `90 d` 零查询，清退暗数据 + 流式预聚合压降 `250x` 基数**：联查看板、告警与 `90 d` `system.query_log` [[13]](https://grafana.com/docs/mimir/latest/manage/tools/mimirtool/#analyze) [[21]](https://clickhouse.com/docs/reference/system-tables/query_log) 常检出 `60%–85%` 零查询序列 [[14]](https://grafana.com/docs/grafana-cloud/observe-and-act/adaptive-telemetry/adaptive-metrics/)；网关按 `30 s` 窗口合并直方图分桶并剥离 `pod`/`container_id` [[16]](https://docs.victoriametrics.com/stream-aggregation/)，可将 `500,000` 条序列压至 `2,000` 条（`250x`）且 P99 零失真。
+4. **稳态 `INFO` + 燃烧率触发 `10 min` `DEBUG`**：`99.5%` 稳态仅采 `INFO/WARN/ERROR` 与 `1%` 采样；当 `5m/1h` 错误预算燃烧率 `> 14.4x` [[19]](https://sre.google/workbook/alerting-on-slos/) 时，`3 s` 内经 OpAMP [[18]](https://opentelemetry.io/docs/specs/opamp/) 下发 `TTL = 600 s`（`10 min`）的 `DEBUG` 与 `100%` 采样覆写，到期自动回退。
+5. **治理后观测税率从 `15.00%–25.00%` 压回 `5.85%–7.50%`**：复算 `tools/arith.py obs_roi`，清退 `80%` 僵尸数据叠加 `25%` 降采样后，常规集群从 `$180,000/mo` 降至 `$70,200/mo`（省 `$109,800`，税率 `5.85%`），重度集群从 `$300,000/mo` 降至 `$90,000/mo`（省 `$210,000`，税率 `7.50%`），配 FOCUS 1.0 分摊 [[2]](https://focus.finops.org/docs/specification/v1-0/) 守住 P1 `MTTD ≤ 3 min`。
 
 ---
 
-## 第 1 章 · 可观测性税危机：为什么遥测账单会飙升至云支出的 `10%–30%`
+## 第 1 章 · 可观测性税危机：为什么遥测账单会上升至云支出的 `10%–30%`
 
-单体架构时代监控开销不超过生产算力的 `1%–2%`。进入云原生微服务与万卡 AI 推理时代后，可观测月度账单常飙至云基础设施总支出的 `10%–30%` [[12]](https://chronosphere.io/learn/cloud-native-observability-report/)，形成沉重的可观测性税（Observability Tax）。
+单体架构时代监控开销不超过生产算力的 `1%–2%`。进入云原生微服务与万卡 AI 推理时代后，缺乏配额治理的可观测月度账单常升至云基础设施总支出的 `10%–30%` [[12]](https://chronosphere.io/learn/new-report-finds-good-observability-is-a-must-have-for-cloud-native-companies/)，形成高昂的可观测性税（Observability Tax）。
 
 ### 1.1 Coinbase `$65M` 账单震荡复盘与遥测体积的三重指数乘数
 
-2023 年 5 月 Datadog 财报电话会披露，其最大加密货币客户推进内部遥测压缩与自建替代前，年化可观测支出高达 `$65M`（月均超 `$5.4M/mo`），公开报道确认该客户即 Coinbase [[1]](https://www.theregister.com/2023/05/05/datadog_65m_customer_coinbase/)。Uber [[11]](https://www.uber.com/blog/logging-cost-optimization/) 与 Cloudflare [[22]](https://blog.cloudflare.com/http-analytics-for-6m-requests-per-second-using-clickhouse/) 亦公开复盘过每年数千万美元的日志与高基数预算重负。业务请求仅涨 `2x` 而观测账单暴涨 `10x–20x`，源于生产侧叠加了三重乘法放大器：
+2023 年 5 月 Datadog 财报电话会披露，其最大加密货币客户在推进内部遥测压缩与自建替代前，年化可观测支出高达 `$65M`（月均超 `$5.4M/mo`），后续调查报道确认该客户即 Coinbase [[1]](https://blog.pragmaticengineer.com/datadog-65m-year-customer-mystery/)。Uber（引入 CLP 无损压缩将 Spark 日志体积压缩 `169x` [[11]](https://github.com/y-scope/clp)）与 Cloudflare [[22]](https://blog.cloudflare.com/http-analytics-for-6m-requests-per-second-using-clickhouse/) 亦公开讨论过大规模日志与高基数治理。业务请求仅涨 `2x` 而观测账单上涨 `10x–20x`，源于生产侧叠加了三重乘法放大器：
 
 1. **微服务扇出放大**：一次请求穿过 `15` 个微服务即裂变出 `15–40` 条访问日志、`30–80` 个 OTel Span 及成倍 Sidecar 双向网格指标。
 2. **容器瞬态基数乘法（Cardinality & Churn）**：HPA 弹性与滚动发布令 `pod_name` 频繁更替。每条活跃序列在 TSDB Head 约占 `3,072 B` 常驻内存（见 `OBS-07`）；在商业 SaaS 中，传统直方图挂上 `pod`、`endpoint`、`status_code` 即裂变出数十万自定义时间线，按每 `100` 条 `$5/mo` 阶梯计费 [[5]](https://docs.datadoghq.com/account_management/billing/custom_metrics/)，单个 `500,000` 序列指标月标价即达 `$25,000/mo`。
@@ -39,7 +39,7 @@
 1. **边缘探针层（占比 `8%`，`$14,400/mo`）**：SDK 序列化占业务宿主机 `1%–3%` CPU，DaemonSet 缓冲单节点预留 `256 MiB` 内存，eBPF `RingBuf` 内核采样门禁 `< 1%` CPU（见 `OBS-04`）。
 2. **跨区网络层（占比 `27%`，`$48,600/mo`）**：同地域跨 AZ 按单向 `$0.01/GB`、往返 `$0.02/GB` 计费 [[3]](https://aws.amazon.com/ec2/pricing/on-demand/#Data_Transfer_within_the_same_AWS_Region)；经中心网关或跨区 Kafka 二次转发叠加至 `$0.04/GB`，裸流量费高达对象存储月租的 `3x–5x`。
 3. **汇聚路由层（占比 `15%`，`$27,000/mo`）**：OTel 网关正则脱敏、Tail Sampling 按 `TraceID` 驻留内存 `15 s`（见 `OBS-12`），以及 `3` 副本跨区同步复制 Kafka 队列。
-4. **热索引内存层（占比 `38%`，`$68,400/mo`）**：自建 TSDB 每活跃序列常驻约 `3,072 B` Head 内存，商业 SaaS 按每 `100` 条 `$5/mo` 溢价 [[5]](https://docs.datadoghq.com/account_management/billing/custom_metrics/)——其中 `60%–85%` 序列在 `90 d` 内零读取 [[12]](https://chronosphere.io/learn/cloud-native-observability-report/)。
+4. **热索引内存层（占比 `38%`，`$68,400/mo`）**：自建 TSDB 每活跃序列常驻约 `3,072 B` Head 内存，商业 SaaS 按每 `100` 条 `$5/mo` 溢价 [[5]](https://docs.datadoghq.com/account_management/billing/custom_metrics/)——其中 `60%–85%` 序列常在 `90 d` 内零读取 [[14]](https://grafana.com/docs/grafana-cloud/observe-and-act/adaptive-telemetry/adaptive-metrics/)。
 5. **冷对象存储层（占比 `12%`，`$21,600/mo`）**：S3 标准桶单价仅 `$23/TB-mo` [[4]](https://aws.amazon.com/s3/pricing/)，经 `8:1–12:1` `ZSTD` 列式压实，`30 d` 到期整块零重写 I/O 淘汰（见 `OBS-11`）。
 
 跨区网络（`27%`）与热索引内存（`38%`）合计吞噬 `65%` 预算：先在出网卡前消灭跨区裸字节，再在入库前拦截零查询高基数序列，才是成本手术的主航道。
@@ -233,11 +233,11 @@ service:
 
 ### 3.1 联查 `90 d` 查询审计日志：揪出 `60%–85%` 的零查询僵尸暗数据
 
-遥测序列的唯一工程价值是被告警/预聚合规则、战情看板或即席排障查询读取。行业调研显示，未经治理集群中 `60%–85%` 的活跃时间线是零查询暗数据（Zero-Query Dark Data）——连续 `90 d` 内被人类和告警读取的总次数严格为 `0` [[12]](https://chronosphere.io/learn/cloud-native-observability-report/) [[14]](https://grafana.com/docs/grafana-cloud/cost-management-and-billing/reduce-costs/metrics-costs/control-metrics-usage-via-adaptive-metrics/)。构建审计流水线只需将写入侧目录与读取侧凭证做左外连接：
+遥测序列的工程价值在于被告警/预聚合规则、战情看板或即席排障查询读取。生产审计实践表明，未经治理集群中常有 `60%–85%` 的活跃时间线属于零查询暗数据（Zero-Query Dark Data）——连续 `90 d` 内被人类和告警读取的总次数为 `0` [[13]](https://grafana.com/docs/mimir/latest/manage/tools/mimirtool/#analyze) [[14]](https://grafana.com/docs/grafana-cloud/observe-and-act/adaptive-telemetry/adaptive-metrics/)。构建审计流水线只需将写入侧目录与读取侧凭证做左外连接：
 
 1. **写入侧基数目录**：调 `/api/v1/status/tsdb` [[15]](https://prometheus.io/docs/prometheus/latest/querying/api/#tsdb-stats) 或 VictoriaMetrics Cardinality Explorer [[16]](https://docs.victoriametrics.com/stream-aggregation/) 拉取指标活跃序列数；日志侧汇总 `system.parts_columns` 字节占比。
 2. **静态消费者扫描**：用 `mimirtool analyze` [[13]](https://grafana.com/docs/mimir/latest/manage/tools/mimirtool/#analyze) 解析全部 Grafana 看板 JSON 与 Prometheus 规则 AST 引用指标。
-3. **动态查询审计（`90 d`）**：开启 Query-Frontend 日志与 ClickHouse `system.query_log` [[21]](https://clickhouse.com/docs/en/operations/system-tables/query_log)，提取过去 `90 d` 所有即席探索查询命中的指标与列。
+3. **动态查询审计（`90 d`）**：开启 Query-Frontend 日志与 ClickHouse `system.query_log` [[21]](https://clickhouse.com/docs/reference/system-tables/query_log)，提取过去 `90 d` 所有即席探索查询命中的指标与列。
 
 ![联查 90 天查询审计日志揪出吞噬预算的 60%–85% 僵尸暗数据](assets/20-observability-finops/fig-05.svg)
 
@@ -246,9 +246,9 @@ service:
 - **黄金核心遥测（低成本 + 高频）**：RED 指标与 SLO 燃烧率，不足 `5%` 序列支撑 `> 85%` 核心告警，锁入白名单保持 `15 s` 高保真采样。
 - **昂贵高价值遥测（高成本 + 高频）**：实例级直方图与慢链路，用流式预聚合压降 `250x` 序列，链路开 Tail Sampling 保慢错 `100%`。
 - **低频长尾底座（低成本 + 低频）**：内核冷门计数器与合规日志，抓取放宽至 `60 s`（削减 `75%` 样本点），直写 S3 冷层留存 `30–90 d`。
-- **零查询僵尸暗数据（高成本 + `90 d` `0` 次读取）**：占总序列 `60%–85%`，源于废弃实验、离职看板与 SDK 默认全桶 [[13]](https://grafana.com/docs/mimir/latest/manage/tools/mimirtool/#analyze) [[14]](https://grafana.com/docs/grafana-cloud/cost-management-and-billing/reduce-costs/metrics-costs/control-metrics-usage-via-adaptive-metrics/)。
+- **零查询僵尸暗数据（高成本 + `90 d` `0` 次读取）**：占总序列 `60%–85%`，源于废弃实验、离职看板与 SDK 默认全桶 [[13]](https://grafana.com/docs/mimir/latest/manage/tools/mimirtool/#analyze) [[14]](https://grafana.com/docs/grafana-cloud/observe-and-act/adaptive-telemetry/adaptive-metrics/)。
 
-以下 ClickHouse SQL 联查指标基数快照与 `90 d` 查询审计表定位头号僵尸指标 [[21]](https://clickhouse.com/docs/en/operations/system-tables/query_log)：
+以下 ClickHouse SQL 联查指标基数快照与 `90 d` 查询审计表定位头号僵尸指标 [[21]](https://clickhouse.com/docs/reference/system-tables/query_log)：
 
 ```sql
 -- 联查指标基数快照表与过去 90 d PromQL 查询审计日志，定位高成本零查询僵尸指标
@@ -285,11 +285,11 @@ ORDER BY i.active_series DESC
 LIMIT 20;
 ```
 
-安全清退的「`14 d` 影子隔离（Shadow Quarantine）」规程：查出零查询名单后绝不当天一刀删除，而是先给目标指标打上隔离路由标记（或在 Mimir / Adaptive Metrics 中挂入待淘汰观察池 `14 d` [[14]](https://grafana.com/docs/grafana-cloud/cost-management-and-billing/reduce-costs/metrics-costs/control-metrics-usage-via-adaptive-metrics/)），同步向 `owning_team` 发送自动工单。若 `14 d` 隔离观察期内依然保持 `0` 查询且无团队提交豁免申请，CI 流水线自动将该指标推送至节点边缘 Collector `filter` / `relabel_configs` 执行 `action: drop`，在源头释放热内存与 SaaS 配额。
+安全清退的「`14 d` 影子隔离（Shadow Quarantine）」规程：查出零查询名单后避免当天一刀删除，而是先给目标指标打上隔离路由标记（或在 Mimir / Adaptive Metrics 中挂入待淘汰观察池 `14 d` [[14]](https://grafana.com/docs/grafana-cloud/observe-and-act/adaptive-telemetry/adaptive-metrics/)），同步向 `owning_team` 发送自动工单。若 `14 d` 隔离观察期内依然保持 `0` 查询且无团队提交豁免申请，CI 流水线自动将该指标推送至节点边缘 Collector `filter` / `relabel_configs` 执行 `action: drop`，在源头释放热内存与 SaaS 配额。
 
 ### 3.2 流式预聚合（Streaming Pre-Aggregation）：剥离瞬态 Pod 标签压降 `250x` 序列
 
-右上象限的头号成本杀手是挂载容器实例标签的直方图。设微服务运行 `250` 个业务 Pod，暴露 `50` 桶延迟直方图、`20` 路由与 `2` 状态码，用 `tools/arith.py cardinality` 复算：
+右上象限的头号成本来源是挂载容器实例标签的直方图。设微服务运行 `250` 个业务 Pod，暴露 `50` 桶延迟直方图、`20` 路由与 `2` 状态码，用 `tools/arith.py cardinality` 复算：
 
 ```bash
 $ python3 tools/arith.py cardinality 3072 250 50 20 2
@@ -300,7 +300,7 @@ active series 500,000, Head RAM 1464.8 MiB (1.431 GiB)
 
 ![流式预聚合剥离瞬态 Pod 标签将入库活跃时间线压缩 250 倍](assets/20-observability-finops/fig-06.svg)
 
-如图 6 所示，在 TSDB Head 前部署流式预聚合器（如 `vmagent -streamAggr.config` [[16]](https://docs.victoriametrics.com/stream-aggregation/) 或 Grafana Adaptive Metrics [[14]](https://grafana.com/docs/grafana-cloud/cost-management-and-billing/reduce-costs/metrics-costs/control-metrics-usage-via-adaptive-metrics/)）：在 `30 s` 窗口内累加各 `le` 桶计数与 `_sum`/`_count`，随即通过 `action: drop` 拦截原始实例流，最终入库仅剩 $`50 \times 20 \times 2 = \mathbf{2{,}000\text{ 条}}`$ 序列，压缩 `250` 倍（`250x`）且服务级 P99 零失真：
+如图 6 所示，在 TSDB Head 前部署流式预聚合器（如 `vmagent -streamAggr.config` [[16]](https://docs.victoriametrics.com/stream-aggregation/) 或 Grafana Adaptive Metrics [[14]](https://grafana.com/docs/grafana-cloud/observe-and-act/adaptive-telemetry/adaptive-metrics/)）：在 `30 s` 窗口内累加各 `le` 桶计数与 `_sum`/`_count`，随即通过 `action: drop` 拦截原始实例流，最终入库仅剩 $`50 \times 20 \times 2 = \mathbf{2{,}000\text{ 条}}`$ 序列，压缩 `250` 倍（`250x`）且服务级 P99 零失真：
 
 ```yaml
 # 针对高基数 HTTP 直方图：每 30 s 聚合并剥离瞬态容器实例标签，丢弃原始输入流
@@ -315,7 +315,7 @@ active series 500,000, Head RAM 1464.8 MiB (1.431 GiB)
 
 ## 第 4 章 · 错误预算触发式动态降噪：稳态省钱与战时高保真兼得
 
-生产环境若全局锁死 `INFO` 与 `1%` 采样，偶发故障时往往因缺失入参上下文而被迫重启复现、破坏现场；若全天候开 `DEBUG` 又会令吞吐暴增 `10x–30x` 烧穿预算。解法是将遥测详尽度改造为受 SLO 错误预算燃烧率驱动的动态状态机（Dynamic Severity-Triggered Verbosity）。
+生产环境若全局锁死 `INFO` 与 `1%` 采样，偶发故障时往往因缺失入参上下文而被迫重启复现、破坏现场；若全天候开 `DEBUG` 又会令吞吐增长 `10x–30x` 超出预算。解法是将遥测详尽度改造为受 SLO 错误预算燃烧率驱动的动态状态机（Dynamic Severity-Triggered Verbosity）。
 
 ### 4.1 基于 OpAMP 与多窗口燃烧率的 `600 s`（`10 min`）靶向升维闭环
 
@@ -325,8 +325,8 @@ active series 500,000, Head RAM 1464.8 MiB (1.431 GiB)
 
 对照图 7 三阶段时序：
 1. **稳态低噪巡航（`99.5%` 时间）**：仅输出 `INFO`/`WARN`/`ERROR` 日志与 `1%` 基准采样 Span。
-2. **战时靶向升维（`3 s` 响应）**：当 `checkout` 的 `5m/1h` 燃烧率 `> 14.4x` [[19]](https://sre.google/workbook/alerting-on-slos/)，Prometheus 触发 OpAMP Server 下发覆写包，`3 s` 内无需重启热切换目标服务至 `DEBUG` 并开启 `100%` 链路采样，第一时间留存完整入参与锁等待现场。
-3. **硬租约强制回退（`TTL = 600 s` / `10 min`）**：覆写指令绑定不可绕过的 `TTL = 600 s`（`10 min`）本地倒计时与 `50 MB/s` 突发限速器；租约到期自动退回 `INFO` 稳态，彻底杜绝人工忘关烧穿预算。
+2. **战时靶向升维（`3 s` 响应）**：当 `checkout` 的 `5m/1h` 燃烧率 `> 14.4x` [[19]](https://sre.google/workbook/alerting-on-slos/)，Prometheus 触发 OpAMP Server 下发覆写包，`3 s` 内无需重启热切换目标服务至 `DEBUG` 并开启 `100%` 链路采样，及时留存完整入参与锁等待现场。
+3. **硬租约自动回退（`TTL = 600 s` / `10 min`）**：覆写指令绑定不可绕过的 `TTL = 600 s`（`10 min`）本地倒计时与 `50 MB/s` 突发限速器；租约到期自动退回 `INFO` 稳态，避免人工忘关超出预算。
 
 OpAMP 动态租约覆写策略示意如下 [[18]](https://opentelemetry.io/docs/specs/opamp/)：
 
@@ -371,7 +371,7 @@ $$
 
 ![清退僵尸序列叠加动态降采样将观测税率从 15%–25% 压至 5.85%–7.50%](assets/20-observability-finops/fig-08.svg)
 
-调用 `tools/arith.py obs_roi` 对月度云底座 `$1,200,000` 下的两类典型集群——常规集群（初始观测月费 `$180,000` 即 `15.00%` 税率，僵尸率 `60%`）与重度失控集群（初始观测月费 `$300,000` 即 `25.00%` 税率，僵尸率 `75%`）——在 `80%` 清退覆盖率与 `25%` 降采样率下复算图 8 完整压降轨迹：
+调用 `tools/arith.py obs_roi` 对月度云底座 `$1,200,000` 构造两类代表性集群算例（金额与比例为示意）——常规集群（初始观测月费 `$180,000` 即 `15.00%` 税率，僵尸率 `60%`）与重度失控集群（初始观测月费 `$300,000` 即 `25.00%` 税率，僵尸率 `75%`）——在 `80%` 清退覆盖率与 `25%` 降采样率下复算图 8 压降轨迹：
 
 ```bash
 # 场景 A：常规集群 ($1.2M 云底座，$180k 观测月账单，60% 零查询僵尸，清退 80%，降采样再省 25%)
@@ -387,23 +387,23 @@ obs tax 25.00%, zombie waste $225,000/mo, saved $210,000/mo -> new share 7.50%
 - **常规集群（`$180k -> $70.2k/mo`）**：`P0` 裸跑税率 `15.0%`（零查询浪费达 `$108,000/mo`）→ `P1` 清退半数僵尸降至 `10.5%`（`$126,000/mo`）→ `P2` 清退 `80%` 僵尸降至 `7.8%`（`$93,600/mo`）→ `P3` 叠加 `15%` 降采样降至 `6.63%`（`$79,560/mo`）→ `P4` 完成 `25%` 全量降采样与同区压缩后，月省 `$109,800`（年化节省 `$1,317,600/yr`），月账单收敛至 `$70,200/mo`，观测税率稳稳落回 `5.85%` 的行业健康黄金带（`4%–8%`）。
 - **重度集群（`$300k -> $90.0k/mo`）**：`P0` 裸跑税率高达 `25.0%`（零查询浪费 `$225,000/mo`）→ 经 `P1`（`17.5%`）、`P2`（`10.0%`）、`P3`（`8.5%`）至 `P4` 收官，月度净省 `$210,000`（年化节省 `$2,520,000/yr`），月账单降至 `$90.0k/mo`（`$90,000/mo`），观测税率压回 `7.5%`（`7.50%`）。
 
-### 5.2 公地悲剧根治：FOCUS 1.0 成本归因、多租户硬配额与 MTTD 安全护栏
+### 5.2 公地悲剧治理：FOCUS 1.0 成本归因、多租户硬配额与 MTTD 安全护栏
 
-把可观测底座当成平台买单的免费公共池必然诱发公地悲剧。长效治理须遵循 FinOps Foundation FOCUS 1.0 规范 [[2]](https://focus.finops.org/focus-specification/v1-0/)，按 `team`、`service.name` 标签将用量折算为部门级 Showback（透明账单公示） 与 Chargeback（超额结算），联动存储网关四级配额与 MTTD/MTTR 安全护栏 [[20]](https://grafana.com/docs/mimir/latest/configure/configure-enga-limits/)（图 9）。
+把可观测底座当成平台买单的免费公共池容易诱发公地悲剧。长效治理须遵循 FinOps Foundation FOCUS 1.0 规范 [[2]](https://focus.finops.org/docs/specification/v1-0/)，按 `team`、`service.name` 标签将用量折算为部门级 Showback（透明账单公示） 与 Chargeback（超额结算），联动存储网关四级配额与 MTTD/MTTR 安全护栏 [[20]](https://grafana.com/docs/mimir/latest/configure/configuration-parameters/)（图 9）。
 
 ![多租户遥测配额四级水位、自动降级动作与 MTTD/MTTR 安全护栏](assets/20-observability-finops/fig-09.svg)
 
 对照图 9 四级门禁：
 1. **绿区（观测税 `4%–8%` 且配额 `< 70%`）**：全量放行，月度发送 Showback 公示，持续核验 P1 事故 `MTTD ≤ 3 min`。
 2. **黄区（配额 `70%–90%` 或周增 `> 20%`）**：自动推送 `Top-10` 僵尸序列工单限 `7 d` 内认领，同时将告警与 SLO 绑定序列锁入白名单。
-3. **橙区（配额 `90%–100%` 或税率 `> 12%`）**：网关自动折叠 `DEBUG` 并按 `10%` 抽样，超基线用量计入部门 Chargeback，强制保底 `ERROR` 日志与慢链路 `100%` 入库。
-4. **红区（超配额 `> 100%`，如单租户 `500k` 序列墙 [[20]](https://grafana.com/docs/mimir/latest/configure/configure-enga-limits/)）**：对新增未知序列返回 `HTTP 429` 拒写并冻结非核心扩容直至清退，独立高优通道确保预聚合黄金指标永不断流。
+3. **橙区（配额 `90%–100%` 或税率 `> 12%`）**：网关自动折叠 `DEBUG` 并按 `10%` 抽样，超基线用量计入部门 Chargeback，保底 `ERROR` 日志与慢链路 `100%` 入库。
+4. **红区（超配额 `> 100%`，如单租户 `500k` 序列墙 [[20]](https://grafana.com/docs/mimir/latest/configure/configuration-parameters/)）**：对新增未知序列返回 `HTTP 429` 拒写并冻结非核心扩容直至清退，独立高优通道确保预聚合黄金指标不断流。
 
 ---
 
 ## 第 6 章 · Runbook：可观测性 FinOps 审计与降本止血 12 条量化检查表
 
-在启动月度成本治理或排查云账单异常飙升时，SRE 与 FinOps 工程师按以下 12 条量化门禁自顶向下逐项核验：
+在启动月度成本治理或排查云账单异常上涨时，SRE 与 FinOps 工程师按以下 12 条量化门禁自顶向下逐项核验：
 
 - [ ] **1. 核算全集群「可观测税率」基线**：汇总可观测计算、内存、S3 存储、跨 AZ 流量与商业 SaaS 月账单除以生产云总支出（运行 `tools/arith.py obs_roi`）。判据：健康区间为 `4%–8%`；突破 `10%` 立项治理，突破 `15%` 启动橙区配额冻结。
 - [ ] **2. 对账跨可用区（Cross-AZ）遥测流量倒挂倍率**：对比 EC2 跨 AZ 流量费与 S3 对象存储月租（运行 `tools/arith.py log_cost`）。判据：若跨区网络费超过 S3 月租 `1.0x`（常见失控态达 `3.48x–6.96x`），立即排查未压缩跨区转发与多跳 Kafka 复制。
@@ -415,8 +415,8 @@ obs tax 25.00%, zombie waste $225,000/mo, saved $210,000/mo -> new share 7.50%
 - [ ] **8. 严格执行僵尸指标清退前 `14 d` 影子隔离期**：核查待下线指标清理流水线。判据：非紧急止血场景下，所有零查询候选指标必须先挂入 `14 d` 隔离观察池并通知所属团队，确认 `0` 告警关联与 `0` 人工申诉后方可在边缘 `drop`。
 - [ ] **9. 对高基数实例级直方图启用 `30 s` 流式预聚合**：扫描单指标名活跃序列 `> 20,000` 的直方图。判据：在 `vmagent` 或网关层按服务与可用区合并 `le` 分桶并剥离 `pod`/`container_id`（`drop_input: true`），单指标序列缩减 `≥ 50x–250x`。
 - [ ] **10. 部署燃烧率触发式动态 `DEBUG` 与 `600 s` 硬租约回退**：演练 OpAMP 动态日志升维链路 [[18]](https://opentelemetry.io/docs/specs/opamp/)。判据：稳态禁开全量 `DEBUG`；当 `5m/1h` 燃烧率 `> 14.4x` 时 `≤ 3 s` 自动切入 `DEBUG`（限速 `≤ 50 MB/s`），且 `TTL = 600 s` 到期后 `100%` 自动回退至 `INFO`。
-- [ ] **11. 锁死多租户活跃序列硬配额与强制归因标签**：检查 Mimir / VictoriaMetrics / ClickHouse 租户限流参数 [[20]](https://grafana.com/docs/mimir/latest/configure/configure-enga-limits/)。判据：缺失 `team` 或 `service.name` 归因标签的遥测在测试环境直接拒收，生产环境按租户锁定 `max_global_series_per_user`（如 `500,000`）防单点爆炸。
-- [ ] **12. 复盘治理前后的 MTTD / MTTR 与告警盲区安全护栏**：每次批量清退或降采样变更后对比 `30 d` 事故响应统计。判据：核心 SLO 与告警绑定序列 `100%` 在豁免白名单内，P1 事故 `MTTD ≤ 3 min` 且无任何一起因误删黄金指标导致的监控失明。
+- [ ] **11. 锁死多租户活跃序列硬配额与强制归因标签**：检查 Mimir / VictoriaMetrics / ClickHouse 租户限流参数 [[20]](https://grafana.com/docs/mimir/latest/configure/configuration-parameters/)。判据：缺失 `team` 或 `service.name` 归因标签的遥测在测试环境直接拒收，生产环境按租户锁定 `max_global_series_per_user`（如 `500,000`）防单点膨胀。
+- [ ] **12. 复盘治理前后的 MTTD / MTTR 与告警盲区安全护栏**：每次批量清退或降采样变更后对比 `30 d` 事故响应统计。判据：核心 SLO 与告警绑定序列 `100%` 在豁免白名单内，P1 事故 `MTTD ≤ 3 min` 且未出现因误删黄金指标导致的告警漏报。
 
 ## 延伸阅读
 
@@ -428,9 +428,9 @@ obs tax 25.00%, zombie waste $225,000/mo, saved $210,000/mo -> new share 7.50%
 
 ## 参考文献
 
-[1] Simon Sharwood. Datadog's `$65M` Customer Revealed as Coinbase (2023) [https://www.theregister.com/2023/05/05/datadog_65m_customer_coinbase/](https://www.theregister.com/2023/05/05/datadog_65m_customer_coinbase/)
+[1] Gergely Orosz. Datadog's `$65M/year` Customer Mystery Solved (The Pragmatic Engineer, 2023) [https://blog.pragmaticengineer.com/datadog-65m-year-customer-mystery/](https://blog.pragmaticengineer.com/datadog-65m-year-customer-mystery/)
 
-[2] FinOps Foundation. FOCUS Specification v1.0 (2024) [https://focus.finops.org/focus-specification/v1-0/](https://focus.finops.org/focus-specification/v1-0/)
+[2] FinOps Foundation. FOCUS Specification v1.0 (2024) [https://focus.finops.org/docs/specification/v1-0/](https://focus.finops.org/docs/specification/v1-0/)
 
 [3] AWS. EC2 On-Demand Intra-Region Data Transfer Pricing (`$0.01/GB` Egress & `$0.01/GB` Ingress) (2024) [https://aws.amazon.com/ec2/pricing/on-demand/#Data_Transfer_within_the_same_AWS_Region](https://aws.amazon.com/ec2/pricing/on-demand/#Data_Transfer_within_the_same_AWS_Region)
 
@@ -448,13 +448,13 @@ obs tax 25.00%, zombie waste $225,000/mo, saved $210,000/mo -> new share 7.50%
 
 [10] OpenTelemetry Authors. Collector Internal Telemetry Metrics (2024) [https://opentelemetry.io/docs/collector/internal-telemetry/](https://opentelemetry.io/docs/collector/internal-telemetry/)
 
-[11] Uber Engineering. Logging Cost Optimization at Scale (2023) [https://www.uber.com/blog/logging-cost-optimization/](https://www.uber.com/blog/logging-cost-optimization/)
+[11] YScope & Uber CLP Contributors. CLP (Compressed Log Processor) — Lossless Log Compression & Search at Petabyte Scale (2024) [https://github.com/y-scope/clp](https://github.com/y-scope/clp)
 
-[12] Chronosphere. Cloud Native Observability Report (2023) [https://chronosphere.io/learn/cloud-native-observability-report/](https://chronosphere.io/learn/cloud-native-observability-report/)
+[12] Chronosphere. 2023 Cloud Native Observability Report Summary (2023) [https://chronosphere.io/learn/new-report-finds-good-observability-is-a-must-have-for-cloud-native-companies/](https://chronosphere.io/learn/new-report-finds-good-observability-is-a-must-have-for-cloud-native-companies/)
 
 [13] Grafana Labs. Mimirtool Analyze Unused Metrics Guide (2024) [https://grafana.com/docs/mimir/latest/manage/tools/mimirtool/#analyze](https://grafana.com/docs/mimir/latest/manage/tools/mimirtool/#analyze)
 
-[14] Grafana Labs. Grafana Adaptive Metrics Cardinality Aggregation (2024) [https://grafana.com/docs/grafana-cloud/cost-management-and-billing/reduce-costs/metrics-costs/control-metrics-usage-via-adaptive-metrics/](https://grafana.com/docs/grafana-cloud/cost-management-and-billing/reduce-costs/metrics-costs/control-metrics-usage-via-adaptive-metrics/)
+[14] Grafana Labs. Grafana Adaptive Metrics Cardinality Aggregation (2024) [https://grafana.com/docs/grafana-cloud/observe-and-act/adaptive-telemetry/adaptive-metrics/](https://grafana.com/docs/grafana-cloud/observe-and-act/adaptive-telemetry/adaptive-metrics/)
 
 [15] Prometheus Authors. HTTP API TSDB Stats (`/api/v1/status/tsdb`) (2024) [https://prometheus.io/docs/prometheus/latest/querying/api/#tsdb-stats](https://prometheus.io/docs/prometheus/latest/querying/api/#tsdb-stats)
 
@@ -466,12 +466,12 @@ obs tax 25.00%, zombie waste $225,000/mo, saved $210,000/mo -> new share 7.50%
 
 [19] Betsy Beyer et al. The Site Reliability Workbook — Ch. 5 Alerting on SLOs (2018) [https://sre.google/workbook/alerting-on-slos/](https://sre.google/workbook/alerting-on-slos/)
 
-[20] Grafana Labs. Mimir Multi-Tenant Limits Configuration (2024) [https://grafana.com/docs/mimir/latest/configure/configure-enga-limits/](https://grafana.com/docs/mimir/latest/configure/configure-enga-limits/)
+[20] Grafana Labs. Mimir Multi-Tenant Limits Configuration (`configuration-parameters`) (2024) [https://grafana.com/docs/mimir/latest/configure/configuration-parameters/](https://grafana.com/docs/mimir/latest/configure/configuration-parameters/)
 
-[21] ClickHouse Authors. System Table `system.query_log` Reference (2024) [https://clickhouse.com/docs/en/operations/system-tables/query_log](https://clickhouse.com/docs/en/operations/system-tables/query_log)
+[21] ClickHouse Authors. System Table `system.query_log` Reference (2024) [https://clickhouse.com/docs/reference/system-tables/query_log](https://clickhouse.com/docs/reference/system-tables/query_log)
 
 [22] Cloudflare Engineering. HTTP Analytics for 6M RPS Using ClickHouse (2022) [https://blog.cloudflare.com/http-analytics-for-6m-requests-per-second-using-clickhouse/](https://blog.cloudflare.com/http-analytics-for-6m-requests-per-second-using-clickhouse/)
 
 ---
 
-上一篇：[OBS-19｜AI 遥测与成本｜大模型推理与 Agent 链路可观测：流式 TTFT/TPOT 口径、KV Cache 命中遥测、GenAI 语义约定与长链路成本归因](./19-llm-inference-agent-tracing.md) · [目录](./README.md) · 下一篇：[OBS-21｜索引｜可观测性排障 Runbook 总表与公开监控失明案例库](./21-observability-runbook-index.md)
+上一篇：[OBS-19｜AI 遥测与成本｜大模型推理与 Agent 链路可观测：流式 TTFT/TPOT 口径、KV Cache 命中遥测、GenAI 语义约定与长链路成本归因](./19-llm-inference-agent-tracing.md) · [目录](./README.md) · 下一篇：[OBS-21｜索引｜可观测性排障 Runbook 总表与监控故障案例库](./21-observability-runbook-index.md)

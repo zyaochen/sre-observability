@@ -1,6 +1,6 @@
 # SRE-Observability
 
-我写的一本面向 SRE 的可观测性工程电子书，用来把从单机遥测数学与 OpenTelemetry 采集背压、eBPF 零侵入探针、亿级时间线分布式 TSDB 与高基数治理、PB 级列式日志与尾部采样链路、全集群持续剖析与信号关联，到万卡 GPU/RDMA 毫秒遥测、大模型/Agent 追踪与可观测 FinOps 治理的知识串成一套可排障、可复算的工程体系。全书贯穿四个核心维度：信号保真与口径、采集背压与隔离、高基数与存储引擎、信噪比与单位成本；与讲可靠性闭环的 [SRE-RunBook](https://zyaochen.github.io/sre-runbook/)、讲通信网络的 [SRE-Network](https://zyaochen.github.io/sre-network/)、讲单机与集群系统的 [SRE-System](https://zyaochen.github.io/sre-system/)、讲有状态存储与共识的 [SRE-Data](https://zyaochen.github.io/sre-data/) 以及讲基础设施安全防线的 [SRE-Security](https://zyaochen.github.io/sre-security/) 组成完整的六卷 SRE 工程书系。每篇末尾附一份可直接照做的排障/验收清单；最后两篇是索引卷：OBS-21 汇总全书清单与公开监控失明案例，OBS-22 汇总七组可观测性工程公式与标准库复算脚本。
+我写的一本面向 SRE 的可观测性工程电子书，用来把从单机遥测数学与 OpenTelemetry 采集背压、eBPF 零侵入探针、亿级时间线分布式 TSDB 与高基数治理、PB 级列式日志与尾部采样链路、全集群持续剖析与信号关联，到万卡 GPU/RDMA 毫秒遥测、大模型/Agent 追踪与可观测 FinOps 治理的知识串成一套可排障、可复算的工程体系。全书贯穿四个核心维度：信号保真与口径、采集背压与隔离、高基数与存储引擎、信噪比与单位成本；与讲可靠性闭环的 [SRE-RunBook](https://zyaochen.github.io/sre-runbook/)、讲通信网络的 [SRE-Network](https://zyaochen.github.io/sre-network/)、讲单机与集群系统的 [SRE-System](https://zyaochen.github.io/sre-system/)、讲有状态存储与共识的 [SRE-Data](https://zyaochen.github.io/sre-data/) 以及讲基础设施安全防线的 [SRE-Security](https://zyaochen.github.io/sre-security/) 组成完整的六卷 SRE 工程书系。每篇末尾附一份可直接照做的排障/验收清单；最后两篇是索引卷：OBS-21 汇总全书清单与监控失明案例，OBS-22 汇总七组可观测性工程公式与标准库复算脚本。
 
 正文在 [`book/`](book/README.md)，从总览 OBS-00 读起；各篇末尾有上一篇、目录、下一篇的链接。
 
@@ -33,7 +33,7 @@ CI 在每次推送与 PR 上运行单测、`check_book.py --all`，并用 `mkdoc
 
 ## 限制
 
-- **事实只用公开来源**：W3C / OpenTelemetry / Prometheus / OpenMetrics 规范、VLDB / SIGMOD / OSDI / SOSP / NSDI 论文、Linux eBPF / ClickHouse / VictoriaMetrics / NVIDIA DCGM 官方文档，以及各家公开发布的监控失明与观测雪崩故障报告，不包含任何特定雇主或私有系统的未公开信息。
+- **事实只用公开来源**：W3C / OpenTelemetry / Prometheus / OpenMetrics 规范、VLDB / SIGMOD / OSDI / SOSP / NSDI 论文、Linux eBPF / ClickHouse / VictoriaMetrics / NVIDIA DCGM 官方文档，以及各家公开发布的监控失明与观测雪崩故障报告，不包含任何特定雇主或私有系统的未公开信息。各篇案例章节多数按公开文档描述的机制构造，场景与数字为示意，章首注明哪些是公开事故。
 - **算例为理论模型与示意参数**：可由 `tools/arith.py` 复算，正文已写明前提条件与失效边界，不替代真实流量回放压测。
 - **Runbook 命令上线前需演练**：不同 Collector 版本、TSDB/列式引擎参数、内核 eBPF 校验器与 GPU 固件的行为和阈值存在差异，生产变更前请先在隔离环境核验。
 - **配图排版引擎未随本仓开源**：渲染好的 SVG 已全部提交在 `book/assets/` 下，克隆即可离线阅读。

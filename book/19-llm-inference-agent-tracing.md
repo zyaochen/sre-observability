@@ -8,11 +8,11 @@
 
 ## 导读 · 先给结论
 
-- **传统 `http.server.request.duration` 在流式场景彻底失效，必须正交拆解为首字时延 `TTFT` 与单步吐字耗时 `TPOT`**：端到端耗时服从 $`L = \text{TTFT} + (N_{\text{out}} - 1) \times \text{TPOT}`$（`tools/arith.py llm_stream`）。同为 `3950.0 ms` 的响应，`201` 词健康流（`TTFT = 350 ms, TPOT = 18 ms`）有效吞吐达 `50.89 tok/s`，而 `11` 词排队冻结流（`TTFT = 3800 ms`）仅 `2.78 tok/s`，体验相差 `18` 倍。
-- **分别监控边缘分位数会漏判错位违约，流式 SLO 必须采用联合达标率 `Goodput`**：当 `P(TTFT ≤ 500 ms) = 92%`（违约 `8%`）、`P(TPOT ≤ 25 ms) = 91%`（违约 `9%`）且交集双违约为 `1%` 时，两块 `P90` 面板全绿，但双指标同时达标的 Goodput 仅 `84%`（漏判 `16%` 违约）。
-- **KV 物理块水位 `gpu_cache_usage_perc` 在 `85%` 处存在非线性抢占拐点，前缀亲和路由可省下 `75%` 预填充显存**：对 `16,384` 输入 Token（Llama-3-70B 每词 `320 KiB` 共 `5120.0 MiB` KV），`75%` Prefix 命中率可省下 `3840.0 MiB` 并将 `TTFT` 从 `1400.0 ms` 压至 `350.0 ms`；若水位冲至 `98%` 触发重算，总耗时将恶化至 `14850.0 ms`（`13.54 tok/s`）。
-- **默认关停 Prompt 明文上报（`capture_content=false`），用「常态 SHA-256 指纹 + 慢错脱敏外置」可削减 `96.3%` 遥测体积**：`100 calls/s`、单步均值 `32 KiB`（`32768 B`）下全量明文日增达 `283.12 GB/day` 且泄露 PII；改为数值属性 + 指纹 + 异常脱敏对象指针后降至 `10.37 GB/day`。
-- **工具 `HTTP 200` 软错误叠加历史上下文平方膨胀会引爆单轮 `$50.40` 死循环，须靠三层熔断与租户级归因治理**：无护栏 ReAct 连跑 `40` 步吞噬 `4.80M` 输入与 `80K` 输出 Token；配齐 `args_hash > 2` 去重与 `max_turn_usd = $0.80` 后在第 `3` 步 `$0.78` 熔断，并打穿同模型跨功能 `8.6` 倍（`$4.2` vs `$36.2 / 1000 turns`）成本差。
+- **传统 `http.server.request.duration` 在流式场景不再适用，需正交拆解为首字时延 `TTFT` 与单步吐字耗时 `TPOT`**：端到端耗时服从 $`L = \text{TTFT} + (N_{\text{out}} - 1) \times \text{TPOT}`$（`tools/arith.py llm_stream`）。同为 `3950.0 ms` 的响应，`201` 词健康流（`TTFT = 350 ms, TPOT = 18 ms`）有效吞吐达 `50.89 tok/s`，而 `11` 词排队冻结流（`TTFT = 3800 ms`）仅 `2.78 tok/s`，体验相差 `18` 倍。
+- **分别监控边缘分位数会漏判错位违约，流式 SLO 应采用联合达标率 `Goodput`**：当 `P(TTFT ≤ 500 ms) = 92%`（违约 `8%`）、`P(TPOT ≤ 25 ms) = 91%`（违约 `9%`）且交集双违约为 `1%` 时，两块 `P90` 面板全绿，但双指标同时达标的 Goodput 仅 `84%`（漏判 `16%` 违约）。
+- **KV 物理块水位 `kv_cache_usage_perc`（旧名 `gpu_cache_usage_perc`）在 `85%` 处存在非线性抢占拐点，前缀亲和路由可省下 `75%` 预填充显存**：对 `16,384` 输入 Token（Llama-3-70B 每词 `320 KiB` 共 `5120.0 MiB` KV），`75%` Prefix 命中率可省下 `3840.0 MiB` 并将 `TTFT` 从 `1400.0 ms` 压至 `350.0 ms`；若水位升至 `98%` 触发重算，总耗时将恶化至 `14850.0 ms`（`13.54 tok/s`）。
+- **默认关停 Prompt 明文上报（`capture_content=false`），用「常态 SHA-256 指纹 + 慢错脱敏外置」可削减 `96.3%` 遥测体积**：`100 calls/s`、单步均值 `32 KiB`（`32768 B`）下全量明文日增达 `283.12 GB/day` 且暴露 PII；改为数值属性 + 指纹 + 异常脱敏对象指针后降至 `10.37 GB/day`。
+- **工具 `HTTP 200` 软错误叠加历史上下文平方膨胀会触发单轮 `$50.40` 死循环，须靠三层熔断与租户级归因治理**：无护栏 ReAct 连跑 `40` 步消耗 `4.80M` 输入与 `80K` 输出 Token；配齐 `args_hash > 2` 去重与 `max_turn_usd = $0.80` 后在第 `3` 步 `$0.78` 熔断，并定位同模型跨功能 `8.6` 倍（`$4.2` vs `$36.2 / 1000 turns`）成本差。
 
 本文紧扣全书四维：信号保真与口径靠流尾闭合 Span 与 Goodput 联合判据消除平均耗时假绿灯；采集背压与隔离借关停明文上报与对象外置防止 `32 KiB` 报文冲垮 Collector 内存；高基数与存储引擎将 `conversation.id` 锁在列式表而禁入 TSDB；信噪比与单位成本通过前缀路由、循环熔断与 Baggage 对账守住算力与观测 ROI。
 
@@ -21,16 +21,16 @@
 | 章节 | 回答的线上问题 | 核心指标与语义字段 | 首选核查手段 |
 |---|---|---|---|
 | 第 1 章 · 流式口径与 Goodput | `HTTP 200` 耗时稳定为何用户喊卡顿白屏？ | `TTFT`、`ITL/TPOT`、`Goodput (84%)` | `arith.py llm_stream` 与联合达标率 |
-| 第 2 章 · KV Cache 显存遥测 | 算力未满为何 `TPOT P99` 突飙至 `125 ms`？ | `gpu_cache_usage_perc (85%)`、`preemptions` | 查 KV 水位拐点与 Prefix 命中率 |
+| 第 2 章 · KV Cache 显存遥测 | 算力未满为何 `TPOT P99` 升至 `125 ms`？ | `kv_cache_usage_perc (85%)`、`preemptions` | 查 KV 水位拐点与 Prefix 命中率 |
 | 第 3 章 · GenAI 语义与脱敏 | 怎样串起多步 Agent 且不泄露 `32 KiB` 明文？ | `invoke_agent`、`execute_tool`、`SHA-256` | 审计 `capture_content` 与外置指针 |
-| 第 4 章 · 死循环检测与熔断 | 单次提问为何静默烧掉 `$50.40` 账单？ | `args_hash` 去重、`max_depth=3`、`$0.80` 信封 | 查单 Trace 最大 `chat` 子 Span 数 |
+| 第 4 章 · 死循环检测与熔断 | 单次提问为何静默消耗 `$50.40` 账单？ | `args_hash` 去重、`max_depth=3`、`$0.80` 信封 | 查单 Trace 最大 `chat` 子 Span 数 |
 | 第 5–6 章 · 成本归因与清单 | 同模型不同功能为何差 `8.6` 倍成本？先查哪项？ | Baggage `tenant.id / feature.id`、12 项清单 | ClickHouse 按功能聚合千轮成本 |
 
 ---
 
-## 第 1 章 · 流式推理时延解构：为什么 `http.server.request.duration` 在 SSE 时代彻底失效？
+## 第 1 章 · 流式推理时延解构：为什么 `http.server.request.duration` 在 SSE 时代不再适用？
 
-传统微服务遵循「固定工作量、响应一次性返回」契约，单个耗时标量足以表征服务端水位。而大模型在线推理普遍基于 SSE（`text/event-stream`） 逐词推送 [[2]](https://html.spec.whatwg.org/multipage/server-sent-events.html)，单次请求横跨物理瓶颈截然相反的两个阶段 [[3]](https://www.usenix.org/conference/osdi22/presentation/yu) [[7]](https://dl.acm.org/doi/10.1145/3613424.3623785)：
+传统微服务遵循「固定工作量、响应一次性返回」契约，单个耗时标量足以表征服务端水位。而大模型在线推理普遍基于 SSE（`text/event-stream`） 逐词推送 [[2]](https://html.spec.whatwg.org/multipage/server-sent-events.html)，单次请求横跨物理瓶颈截然相反的两个阶段 [[3]](https://www.usenix.org/conference/osdi22/presentation/yu) [[7]](https://arxiv.org/abs/2311.18677)：
 
 1. **Prefill（预填充，计算受限）**：并行处理全部输入 $`N_{\text{in}}`$ 个 Token 生成初始 KV Cache 与第 `1` 个输出词，耗时随未命中缓存的上下文长度超线性增长（硬件特征见 [OBS-18](./18-gpu-rdma-hardware-telemetry.md)）。
 2. **Decode（自回归解码，显存带宽受限）**：每步读取全量历史 KV Cache 仅产出 `1` 个新词，重复 $`N_{\text{out}} - 1`$ 步；单步快慢取决于 HBM 带宽、并发 Batch 及是否被长 Prefill 插队抢占。
@@ -128,14 +128,14 @@ $$
 
 当 Goodput 下跌而 GPU SM 利用率未满时，根因往往在 HBM 内的 KV Cache 块驱逐重算与前缀缓存失配。
 
-### 2.1 PagedAttention 显存页表与 `gpu_cache_usage_perc = 85%` 非线性悬崖
+### 2.1 PagedAttention 显存页表与 `85%` KV 水位非线性拐点
 
-vLLM PagedAttention [[4]](https://dl.acm.org/doi/10.1145/3600006.3613165) 将显存切为固定大小物理块（消除了静态预留 `60%–80%` 的碎片浪费），随 Decode 步动态申领新块。一旦在途流同时迈步而空闲块耗尽，调度器被迫触发抢占（Preemption）[[9]](https://docs.vllm.ai/en/latest/serving/metrics.html)：要么 Recompute（丢弃受害请求已算 KV 块退回 `waiting` 队列重跑全量 Prefill），要么 Swap（经 PCIe 换出至主机内存）。对照 `fig-03` 观测 `gpu_cache_usage_perc` 与 `TPOT P99` 曲线：
+vLLM PagedAttention [[4]](https://dl.acm.org/doi/10.1145/3600006.3613165) 将显存切为固定大小物理块（消除了静态预留 `60%–80%` 的碎片浪费），随 Decode 步动态申领新块。一旦在途流同时迈步而空闲块耗尽，调度器被迫触发抢占（Preemption）[[9]](https://docs.vllm.ai/en/latest/usage/metrics/)：要么 Recompute（丢弃受害请求已算 KV 块退回 `waiting` 队列重跑全量 Prefill），要么 Swap（经 PCIe 换出至主机内存）。vLLM V1 将该物理块占比指标由 `vllm:gpu_cache_usage_perc` 更名为 `vllm:kv_cache_usage_perc`（值域 `0`–`1`）[[9]](https://docs.vllm.ai/en/latest/usage/metrics/)。对照 `fig-03` 观测 KV 缓存水位与 `TPOT P99` 曲线：
 
 ![KV 缓存越过 85% 拐点后，抢占重算引爆 TPOT 飙升](assets/19-llm-inference-agent-tracing/fig-03.svg)
 
 - **平稳区（`40%` → `80%`）**：`75%` 前缀命中组在 `40%`、`55%`、`70%`、`80%` 水位下 `TPOT P99` 仅为 `14 ms`、`15 ms`、`16 ms`、`18 ms`（`0%` 无缓存组为 `16 ms`、`18 ms`、`21 ms`、`25 ms`）。
-- **`85%` 拐点与抖动雪崩（`85%` → `99%`）**：越过 `85%` 后突发长回答耗尽余量触发 Preemption，两组跳至 `21 ms` 与 `38 ms`；升至 `90%`、`95%`、`99%` 时重算流量与新流量争抢物理块，有缓存组飙至 `34 ms`、`68 ms`、`125 ms`，无缓存组直冲 `72 ms`、`118 ms`、`152 ms`。生产必须把 `gpu_cache_usage_perc > 85%` 伴随 `rate(vllm:num_preemptions_total[2m]) > 0.1` 设为扩容与降并发红线。
+- **`85%` 拐点与抢占退化（`85%` → `99%`）**：越过 `85%` 后突发长回答耗尽余量触发 Preemption，两组升至 `21 ms` 与 `38 ms`；升至 `90%`、`95%`、`99%` 时重算流量与新流量争抢物理块，有缓存组升至 `34 ms`、`68 ms`、`125 ms`，无缓存组升至 `72 ms`、`118 ms`、`152 ms`。生产应将 KV 水位 `> 85%` 伴随 `rate(vllm:num_preemptions_total[2m]) > 0.1` 设为扩容与降并发红线。
 
 ### 2.2 KV Cache 单词体积推算与 Prefix Caching / RadixAttention 命中率算术
 
@@ -162,7 +162,7 @@ E2E 14850.0 ms (13.54 tok/s), KV prefill saved 1280.0 MiB
 ![前缀缓存命中率提升至 75% 可砍掉 3840 MiB 重复显存分配](assets/19-llm-inference-agent-tracing/fig-04.svg)
 
 1. **网关无状态轮询会打碎缓存**：`16` 副本若用 Round-Robin 分发同会话请求，命中率将从 `75%` 跌向 `0%`–`50%`，单次少省 `3840.0 MiB`（对比 `0%` 省 `0.0 MiB`、`50%` 省 `2560.0 MiB`），在 `TPOT = 18.0 ms` 下首字 `TTFT` 从 `350.0 ms` 退化至 `720.0 ms` 与 `1400.0 ms`，总耗时从 `3950.0 ms`（`50.89 tok/s`） 恶化至 `4320.0 ms`（`46.53 tok/s`） 乃至 `5000.0 ms`（`40.20 tok/s`）。网关必须实施带队列水位的前缀/会话一致性哈希路由。
-2. **`98%` 满载驱逐引爆正反馈雪崩**：显存冲至 `98%` 时 LRU 前缀树被大批淘汰，命中率跌至 `25%`（仅省 `1280.0 MiB`），全量 Prefill 激增叠加抢占使 `TTFT` 升至 `1850.0 ms`、`TPOT` 恶化至 `65.0 ms`，总耗时暴涨至 `14850.0 ms`（`13.54 tok/s`）。
+2. **`98%` 满载驱逐触发正反馈退化**：显存升至 `98%` 时 LRU 前缀树被大批淘汰，命中率跌至 `25%`（仅省 `1280.0 MiB`），全量 Prefill 增加叠加抢占使 `TTFT` 升至 `1850.0 ms`、`TPOT` 恶化至 `65.0 ms`，总耗时升至 `14850.0 ms`（`13.54 tok/s`）。
 
 ### 2.3 生产级推理层 Recording Rules 与联合告警配置
 
@@ -183,7 +183,7 @@ groups:
           / clamp_min(sum by (job, model_name) (rate(llm_goodput_requests_total[5m])), 1)
       - alert: LLMKVCachePreemptionCliff
         expr: |
-          max by (pod, model_name) (vllm:gpu_cache_usage_perc) > 0.85
+          max by (pod, model_name) (vllm:kv_cache_usage_perc or vllm:gpu_cache_usage_perc) > 0.85
           and sum by (pod, model_name) (rate(vllm:num_preemptions_total[2m])) > 0.1
         for: 2m
         labels: { severity: warning }
@@ -201,16 +201,16 @@ OpenTelemetry GenAI 语义约定（`v1.29+`）统一了推理、工具与自主�
 
 1. **会话入口层（`invoke_agent` 根 Span）**：记录 `gen_ai.operation.name = "invoke_agent"` 与 `gen_ai.conversation.id`，并经 W3C Baggage [[21]](https://www.w3.org/TR/baggage/) 注入 `tenant.id`、`feature.id` 与单轮预算信封 `max_turn_usd=0.80`。
 2. **规划反思层（`Plan / Reflection` 与 `Sub-Agent`）**：每轮迭代记录 `agent.step_index=1..8` 与 `finish_reasons`；子代理委派继承父级剩余额度并锁死最大递归深度 `max_depth=3`，防跨代理乒乓死锁。
-3. **工具检索层（`execute_tool` 与 RAG）**：工具调用记录 `gen_ai.tool.name`、`tool.call.id` 及参数摘要 `args_hash`；向量检索记录 `db.system`、`top_k=8` 与重排中位分 `rerank_score_p50`。
-4. **模型推理层（`chat` 叶子 Span）**：写入 `input_tokens`、`output_tokens`、缓存命中词数 `cache_read` 及服务端 `time_to_first_token` / `time_per_output_token`。高基数键 `conversation.id` 与 `args_hash` 仅存列式链路表，严禁打入 Prometheus 标签。
+3. **工具检索层（`execute_tool` 与 RAG）**：工具调用记录 `gen_ai.tool.name`、`gen_ai.tool.call.id` 及参数摘要 `args_hash`；向量检索记录 `db.system`、`top_k=8` 与重排中位分 `rerank_score_p50`。
+4. **模型推理层（`chat` 叶子 Span）**：写入 `input_tokens`、`output_tokens`、缓存命中词数 `cache_read` 及服务端 `time_to_first_token` / `time_per_output_token`。高基数键 `conversation.id` 与 `args_hash` 仅存列式链路表，禁止打入 Prometheus 标签。
 
 ### 3.2 拒绝 `283.12 GB/day` 明文洪峰：常态 `SHA-256` 指纹 + 异常按需脱敏外置
 
-将完整上下文直接写入 Span 属性会同时触发容量与合规灾难：单步均值 `32 KiB`（`32768 B`） 在 `100 calls/s` 下日增高达 $`100 \times 86{,}400 \times 32{,}768 / 10^9 = \mathbf{283.12\ \text{GB/day}}`$，极易冲穿 [OBS-12](./12-distributed-tracing-sampling.md) 尾采网关堆内存并造成敏感凭证裸奔（OWASP `LLM02` [[20]](https://genai.owasp.org/llm-top-10/)）。OTel GenAI 事件规范要求默认关停明文上报（`OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=false`）[[15]](https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-events/)。对照 `fig-06`：
+将完整上下文直接写入 Span 属性会同时带来容量与合规风险：单步均值 `32 KiB`（`32768 B`） 在 `100 calls/s` 下日增高达 $`100 \times 86{,}400 \times 32{,}768 / 10^9 = \mathbf{283.12\ \text{GB/day}}`$，易突破 [OBS-12](./12-distributed-tracing-sampling.md) 尾采网关堆内存并造成敏感凭证暴露（OWASP `LLM02` [[20]](https://genai.owasp.org/llm-top-10/)）。OTel GenAI 事件规范默认关闭明文上报（`OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=false`）[[15]](https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-events/)。对照 `fig-06`：
 
 ![默认关停明文上报并用哈希加按需脱敏，日志体积直降 96.3%](assets/19-llm-inference-agent-tracing/fig-06.svg)
 
-- **① 全量明文塞入 Span 属性**：单步 `32768 B`，日增 `283.12 GB/day`，PII 裸奔且网关易 OOM。
+- **① 全量明文塞入 Span 属性**：单步 `32768 B`，日增 `283.12 GB/day`，PII 暴露且网关易 OOM。
 - **② 纯数值元数据零文本模式**：单步 `800 B`，日增 `6.91 GB/day`，安全但缺失死循环语义现场。
 - **③ 常态 `SHA-256` 指纹 + 异常脱敏外置（推荐）**：常态仅记 `SHA-256` 指纹；仅对超支、熔断或 `1%` 抽样请求经 Microsoft Presidio [[19]](https://microsoft.github.io/presidio/) NER 掩码后写入独立短 TTL 加密桶，Span 仅存外置指针（均值 `1200 B`），日增压至 `10.37 GB/day`（直降 `96.3%`）且 `100%` 复现异常现场。Collector 侧同步挂载正则二次兜底：
 
@@ -228,23 +228,25 @@ processors:
 
 ---
 
-## 第 4 章 · Agent 死循环检测与熔断工程：为什么一次静默软错误能烧穿 `50.40` 美元？
+## 第 4 章 · Agent 死循环检测与熔断工程：为什么一次静默软错误能消耗 `50.40` 美元？
 
-由于 LLM 无状态，第 $`k`$ 步调用需重发前 $`k-1`$ 步全量历史，失控循环消耗呈步数平方级（$`O(K^2)`$）爆炸（OWASP `LLM10`）：
+由于 LLM 无状态，第 $`k`$ 步调用需重发前 $`k-1`$ 步全量历史，失控循环消耗呈步数平方级（$`O(K^2)`$）膨胀（OWASP `LLM10`）：
 
 $$
 T_{\text{in}}(K) = \sum_{k=1}^{K} \big(I_0 + (k - 1)\Delta I\big) = K \cdot I_0 + \frac{K(K - 1)}{2}\Delta I, \qquad
 T_{\text{out}}(K) = K \cdot O
 $$
 
-### 4.1 `HTTP 200` 软错误与 `40` 步上下文滚雪球复盘
+### 4.1 `HTTP 200` 软错误与 `40` 步上下文滚雪球推演
+
+> 说明：本节与第 5 章图 8 的多步循环及千轮成本对比按商业模型目录价与 $`O(K^2)`$ 上下文累积公式构造，场景与金额为示意，不对应特定公开事故。
 
 对照 `fig-07`：ReAct Agent 调用 `SQL 查询工具` 发生语法错误，但工具接口恒返 `HTTP 200` 并在 JSON 内嵌空表软错误，导致传统探针与 Span 状态误标 `OK`。模型见空结果反复重试：
 
 ![工具静默返回软错误触发死循环，单轮对话烧穿 50.40 美元](assets/19-llm-inference-agent-tracing/fig-07.svg)
 
-- **失控态（`$50.40`）**：按商业旗舰模型（`$10/M` 入、`$30/M` 出）计，连跑 `40` 步（步均 `120K` 输入）累计吞噬 `4.80M` 输入与 `80K` 输出 Token；入口网关在 `120 s` 超时断连时，后台账单已扣走 $`4.80 \times 10 + 0.08 \times 30 = \mathbf{\$50.40}`$（`50.40` 美元）。
-- **受控态（`$0.78`）**：前 `3` 步耗 `60K` 入与 `6K` 出 Token，第 `3` 步捕获 `args_hash` 连续重复 `3` 次（阈值 `> 2`）硬熔断，成本锁死在 `$0.78`（`0.78` 美元）。
+- **失控态（`$50.40`）**：按商业旗舰模型（`$10/M` 入、`$30/M` 出）计，连跑 `40` 步（步均 `120K` 输入）累计消耗 `4.80M` 输入与 `80K` 输出 Token；入口网关在 `120 s` 超时断连时，后台账单已计费 $`4.80 \times 10 + 0.08 \times 30 = \mathbf{\$50.40}`$（`50.40` 美元）。
+- **受控态（`$0.78`）**：前 `3` 步耗 `60K` 入与 `6K` 出 Token，第 `3` 步捕获 `args_hash` 连续重复 `3` 次（阈值 `> 2`）熔断，成本停在 `$0.78`（`0.78` 美元）。
 
 ### 4.2 进程内三层确定性熔断器与软错误提升
 
@@ -295,7 +297,7 @@ class AgentLoopGuard:
 
 ## 第 5 章 · 多租户与多功能长链路成本归因：打穿同模型 `8.6` 倍单轮成本黑盒
 
-在多业务共享推理池下，月底一张笼统的「总账单 `$180,000`」无法直接定位浪费源头——必须借助 W3C Baggage 将底层每枚 Token 穿透多层 RPC 归因至具体租户 `tenant.id` 与功能 `feature.id`，并计入缓存命中折扣核算真实成本 [[24]](https://www.finops.org/wg/finops-for-ai/)：
+在多业务共享推理池下，月底一张笼统的「总账单 `$180,000`」无法直接定位浪费源头——需借助 W3C Baggage 将底层每枚 Token 穿透多层 RPC 归因至具体租户 `tenant.id` 与功能 `feature.id`，并计入缓存命中折扣核算真实成本 [[24]](https://www.finops.org/wg/finops-for-ai-overview/)：
 
 $$
 C_{\text{span}} = \frac{(N_{\text{in}} - N_{\text{cache}})\cdot P_{\text{in}} + N_{\text{cache}}\cdot P_{\text{cache}} + N_{\text{out}}\cdot P_{\text{out}}}{10^6}
@@ -344,7 +346,7 @@ GROUP BY r.tenant_id, r.feature_id ORDER BY usd_per_1k_turns DESC LIMIT 20;
 - [ ] **1. 校验流式 Span 闭合位置**：抽检网关 `chat` Span。判据：若 `output_tokens > 50` 而耗时 `< 20 ms`，立即将 `span.end()` 移入流尾 `[DONE]` / `finally`。
 - [ ] **2. 切换请求级联合 `Goodput` 告警**：核查 `job_model:llm_goodput_ratio:rate5m`。判据：`TTFT ≤ 500 ms` 且 `TPOT ≤ 25 ms` 同时达标率 `≥ 90%`，禁单看孤立 `P90` 漏判 `16%` 违约。
 - [ ] **3. 定界 `TTFT P99 > 500 ms` 排队或缓存失配**：同查 `num_requests_waiting` 与 `prefix_cache_hit_ratio`。判据：`waiting > 0` 则限流长上下文或拆 PD；命中率 `< 40%` 则改前缀一致性哈希路由（目标 `≥ 75%`）。
-- [ ] **4. 严守 `gpu_cache_usage_perc ≤ 85%` 抢占红线**：查 KV 水位与 `num_preemptions_total`。判据：水位 `> 85%` 且抢占 `> 0.1 /s` 立即降 `max_num_seqs` 或扩容，防 `98%` 重算雪崩。
+- [ ] **4. 守住 `kv_cache_usage_perc ≤ 85%` 抢占红线**：查 KV 水位（兼容旧名 `gpu_cache_usage_perc`）与 `num_preemptions_total`。判据：水位 `> 85%` 且抢占 `> 0.1 /s` 立即降 `max_num_seqs` 或扩容，防 `98%` 重算退化。
 - [ ] **5. 治理 Chunked-Prefill 插队单步毛刺**：对比均值 `TPOT` 与 `llm.stream.max_itl_ms`。判据：KV `< 70%` 而 `max_itl_ms P99 > 150 ms` 时，将分块收紧至 `512`–`1024`。
 - [ ] **6. 强制关闭全量 Prompt 明文上报**：审计 `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT`。判据：生产必为 `false`，改用 `SHA-256` 指纹 + 异常脱敏外置（单步 `≤ 1200 B`）。
 - [ ] **7. 拦截高基数标识符入 TSDB**：巡检 Prometheus 标签。判据：`conversation.id`、`response.id` 与 `args_hash` 指标序列数必为 `0`。
@@ -377,11 +379,11 @@ GROUP BY r.tenant_id, r.feature_id ORDER BY usd_per_1k_turns DESC LIMIT 20;
 
 [6] Yinmin Zhong et al. DistServe: Disaggregating Prefill and Decoding for Goodput-optimized LLM Serving. USENIX OSDI '24 (2024) [https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin](https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin)
 
-[7] Pratyush Patel et al. Splitwise: Efficient Generative LLM Inference Using Phase Splitting. ACM/IEEE ISCA '24 (2024) [https://dl.acm.org/doi/10.1145/3613424.3623785](https://dl.acm.org/doi/10.1145/3613424.3623785)
+[7] Pratyush Patel et al. Splitwise: Efficient Generative LLM Inference Using Phase Splitting. ACM/IEEE ISCA '24, DOI: 10.1109/ISCA59077.2024.00019 (2024) [https://arxiv.org/abs/2311.18677](https://arxiv.org/abs/2311.18677)
 
 [8] Biao Sun et al. Llumnix: Dynamic Scheduling for Large Language Model Serving. USENIX OSDI '24 (2024) [https://www.usenix.org/conference/osdi24/presentation/sun-biao](https://www.usenix.org/conference/osdi24/presentation/sun-biao)
 
-[9] vLLM Project Authors. vLLM Production Metrics Specification (2025) [https://docs.vllm.ai/en/latest/serving/metrics.html](https://docs.vllm.ai/en/latest/serving/metrics.html)
+[9] vLLM Project Authors. vLLM Production Metrics Specification (`vllm:kv_cache_usage_perc` & `num_preemptions`) (2025) [https://docs.vllm.ai/en/latest/usage/metrics/](https://docs.vllm.ai/en/latest/usage/metrics/)
 
 [10] Lianmin Zheng et al. SGLang: Efficient Execution of Structured Language Model Programs (RadixAttention). NeurIPS '24 (2024) [https://arxiv.org/abs/2312.07104](https://arxiv.org/abs/2312.07104)
 
@@ -411,7 +413,7 @@ GROUP BY r.tenant_id, r.feature_id ORDER BY usd_per_1k_turns DESC LIMIT 20;
 
 [23] NVIDIA Corporation. GenAI-Perf LLM Benchmarking Metrics (`TTFT`, `ITL`, `TPOT` & Goodput) (2025) [https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/perf_analyzer/genai-perf/README.html](https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/perf_analyzer/genai-perf/README.html)
 
-[24] FinOps Foundation. FinOps for Generative AI Workloads & Per-Tenant Token Allocation (2025) [https://www.finops.org/wg/finops-for-ai/](https://www.finops.org/wg/finops-for-ai/)
+[24] FinOps Foundation. FinOps for Generative AI Workloads & Per-Tenant Token Allocation (2025) [https://www.finops.org/wg/finops-for-ai-overview/](https://www.finops.org/wg/finops-for-ai-overview/)
 
 ---
 

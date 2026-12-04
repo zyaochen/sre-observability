@@ -1,25 +1,25 @@
-# OBS-21｜索引｜可观测性排障 Runbook 总表与公开监控失明案例库
+# OBS-21｜索引｜可观测性排障 Runbook 总表与监控故障案例库
 
-> **一句话**：本卷将全书 `22` 篇共 `264` 项可观测性工程检查项（`OBS-01`–`OBS-20` 正文 `240` 项 + `OBS-21` 季度审计 `12` 项 + `OBS-22` 算术复算 `12` 项）收拢为三份值班案头工具：前 `60 s` 遥测自身可信度初筛与高危误操作红线表、按「四个核心维度 × 四个运行阶段 × 二十篇首选第一探针」交叉检索的总索引，以及横跨 `2012`–`2024` 年的 `18` 起标志性公开监控失明、遥测雪崩与账单失控案例库。
+> **一句话**：本卷将全书 `22` 篇共 `264` 项可观测性工程检查项（`OBS-01`–`OBS-20` 正文 `240` 项 + `OBS-21` 季度审计 `12` 项 + `OBS-22` 算术复算 `12` 项）收拢为三份值班案头工具：前 `60 s` 遥测自身可信度初筛与高危误操作红线表、按「四个核心维度 × 四个运行阶段 × 二十篇首选第一探针」交叉检索的总索引，以及横跨 `2012`–`2024` 年的 `18` 起监控故障、遥测过载与成本失控案例库（公开事故与典型生产故障模式）。
 >
-> 🎯 **这篇文档解决什么问题**：凌晨接到「用户大面积投诉白屏但服务端面板全绿」「P99 报表仅 `180 ms` 而真实抓包超 `900 ms`」「Prometheus 或 Collector 连续 `Exit 137` 重启死循环」「万卡 `GPU-Util` 钉死 `100%` 却步耗时翻倍」时，值班工程师最容易踩两颗雷：一是未核验监控自身是否断流、滞后或丢包便轻信假绿灯，甚至慌乱中对过载 TSDB 敲 `{__name__=~".+"}` 全表扫描、向 Go 进程挂载内核 `uretprobe` 引发二次雪崩；二是面对全书 `264` 项门禁不知前 `60 s` 先敲哪行命令。本卷专职打通从异常表征直达底层机制与止血动作的最短路径。
+> 🎯 **这篇文档解决什么问题**：凌晨接到「用户大面积投诉白屏但服务端面板全绿」「P99 报表仅 `180 ms` 而真实抓包超 `900 ms`」「Prometheus 或 Collector 连续 `Exit 137` 重启死循环」「万卡 `GPU-Util` 停在 `100%` 却步耗时翻倍」时，值班工程师最容易踩两颗雷：一是未核验监控自身是否断流、滞后或丢包便轻信假绿灯，甚至慌乱中对过载 TSDB 敲 `{__name__=~".+"}` 全表扫描、向 Go 进程挂载内核 `uretprobe` 引发二次故障；二是面对全书 `264` 项门禁不知前 `60 s` 先敲哪行命令。本卷专职打通从异常表征直达底层机制与止血动作的最短路径。
 >
-> 使用方式：第 1 章给出前 `60 s` 遥测自检六件套、`264` 项四维总表与八大排障禁令；第 2 章按运行阶段重排门禁并列出 `OBS-01`–`OBS-20` 每篇首选第一探针；第 3 章拆解六大反直觉监控症状的反向定界树；第 4–5 章归档 `18` 起公开监控事故与四象限防御矩阵；第 6 章给出 `12` 项季度红蓝演练与全局健康度审计清单。公开数据核对于 2026 年 12 月。
+> 使用方式：第 1 章给出前 `60 s` 遥测自检六件套、`264` 项四维总表与八大排障禁令；第 2 章按运行阶段重排门禁并列出 `OBS-01`–`OBS-20` 每篇首选第一探针；第 3 章拆解六大反直觉监控症状的反向定界树；第 4–5 章归档 `18` 起监控故障案例（`11` 起公开披露事故 + `7` 类典型生产故障模式）与四象限防御矩阵；第 6 章给出 `12` 项季度红蓝演练与全局健康度审计清单。公开数据核对于 2026 年 12 月。
 
 ## 导读 · 先给结论
 
-- **排障前 `60 s` 先验「监控自身有没有瞎」，再信业务面板上的绿灯**。遵循 Google SRE 排障法则 [[1]](https://sre.google/sre-book/effective-troubleshooting/) 与多窗口燃烧率规范 [[2]](https://sre.google/workbook/alerting-on-slos/)，必须先用 `6` 条毫秒级只读查询排除 `Watchdog` 断流、Ruler 评估漏轮、`memory_limiter` 拒收、TSDB/列式库拒写与同云网络共因死点，再联查前 `30 min` 变更事件。
-- **全书 `22` 篇 `264` 项检查严格均摊收敛至四个工程维度（每维 `66` 项）**。无论底层从 Prometheus 单机演进到 Mimir/ClickHouse 列式底座与万卡 DCGM 遥测，所有门禁始终在解四件事：信号保真与口径（`66` 项）、采集背压与隔离（`66` 项）、高基数与存储引擎（`66` 项）、信噪比与单位成本（`66` 项）。
-- **过半观测面二次雪崩源于值班员带副作用的诊断动作**。对高基数过载的 Prometheus 敲未锚定正则全表扫描会瞬间拉爆 `50M` 样本上限；OOM 死循环时盲删 `wal/` 会抹平全部燃烧率基线；向生产 Go 服务挂载内核 `uretprobe` 会在 `2 KiB` 协程扩栈时直接写坏栈内存导致宿主进程 `SIGSEGV` 崩溃。
-- **`18` 起公开监控事故证明：与生产共享底座的监控必在最需要它的那秒失明**。从 `2017` AWS S3 状态页绿灯图标被 CDN 缓存、`2021` Slack 因指标丢包盲目扩容 `1,500` 节点、`2021` Meta BGP 撤回锁死带内 NOC 与机房门禁、`2023` Datadog 多区域中断超 `12 h`，到 Coinbase 单一监控供应商年账单飙至 `$6500 万`，唯一治本之道是异构带外解耦、缺数静态保持（Fail-Static）与入口硬配额。
+- **排障前 `60 s` 先验「监控自身是否可用」，再信业务面板上的绿灯**。遵循 Google SRE 排障法则 [[1]](https://sre.google/sre-book/effective-troubleshooting/) 与多窗口燃烧率规范 [[2]](https://sre.google/workbook/alerting-on-slos/)，应先用 `6` 条毫秒级只读查询排除 `Watchdog` 断流、Ruler 评估漏轮、`memory_limiter` 拒收、TSDB/列式库拒写与同云网络共因死点，再联查前 `30 min` 变更事件。
+- **全书 `22` 篇 `264` 项检查均摊收敛至四个工程维度（每维 `66` 项）**。无论底层从 Prometheus 单机演进到 Mimir/ClickHouse 列式底座与万卡 DCGM 遥测，所有门禁始终在解四件事：信号保真与口径（`66` 项）、采集背压与隔离（`66` 项）、高基数与存储引擎（`66` 项）、信噪比与单位成本（`66` 项）。
+- **过半观测面二次故障源于值班员带副作用的诊断动作**。对高基数过载的 Prometheus 敲未锚定正则全表扫描会拉满 `50M` 样本上限；OOM 死循环时盲删 `wal/` 会抹平全部燃烧率基线；向生产 Go 服务挂载内核 `uretprobe` 会在 `2 KiB` 协程扩栈时写坏栈内存导致宿主进程 `SIGSEGV` 崩溃。
+- **`18` 起监控故障案例表明：与生产共享底座的监控最易在故障发生时同步失效**。从 `2017` AWS S3 状态页绿灯图标存于故障 S3、`2021` Slack 在监控降级期自动扩容 `1,200` 台节点、`2021` Meta BGP 撤回锁死带内 NOC 与机房门禁、`2023` Datadog 多区域中断约 `27 h`，到 Coinbase 单一监控供应商年账单升至 `$6500 万`，根治路径在于异构带外解耦、缺数静态保持（Fail-Static）与入口硬配额。
 
 | 章 | 解决的值班与治理问题 | 核心产出资产 |
 |---|---|---|
-| 第 1 章 | 前 `60 s` 怎样验明遥测可信度？`264` 项检查按四维如何分布？哪些命令严禁触碰？ | `0-60 s` 六步自检法、`264` 项四维总表、八大高危禁令表 |
+| 第 1 章 | 前 `60 s` 怎样验明遥测可信度？`264` 项检查按四维如何分布？哪些命令不宜触碰？ | `0-60 s` 六步自检法、`264` 项四维总表、八大高危禁令表 |
 | 第 2 章 | 构建、灰度、值班、巡检四个阶段各查什么？`OBS-01`–`OBS-20` 首选探针是什么？ | 四阶段 `264` 项分流矩阵、`OBS-01`–`OBS-20` 首选第一探针速查表 |
 | 第 3 章 | 假绿灯、P99 失真、采集 OOM、断链 `404`、万卡空转与账单失控怎样两步定界？ | 六大疑难症状二分检索树、只读诊断命令链与算术阈值 |
-| 第 4 章 | `2012`–`2024` 年 `18` 起公开监控失明、观测雪崩与成本冲击如何引爆与止血？ | `18` 起公开案例复盘卡（根因机制、定量代价与工程防线） |
-| 第 5 章 | 怎样按失明深度与反噬半径给 `18` 起事故建立系统性免疫架构？ | 四象限防御矩阵、四大架构解耦硬铁律 |
+| 第 4 章 | `2012`–`2024` 年 `18` 起监控故障、遥测过载与成本失控案例如何触发与止血？ | `18` 起故障案例卡（公开事故与典型模式、定量代价与防线） |
+| 第 5 章 | 怎样按失明深度与反噬半径给 `18` 起故障案例建立系统性防御架构？ | 四象限防御矩阵、四条架构解耦准则 |
 | 第 6 章 | 每季度怎样通过故障注入与账单对账验证可观测底座未退化？ | 五步季度防御闭环、`12` 项全局可观测性季度审计 Runbook |
 
 ---
@@ -72,7 +72,7 @@ $ clickhouse-client -q "SELECT service, change_type, rollback_url, suspicion_sco
 | 信号保真与口径（`66`：`60`+`6`） | `01`(`12`)、`02`(`8`)、`09`(`8`)、`13`(`10`)、`16`(`6`)、`17`(`6`)、`19`(`10`) + `21/22`(`6`) | 禁分位数求均值；`DDSketch` 误差 `≤ 1.0%`；`traceparent` `55 B`；`rate` 窗 `≥ 4×` 间隔；`99.9%` SLO 双窗 `14.4x`；拨测 `3-of-5` 与 CORS 预检；拆 `TTFT`/`TPOT` | `OBS-01/02/09`、`13/16/17/19` |
 | 采集背压与隔离（`66`：`60`+`6`） | `02`(`4`)、`03`(`12`)、`04`(`12`)、`05`(`12`)、`10`(`8`)、`13`(`2`)、`14`(`10`) + `21/22`(`6`) | `memory_limiter` 锁 `75%` + `80%` `GOMEMLIMIT`；`50 GiB` WAL 撑 `2.84 h`；eBPF CPU `< 2.0%`，剖析 `99 Hz` `< 1.0%`；日志 `8192` 槽 + RE2；DMS `180 s` 寻呼 | `OBS-03/04/05`、`10/14` |
 | 高基数与存储引擎（`66`：`60`+`6`） | `06`(`12`)、`07`(`12`)、`08`(`12`)、`09`(`4`)、`10`(`4`)、`11`(`10`)、`12`(`6`) + `21/22`(`6`) | Gorilla `1.2`–`2.2 B/sample`；`sample_limit ≤ 15,000`；扇出 `K ≤ 32`；列式压缩 `10x-20x`、Bloom 跳过 `≥ 99.18%`；尾采窗 `15 s` + `80%` 内存软墙 | `OBS-06/07/08`、`11/12` |
-| 信噪比与单位成本（`66`：`60`+`6`） | `11`(`2`)、`12`(`6`)、`14`(`2`)、`15`(`12`)、`16`(`6`)、`17`(`6`)、`18`(`12`)、`19`(`2`)、`20`(`12`) + `21/22`(`6`) | `Exemplar ≤ 128` 字符 `45 s` 四跳定界；金丝雀 `p < 0.01` 且 `Cohen d ≥ 0.20`；看板 `L0-L2` 首屏 `≤ 7` 图；万卡 DCGM `100 ms` 采样；零查询 `< 20%` | `OBS-15/16/17`、`18/19/20` |
+| 信噪比与单位成本（`66`：`60`+`6`） | `11`(`2`)、`12`(`6`)、`14`(`2`)、`15`(`12`)、`16`(`6`)、`17`(`6`)、`18`(`12`)、`19`(`2`)、`20`(`12`) + `21/22`(`6`) | `Exemplar ≤ 128` 字符 `45 s` 四跳定界；金丝雀 `p < 0.01` 且 `Cohen d ≥ 0.20`；看板 `L0-L2` 首屏 `≤ 6` 图；万卡 DCGM `100 ms` 采样；零查询 `< 20%` | `OBS-15/16/17`、`18/19/20` |
 
 ### 1.3 观测排障严禁触碰的八大高危反模式红线
 
@@ -97,7 +97,7 @@ $ clickhouse-client -q "SELECT service, change_type, rollback_url, suspicion_sco
 
 | 运行阶段 | 项数占比 | 拦截载体 | 跨篇必查门禁提要 |
 |---|---|---|---|
-| ① 构建准入期（`CI / Webhook`） | `72` 项（`27.3%`） | CI Linter、准入控制器 | 禁公共库引 `otel-sdk`（`02`）；保 `.eh_frame`/FP 与 `20 B` `BuildID`（`14`）；`rate` 窗 `≥ 4×` 间隔且零 `irate`（`09`）；首置 `memory_limiter`（`03`）；全配 `sample_limit`（`07`）；禁 PCRE 强制 RE2（`10`）；L0 首屏 `≤ 7` 图（`17`） |
+| ① 构建准入期（`CI / Webhook`） | `72` 项（`27.3%`） | CI Linter、准入控制器 | 禁公共库引 `otel-sdk`（`02`）；保 `.eh_frame`/FP 与 `20 B` `BuildID`（`14`）；`rate` 窗 `≥ 4×` 间隔且零 `irate`（`09`）；首置 `memory_limiter`（`03`）；全配 `sample_limit`（`07`）；禁 PCRE 强制 RE2（`10`）；L0 首屏 `≤ 6` 图（`17`） |
 | ② 灰度放量期（`Canary`） | `44` 项（`16.7%`） | Kayenta / Argo Rollouts | 同秒同 AZ `Fresh Baseline` 消 `+35%` 潮汐（`16`）；`p < 0.01` 叠 `Cohen d ≥ 0.20` 与 `n ≥ 331`（`16/22`）；红蓝差分火焰图退化 `≤ +5.0%`（`14`）；Ingester 单 AZ 串行保 `W=2`（`08`）；动态规则锁 `≤ 5%` 单元（`16`） |
 | ③ 值班五分钟（`On-Call`） | `84` 项（`31.8%`） | 战情一键脚本、Runbook | 前 `60 s` 六件套；点 `Exemplar` `45 s` 四跳直达慢 Span、火焰图与 K8s 事件（`15`）；`/status/tsdb` 抓毒丸热加载 `relabel`（`07`）；`DIFF` 剥离 `RiskRatio ≥ 10x` 故障切片（`16`）；万卡 `100 ms` PFC 与慢卡隔离（`18`） |
 | ④ 周期治理期（`FinOps / Drill`） | `64` 项（`24.2%`） | 月度对账单、季度演练 | 异构 DMS `180 s` 寻呼与 `60 s` 静态状态页演练（`05/21`）；`bpffs` `5 s` 卸载实测（`04`）；清满 `30 d` 僵尸开关（`16`）；砍 `30 d` 零查询指标（`< 20%`）压总账单 `< 8%` 基建占比（`20`）；核三级降采样阶梯（`08`） |
@@ -139,7 +139,7 @@ $ clickhouse-client -q "SELECT service, change_type, rollback_url, suspicion_sco
 | [OBS-14 · 全集群持续剖析](./14-continuous-profiling-ebpf.md) | 采集背压 | 火焰图满屏 `[unknown]` 断栈 | `readelf -S /proc/<pid>/exe \| grep eh_frame` | 质数 `99 Hz` 总 CPU `< 1.0%` [[14]](https://www.brendangregg.com/blog/2024-03-17/the-return-of-the-frame-pointers.html)；全带 `20 B` `BuildID` 与 FP |
 | [OBS-15 · 多维信号一跳闭环](./15-exemplars-signal-correlation.md) | 信噪比成本 | 见毛刺找不到 Trace 或 `404` | `Accept: application/openmetrics-text` 查散点 | `Exemplar ≤ 128` 字符 [[13]](https://github.com/prometheus/OpenMetrics/blob/main/specification/OpenMetrics.md)，缓冲 `≥ 60 min`，`45 s` 四跳闭环 |
 | [OBS-16 · 变更感知与定界](./16-change-aware-triage.md) | 信噪比成本 | 连环超时风暴；金丝雀误报 | 查 `change_events`；跑 `arith.py cohen_d` | `score ≥ 0.60` 先回滚；须 `p < 0.01` 且 `|d| ≥ 0.20` [[15]](https://doi.org/10.1037/0033-2909.112.1.155) |
-| [OBS-17 · 战情看板认知负荷](./17-dashboard-cognitive-load.md) | 信噪比成本 | 图表过载；均值掩盖单区故障 | 审 L0 图数、零基线与步长对齐 | `L0-L2` 分层（L0 `≤ 7` 图）；禁双 Y 轴与二次平滑 |
+| [OBS-17 · 战情看板认知负荷](./17-dashboard-cognitive-load.md) | 信噪比成本 | 图表过载；均值掩盖单区故障 | 审 L0 图数、零基线与步长对齐 | `L0-L2` 分层（L0 `≤ 6` 图）；禁双 Y 轴与二次平滑 |
 
 #### 2.2.5 AI 遥测与成本治理层（`OBS-18`–`OBS-20`，共 `36` 项，外加索引 `24` 项）
 
@@ -194,36 +194,38 @@ $ curl -sG "$PROM_URL/api/v1/query_exemplars" --data-urlencode 'query=http_reque
 
 ### 3.6 症状 ⑥：可观测平台月度账单突破基础设施总预算 `15%`
 
-账单破 `15%` 红线时按单价链路砍三处纯噪音：
-1. **清退 `60%` 零查询僵尸指标**：生产超 `60%` 高基数序列 `30 d` 零查询；清退 `80%` 废标叠动态降采样可将占比压回 `6.30%`（`arith.py obs_roi 1200000 180000 60 80 25`，[OBS-20](./20-observability-finops.md)）。
+账单破 `15%` 红线时按单价链路削减三处高成本噪音：
+1. **清退 `60%` 零查询僵尸指标**：生产超 `60%` 高基数序列 `30 d` 零查询；清退 `80%` 废标叠动态降采样可将占比压回 `5.85%`（`arith.py obs_roi 1200000 180000 60 80 25`，[OBS-20](./20-observability-finops.md)）。
 2. **消除跨可用区未压缩流量税**：`10 TB/day` 裸推跨 AZ 光流量费即 `$3,000/mo`，同区路由 + `8:1` ZSTD 压缩后全链路降至 `$1,237.50/mo`（`arith.py log_cost 10 30 8 23 0.01`，[OBS-11](./11-columnar-log-engines.md)）。
 3. **封顶错误风暴尾采与迁列式库**：用 `composite` 锁死尾采总速率，全文倒排迁稀疏列式省 `60%`–`80%` 存储（[OBS-12](./12-distributed-tracing-sampling.md)）。
 
 ---
 
-## 第 4 章 · 18 起著名公开监控失明、遥测雪崩与账单失控案例库（`2012`–`2024`）
+## 第 4 章 · 18 起监控故障、遥测过载与成本失控案例库（`2012`–`2024`）
 
-横跨 `2012-2017`、`2018-2020`、`2021-01~10`、`2021-12~2022`、`2023-03` 至 `2023-2024` 六个阶段，全球基础设施公开披露的 `18` 起标志性可观测事故清晰勾勒出故障重心的迁移：早期死于开关盲区与绿灯缓存，中期困于高基数 OOM 与带内共因失明，近年则演变为控制面跨区耦合、多区域遥测 SaaS 瘫痪与千万美元级账单危机：
+> 说明：本章案例 ①–⑧、⑫、⑯、⑰ 引自公开披露的事故复盘报告、监管文件或技术论文；案例 ⑨–⑪、⑬–⑮、⑱ 按对应组件官方文档与本书算术模型归纳自典型生产故障模式，具体倍数与参数为示意，不指代单次公开事故。
 
-![十二年 18 起公开监控事故从部署盲区演进至多云与成本危机](assets/21-observability-runbook-index/fig-05.svg)
+横跨 `2012-2017`、`2018-2020`、`2021-01~10`、`2020-11~2021-12`、`2023-03` 至 `2023-2024` 六个阶段，这 `18` 起公开事故与典型生产故障模式勾勒出可观测性风险重心的迁移：早期聚焦开关盲区与状态页死点，中期受困于高基数 OOM 与带内共因失明，近年则演变为控制面单机房耦合、多区域遥测 SaaS 中断与千万美元级账单治理：
 
-### 4.1 组一：共因死点、带内自锁与缺数误扩容（案例 ①–⑤）
+![十二年 18 起监控故障案例从部署盲区演进至多云与成本治理](assets/21-observability-runbook-index/fig-05.svg)
 
-监控、SSO、状态页或扩缩容控制器一旦与生产共享底座，故障瞬间便会同步致盲并反向放大雪崩：
+### 4.1 组一：共因死点、带内自锁与监控降级期误扩容（案例 ①–⑤）
+
+监控、SSO、状态页或扩缩容控制器一旦与生产共享底座，故障发生时易同步致盲并放大影响半径：
 
 ![监控平面与生产共享底座时，单次拥塞会同时制造失明与误扩容](assets/21-observability-runbook-index/fig-06.svg)
 
-1. **① `2017-02-28` AWS S3 `us-east-1` 状态页绿灯图标存于故障 S3 被 CDN 缓存致全绿失明** [[17]](https://aws.amazon.com/message/41926/)：运维误摘过半索引节点引发 S3 雪崩；而 Service Health Dashboard 的红绿灯图标恰存于同区 S3，无法写入红灯且 CDN 持续命中旧绿灯缓存。防线：外部状态页托管于异构云静态边缘与双 Anycast DNS，支持蜂窝网 `60 s` 推送（[OBS-05](./05-meta-monitoring-plane.md)）。
-2. **② `2021-12-07` AWS `us-east-1` 私有骨干网络扩容拥塞，CloudWatch 与排障控制台集体失明** [[18]](https://aws.amazon.com/message/12721/)：自动化扩容引发主干私有网大规模拥塞，不仅冲垮内部 DNS，更令同网平面的 CloudWatch 告警与运维诊断工具全部失联逾 `7 h`。防线：元监控与应急带外跳板物理隔离于生产 VPC/私有网，采用独立 ASN 与静态 IP 表（[OBS-05](./05-meta-monitoring-plane.md)）。
-3. **③ `2021-10-04` Meta 骨干网 BGP 全量撤回切断 DNS，锁死带内 NOC、SSO（`504`）与机房门禁** [[19]](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/)：路由器审计缺陷撤回全球 BGP 宣告令权威 DNS 离线；内部 NOC 大盘、排障工具与机房联网门禁强依赖内部 DNS 与统一 SSO（断网即报 `504`），最终现场破门接串口耗时近 `6 h` 恢复。防线：预置硬件密钥保护的本地破窗只读账户，门禁与串口严禁单点依赖带内 SSO（[OBS-05](./05-meta-monitoring-plane.md)）。
-4. **④ `2021-01-04` Slack 监控丢包致样本缺失 `> 80%`，扩缩容在 `15 min` 盲拉 `1500` 节点打爆后端** [[20]](https://slack.engineering/slacks-outage-on-january-4th-2021/)：跨区网络丢包令 Prometheus 抓取丢失 `> 80%` 样本；扩缩控制器未核样本完整度，误判容量不足在 `15 min` 狂拉逾 `1500` 台节点耗尽连接池触发重试风暴。防线：异构云设 `180 s` DMS 心跳；控制器遇空向量或缺数 `> 20%` 强制静态保持（Fail-Static，[OBS-05](./05-meta-monitoring-plane.md)）。
-5. **⑤ `2012-08-01` Knight Capital 漏升第 `8` 台节点激活废弃开关，`45 min` 盲飞巨亏 `$4.6 亿`** [[21]](https://www.sec.gov/litigation/admin/2013/34-70694.pdf)：新路由复用停用 `8` 年的旧开关，手工漏升第 `8` 台服务器激活死代码狂发错单；因缺二进制对账与订单速率熔断告警，失控 `45 min` 亏损 `$4.6 亿`。防线：全量接入变更事件流核验集群 `BuildID` 一致性，满 `30 d` 旧开关强制清退（[OBS-16](./16-change-aware-triage.md)）。
+1. **① `2017-02-28` AWS S3 `us-east-1` 状态页绿灯图标存于故障 S3 致面板持续显绿（`4 h 17 min`）** [[17]](https://aws.amazon.com/message/41926/)：运维调试计费慢查时误摘超预期数量的索引节点引发 S3 中断 `4 h 17 min`；而 Service Health Dashboard 的各服务红绿灯图标文件恰存储在 `us-east-1` S3 自身上，导致状态页长期无法刷新为红灯。防线：外部状态页托管于异构云静态边缘与双 Anycast DNS，支持蜂窝网 `60 s` 推送（[OBS-05](./05-meta-monitoring-plane.md)）。
+2. **② `2021-12-07` AWS `us-east-1` 内部骨干网拥塞（及 `2020-11-25` Kinesis 故障）致 CloudWatch 与排障工具受阻** [[18]](https://aws.amazon.com/message/12721/) [[31]](https://aws.amazon.com/message/11201/)：`2021-12` 自动化扩容触发主干内部网络大规模拥塞约 `7 h`，冲击内部 DNS 并令同网平面的 CloudWatch 与内部运维工具受阻（此前 `2020-11-25` Kinesis 前端线程耗尽亦曾导致依赖它的 CloudWatch 指标大面积进入 `INSUFFICIENT_DATA` 且状态页无法自动更新）。防线：元监控与应急带外跳板物理隔离于生产私有网，采用独立 ASN 与静态 IP 表（[OBS-05](./05-meta-monitoring-plane.md)）。
+3. **③ `2021-10-04` Meta 骨干网 BGP 全量撤回切断 DNS，锁死带内 NOC、SSO（`504`）与机房门禁** [[19]](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/)：路由器审计缺陷撤回全球 BGP 宣告令权威 DNS 离线；内部 NOC 大盘、排障工具与机房联网门禁强依赖内部 DNS 与统一 SSO（断网即报 `504`），最终现场进入机房接串口耗时近 `6 h` 恢复。防线：预置硬件密钥保护的本地破窗只读账户，门禁与串口不得单点依赖带内 SSO（[OBS-05](./05-meta-monitoring-plane.md)）。
+4. **④ `2021-01-04` Slack 跨网丢包令监控降级，自动扩容在 `15 min` 拉起 `1,200` 台节点压垮配额（约 `5 h`）** [[20]](https://slack.engineering/slacks-outage-on-january-4th-2021/)：AWS Transit Gateway 丢包同时造成内部监控面板/告警失真与 Web 层线程阻塞饱和；自动扩缩容在 `15 min` 内拉起 `1,200` 余台服务器，耗尽 `provision-service` 文件描述符与数据库/连接配额，中断约 `5 h`。防线：异构云设 `180 s` DMS 心跳；扩缩控制器设速率上限且遇空向量或缺数 `> 20%` 时静态保持（Fail-Static，[OBS-05](./05-meta-monitoring-plane.md)）。
+5. **⑤ `2012-08-01` Knight Capital 漏升第 `8` 台节点激活废弃代码，`45 min` 亏损逾 `$4.6 亿`** [[21]](https://www.sec.gov/files/litigation/admin/2013/34-70694.pdf)：SMARS 新路由复用停用多年的 `Power Peg` 标志位，手工漏升第 `8` 台服务器激活旧代码高频发单；因缺部署版本对账与订单速率熔断告警，失控 `45 min` 造成逾 `$4.6 亿` 交易亏损（SEC `34-70694`）。防线：全量接入变更事件流核验集群 `BuildID` 一致性，满 `30 d` 旧开关及时清退（[OBS-16](./16-change-aware-triage.md)）。
 
-### 4.2 组二：控制面断电、日志流水线积压与遥测 SaaS 全球瘫痪（案例 ⑥–⑧）
+### 4.2 组二：控制面单机房断电、日志缓冲溢出与遥测 SaaS 多区域中断（案例 ⑥–⑧）
 
-6. **⑥ `2023-11-02` Cloudflare 北美核心机房（PDX）断电叠加同域耦合，控制面与日志分析中断逾 `36 h`** [[22]](https://blog.cloudflare.com/post-mortem-on-cloudflare-control-plane-and-analytics-outage/)：俄勒冈三栋同电力域数据中心接连断电；全球边缘虽正常转发，但集中于该区域的 ClickHouse/Kafka 日志底座、Logpush 与控制面 API 全面离线。防线：观测中心跨独立地理大区部署，边缘保留本地核心 SLO 评估通道（[OBS-08](./08-distributed-tsdb-ha.md)）。
-7. **⑦ `2022-11` Cloudflare 控制面与日志管道拥塞积压，客户监控面板滞后数小时** [[23]](https://blog.cloudflare.com/tag/post-mortem/)：核心聚合队列在流量洪峰期发生背压积压，边缘持续重传导致客户侧实时监控面板长时段断档。防线：看板显式展示摄入水印延迟，网关挂 `50 GiB` 本地队列并以 `≤ 2.5x` 限速回放（[OBS-03](./03-collector-pipeline-backpressure.md)）。
-8. **⑧ `2023-03-08` Datadog 升级触发 Cilium / 内核网络冲突，全球多区域遥测瘫痪 `> 12 h`** [[24]](https://www.datadoghq.com/blog/engineering/2023-03-08-service-disruption-postmortem/)：系统安全补丁与 Cilium eBPF 路由冲突令美欧亚多区节点断联，数万家依赖单 SaaS 的企业失去摄入与告警投递 `> 12 h`。防线：生死级 SLO 保留边缘极简 Prometheus + 异构云黑盒拨测双轨逃生通道（[OBS-05](./05-meta-monitoring-plane.md)）。
+6. **⑥ `2023-11-02` Cloudflare 北美核心机房（`PDX-04`）断电暴露单点依赖，控制面与日志分析受影响约 `40 h`** [[22]](https://blog.cloudflare.com/post-mortem-on-cloudflare-control-plane-and-analytics-outage/)：俄勒冈州 Hillsboro 单栋第三方机房（Flexential `PDX-04`）发生电源故障并切换失败；全球边缘虽正常转发，但未设灾备接管的单机房 ClickHouse/Kafka 日志集群与控制面高可用依赖受阻，核心 API 约 `6 h` 切往灾备、全量恢复历时约 `40 h`。防线：观测中心与流式总线跨独立地理大区冗余，边缘保留本地核心 SLO 评估通道（[OBS-08](./08-distributed-tsdb-ha.md)）。
+7. **⑦ `2024-11-14` Cloudflare `Logfwdr` 空配置缺陷引发缓冲积压，`3.5 h` 内丢失约 `55%` 客户日志** [[23]](https://blog.cloudflare.com/cloudflare-incident-on-november-14-2024-resulting-in-lost-logs/)：配置异常向边缘下发空白限流文件，`Logfwdr` 误走 Fail-Open 全量转发令上游 `Buftee` 缓冲膨胀 `40x`（达 `40M` 缓冲）并触发丢弃，约 `3.5 h` 内丢失 `55%` 待推送日志。防线：空配置拒绝生效（Fail-Static），看板展示摄入水印延迟，网关挂 `50 GiB` 本地队列并以 `≤ 2.5x` 限速回放（[OBS-03](./03-collector-pipeline-backpressure.md)）。
+8. **⑧ `2023-03-08` Datadog 系统自动升级冲掉 Cilium 路由，`US1/EU1` 等 `5` 区域遥测中断约 `27 h`** [[24]](https://www.datadoghq.com/blog/2023-03-08-multiregion-infrastructure-connectivity-issue/)：Ubuntu 22.04 节点自动执行 `systemd` 安全补丁重启 `systemd-networkd`，清空 Cilium CNI 路由规则令 `US1/EU1/US3/US4/US5` 五个区域的 Kubernetes 集群网络中断，客户遥测摄入与告警投递历时约 `27 h` 方全部恢复。防线：核心 SLO 保留边缘极简 Prometheus + 异构云黑盒拨测双轨逃生通道（[OBS-05](./05-meta-monitoring-plane.md)）。
 
 ### 4.3 组三：高基数 OOM、WAL 回放峰值、合并停摆与列式/正则过载（案例 ⑨–⑬）
 
@@ -231,41 +233,41 @@ $ curl -sG "$PROM_URL/api/v1/query_exemplars" --data-urlencode 'query=http_reque
 
 ![未设护栏时单点配置失误可将遥测负载与误差瞬时放大百倍](assets/21-observability-runbook-index/fig-07.svg)
 
-9. **⑨ `2018`–`2020` GitLab Prometheus 遭遇 `1200x` 基数爆炸与 `360x` 子查询扫描连续 `OOMKilled`** [[25]](https://gitlab.com/gitlab-com/runbooks/-/tree/master/docs/prometheus)：动态路由拼入 UID 将万级序列放大 `1200x` 破千万级，叠加大盘对 `200k` 序列跑 `[1h:10s]` 子查询（较 `60 s` 预聚合放大 `360x`）打爆内存（另有 `5 min` 短命任务在 `2 h` 驻留 `24` 批死序列致 `25x` Churn，及 `(100,1000]ms` 宽桶 `9.55x` / `855.0%` 插值过冲）。防线：锁死 `sample_limit`、路由归一化、三级预聚合与 `50M` 样本熔断（[OBS-07](./07-cardinality-explosion.md)、[OBS-09](./09-promql-recording-burnrate.md)）。
-10. **⑩ `2020`–`2022` Cortex / Mimir Ingester 同批重启撞上 `2.5x` WAL 回放峰值击穿法定数** [[9]](https://grafana.com/docs/mimir/latest/configure/configuration-parameters/)：Ingester 重启回放 WAL 重建索引时堆峰值达稳态 `2.5x`；未配 `80%` `GOMEMLIMIT` 且跨区并发滚动令两副本同陷 OOM，击穿 `W=2` 致写入雪崩。防线：稳态 RSS `≤ 55%`、设 `80% GOMEMLIMIT`、开停机快照并按单 AZ 串行滚动（[OBS-06](./06-tsdb-gorilla-internals.md)、[OBS-08](./08-distributed-tsdb-ha.md)）。
-11. **⑪ `2019`–`2021` Thanos Compactor 重叠块触发 `halted=1` 停摆，扇出慢尾放大 `47.4x`** [[10]](https://thanos.io/tip/components/compact.md/)：边缘误开本地合并上传重叠块令 Compactor 自保停机，S3 堆积数万碎块迫使单查跨 `64` 分片扇出，单分片 `1%` 慢尾将根超时率推至 `47.44%`（约 `47.4x`）。防线：边缘锁固定 `2h` 块，监控 `compact_halted == 0`，控分片 `K ≤ 32`（[OBS-08](./08-distributed-tsdb-ha.md)）。
-12. **⑫ `2019-07-02` Cloudflare（及日志管线）PCRE 灾难回溯钉死 `100%` CPU 阻塞全网 `27 min`** [[26]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)：含嵌套量词的正则直推全球触发指数回溯，将解析核打满 `100%` 达 `27 min`。防线：日志与网关全面清退 PCRE 改用线性 RE2 配 `16 KiB` 截断，规则先走 `≤ 5%` 金丝雀单元（[OBS-10](./10-log-collection-schema.md)）。
-13. **⑬ `2021`–`2023` ClickHouse 日志库微批直写冲破 `300` Part 拒写，雪崩期报错断流** [[11]](https://clickhouse.com/docs/en/optimize/sparse-primary-indexes)：无攒批高频微写令单分区活跃目录冲破 `300` 硬红线触发 `Too many parts` 拒写。防线：网关攒批 `1`–`5 s` 或开 `async_insert=1`，活跃 Part `> 150` 提前寻呼（[OBS-11](./11-columnar-log-engines.md)）。
+9. **⑨【典型模式】Prometheus / Mimir 高基数标签膨胀（`1200x`）与大跨度子查询（`360x`）引发 `OOMKilled`** [[25]](https://gitlab.com/gitlab-com/runbooks/-/blob/master/docs/mimir/getting-started.md)：动态路由拼入 UID 可将万级序列放大 `1200x` 破千万级，叠加大盘对 `200k` 序列跑 `[1h:10s]` 子查询（较 `60 s` 预聚合放大 `360x`）撑满内存（另有 `5 min` 短命任务在 `2 h` 驻留 `24` 批旧序列致 `25x` Churn，及 `(100,1000]ms` 宽桶 `9.55x` / `855.0%` 插值过冲）。防线：锁死 `sample_limit`、路由归一化、三级预聚合与 `50M` 样本上限（[OBS-07](./07-cardinality-explosion.md)、[OBS-09](./09-promql-recording-burnrate.md)）。
+10. **⑩【典型模式】Cortex / Mimir Ingester 同批重启撞上 `2.5x` WAL 回放峰值击穿法定数** [[9]](https://grafana.com/docs/mimir/latest/configure/configuration-parameters/)：Ingester 重启回放 WAL 重建索引时堆峰值可达稳态 `2.5x`；未配 `80%` `GOMEMLIMIT` 且跨区并发滚动易令两副本同陷 OOM，击穿 `W=2` 导致拒写。防线：稳态 RSS `≤ 55%`、设 `80% GOMEMLIMIT`、开停机快照并按单 AZ 串行滚动（[OBS-06](./06-tsdb-gorilla-internals.md)、[OBS-08](./08-distributed-tsdb-ha.md)）。
+11. **⑪【典型模式】Thanos Compactor 重叠块触发 `halted=1` 停摆，扇出慢尾放大 `47.4x`** [[10]](https://thanos.io/tip/components/compact.md/)：边缘误开本地合并上传重叠块会令 Compactor 自保停机，S3 堆积数万碎块迫使单查跨 `64` 分片扇出，单分片 `1%` 慢尾可将根超时率推至 `47.44%`（约 `47.4x`）。防线：边缘锁固定 `2h` 块，监控 `compact_halted == 0`，控分片 `K ≤ 32`（[OBS-08](./08-distributed-tsdb-ha.md)）。
+12. **⑫ `2019-07-02` Cloudflare WAF 正则表达式灾难回溯占满 `100%` CPU 中断流量 `27 min`** [[26]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)：含 `.*(?:.*=.*)` 的规则未经灰度直推全球触发指数级回溯（该引擎同构风险亦常见于基于 PCRE 的日志解析管线），将全球边缘 CPU 占满 `100%` 达 `27 min`。防线：日志与网关清退回溯正则改用线性时间 RE2 配 `16 KiB` 截断，规则先走 `≤ 5%` 金丝雀单元（[OBS-10](./10-log-collection-schema.md)）。
+13. **⑬【典型模式】ClickHouse 日志库微批直写突破 `300` Part 门限触发拒写断流** [[11]](https://clickhouse.com/docs/guides/clickhouse/data-modelling/sparse-primary-indexes)：无攒批高频微写会令单分区活跃目录突破默认 `parts_to_throw_insert = 300` 红线触发 `Too many parts` 拒写。防线：网关攒批 `1`–`5 s` 或开 `async_insert=1`，活跃 Part `> 150` 提前寻呼（[OBS-11](./11-columnar-log-engines.md)）。
 
 ### 4.4 组四：探针反噬崩溃、千万美元账单冲击与 AI/跨域盲区（案例 ⑭–⑱）
 
-14. **⑭ `2021`–`2023` Linux 内核 `uretprobe` 挂载 Go 服务篡改 `2 KiB` 协程栈致宿主 `SIGSEGV` 崩溃** [[6]](https://docs.kernel.org/bpf/ringbuf.html)：内核 `uretprobe` 覆写栈返回地址，遇 Go `2 KiB` 协程动态扩栈搬迁时指针失步直接打崩在线服务。防线：对 Go 严禁内核 `uretprobe`，改挂 `RET`（`0xc3`）入口 `uprobe` 并配 `5 s` `bpffs` 熔断开关（[OBS-04](./04-ebpf-zero-code-telemetry.md)）。
-15. **⑮ `2020`–`2023` 容器微服务同步狂写 `stdout` 塞满 `64 KiB` 管道，反向挂死全部业务线程** [[5]](https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/memorylimiterprocessor/README.md)：异常风暴同步直写 `fd=1` 填满内核 `64 KiB` 管道缓冲，宿主机刷盘抖动即挂死全体工作线程。防线：换 `8192` 槽无锁异步队列，满 `80%` 丢低优日志绝不阻塞业务（[OBS-10](./10-log-collection-schema.md)）。
-16. **⑯ `2023-05` Coinbase `10-K` 披露单一监控供应商年账单飙至 `$6500 万`（`$65M/year`）** [[27]](https://newsletter.pragmaticengineer.com/p/datadog-65m-year-customer)：自由上报高基数标签与未压缩日志且无查询率对账，令单家可观测年费冲上 `$6500 万`。防线：多租户四级配额、清退 `30 d` 零查询指标（`< 20%`）与同 AZ 列式分层，锁总账单 `< 8%` 基建比（[OBS-20](./20-observability-finops.md)）。
-17. **⑰ `2024` Meta Llama 3 `16,384` 卡 H100 `54` 天 `419` 次中断，`15 s` 指标漏检慢卡与微突发** [[28]](https://arxiv.org/abs/2407.21783)：万卡同步下 MTBF 仅 `3.09 h`，传统 `15 s` `GPU-Util` 漏检单卡降频与数十毫秒 PFC 暂停风暴。防线：切 `100 ms` DCGM `SM_ACTIVE`、RDMA 硬件计数与 NCCL 飞行记录仪秒级摘除慢卡（[OBS-18](./18-gpu-rdma-hardware-telemetry.md)）。
-18. **⑱ `2021`–`2024` 前端 RUM 全开 `traceparent` 却漏配网关 `OPTIONS` 预检致生产支付页白屏** [[4]](https://www.w3.org/TR/trace-context/)：跨域注入非简单头 `traceparent` 触发 `OPTIONS` 预检，未放行的网关直接返 `403` 造成生产核心支付页面白屏。防线：网关先行放通预检（缓存 `86400 s`），前端锁死自有 API 域名白名单（[OBS-13](./13-synthetic-rum-blackbox.md)）。
+14. **⑭【典型模式】Linux 内核 `uretprobe` 挂载 Go 服务覆写 `2 KiB` 协程栈致宿主 `SIGSEGV` 崩溃** [[6]](https://docs.kernel.org/bpf/ringbuf.html) [[29]](https://docs.kernel.org/trace/uprobetracer.html)：内核 `uretprobe` 通过替换栈上返回地址注入 trampoline，遇 Go 协程自 `2 KiB` 动态扩栈搬迁时易因栈帧重定位不一致打崩在线服务。防线：对 Go 避免内核 `uretprobe`，改挂函数体内 `RET`（`0xc3`）指令 `uprobe` 并配 `5 s` `bpffs` 熔断开关（[OBS-04](./04-ebpf-zero-code-telemetry.md)）。
+15. **⑮【典型模式】容器微服务同步直写 `stdout` 填满 `64 KiB` 管道，反向阻塞业务线程** [[5]](https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/memorylimiterprocessor/README.md) [[30]](https://man7.org/linux/man-pages/man7/pipe.7.html)：异常高峰同步直写 `fd=1` 填满 Linux 默认 `64 KiB` 管道缓冲后，容器运行时消费抖动会阻塞工作线程 `write()` 系统调用。防线：换 `8192` 槽无锁异步队列，满 `80%` 丢低优日志避免阻塞业务（[OBS-10](./10-log-collection-schema.md)）。
+16. **⑯ `2023-05` Datadog 财报披露单一加密货币客户（Coinbase）年账单达 `$6500 万`（`$65M/year`）** [[27]](https://newsletter.pragmaticengineer.com/p/datadogs-65myear-customer-mystery)：Datadog 2023Q1 财报电话会披露某大客户推进削减前单一供应商年化支出达 `$6500 万`（调查报道确认为 Coinbase），凸显高基数自定义指标与未压缩日志缺乏配额治理时的成本放大效应。防线：多租户四级配额、清退 `30 d` 零查询指标（`< 20%`）与同 AZ 列式分层，控总账单 `< 8%` 基建比（[OBS-20](./20-observability-finops.md)）。
+17. **⑰ `2024` Meta Llama 3 `16,384` 卡 H100 `54` 天 `419` 次中断，常规 `15 s` 指标难以捕捉微突发与慢卡** [[28]](https://arxiv.org/abs/2407.21783)：万卡同步训练有效 MTBF 约 `3.09 h`，粗粒度 `15 s` `GPU-Util` 无法区分真实矩阵运算与 NCCL 屏障轮询，亦易漏采数十毫秒级功率阶跃与 PFC 暂停。防线：切 `100 ms` DCGM `SM_ACTIVE`/`TENSOR_ACTIVE`、RDMA 硬件计数与飞行记录仪快速摘除慢卡（[OBS-18](./18-gpu-rdma-hardware-telemetry.md)）。
+18. **⑱【典型模式】前端 RUM 全开跨域 `traceparent` 却漏配网关 `OPTIONS` 预检导致页面请求被拦截** [[4]](https://www.w3.org/TR/trace-context/)：向跨域请求注入非简单头 `traceparent` 会触发浏览器 CORS `OPTIONS` 预检，未放行该请求头的网关返回 `403/405` 即阻断前端业务调用。防线：网关先行放通预检（缓存 `86400 s`），前端锁定自有 API 域名白名单（[OBS-13](./13-synthetic-rum-blackbox.md)）。
 
 ---
 
-## 第 5 章 · 18 起公开案例四象限防御矩阵与架构解耦准则
+## 第 5 章 · 18 起故障案例四象限防御矩阵与架构解耦准则
 
 ### 5.1 「失明深度 × 生产反噬半径」四象限归档
 
-将上述 `18` 起公开案例按「故障期失明与自锁深度」与「对生产业务或预算的反噬半径」投射至四象限（左上 `4 起`、右上 `5 起`、左下 `5 起`、右下 `4 起`）：
+将上述 `18` 起案例按「故障期失明与自锁深度」与「对生产业务或预算的反噬半径」投射至四象限（左上 `4 起`、右上 `5 起`、左下 `5 起`、右下 `4 起`）：
 
-![按故障失明深度与生产反噬半径四象限归档 18 起公开案例](assets/21-observability-runbook-index/fig-08.svg)
+![按故障失明深度与生产反噬半径四象限归档 18 起故障案例](assets/21-observability-runbook-index/fig-08.svg)
 
-- **右上（共因失明叠生产反噬，`5 起`：② ③ ④ ⑤ ⑱）**：监控掉进与生产相同的私有网/DNS 死点（② ③），或因缺数盲扩 `1500` 节点（④）、缺变更对账 `45 min` 亏 `$4.6 亿`（⑤）、埋点跨域头拦死请求（⑱）。须靠异构带外平面与控制器缺数熔断根治。
-- **左上（失明但业务未连坐，`4 起`：① ⑥ ⑦ ⑧）**：数据面仍转发，但状态页绿灯缓存（①）、机房断电（⑥）、队列积压（⑦）或 SaaS `12 h` 瘫痪（⑧）令团队盲飞。须靠静态状态页、跨大区存储与边缘独立告警兜底。
-- **右下（探针崩溃与账单冲击，`4 起`：⑭ ⑮ ⑯ ⑰）**：Go `uretprobe` 篡改 `2 KiB` 协程栈致崩（⑭）、同步日志塞满 `64 KiB` 管道挂死线程（⑮）、无配额长出 `$6500 万` 账单（⑯）或 `15 s` 漏检慢卡（⑰）。须靠异步非阻塞契约、eBPF 门禁与 FinOps 配额锁死。
-- **左下（引擎过载局部自保，`5 起`：⑨ ⑩ ⑪ ⑫ ⑬）**：高基数 OOM（⑨）、`2.5x` WAL 回放（⑩）、合并停摆（⑪）、PCRE 满核（⑫）与 ClickHouse `300` Part 拒写（⑬）。靠入口限流、`GOMEMLIMIT`、RE2 与微批缓冲即可消化。
+- **右上（共因失明叠生产反噬，`5 起`：② ③ ④ ⑤ ⑱）**：监控掉进与生产相同的私有网/DNS 死点（② ③），或在监控降级期自动扩容 `1200` 台节点（④）、缺变更对账 `45 min` 亏逾 `$4.6 亿`（⑤）、埋点跨域头阻断请求（⑱）。须靠异构带外平面与控制器缺数熔断治理。
+- **左上（失明但业务未连坐，`4 起`：① ⑥ ⑦ ⑧）**：数据面仍转发，但状态页绿灯图标存于故障 S3（①）、单机房断电（⑥）、空配置引发 `55%` 日志丢失（⑦）或 SaaS `27 h` 多区中断（⑧）令团队失去视野。须靠静态状态页、跨大区存储与边缘独立告警兜底。
+- **右下（探针崩溃与账单冲击，`4 起`：⑭ ⑮ ⑯ ⑰）**：Go `uretprobe` 覆写 `2 KiB` 协程栈致崩（⑭）、同步日志填满 `64 KiB` 管道阻塞线程（⑮）、无配额累积 `$6500 万` 年账单（⑯）或 `15 s` 指标漏检慢卡（⑰）。须靠异步非阻塞契约、eBPF 门禁与 FinOps 配额收敛。
+- **左下（引擎过载局部自保，`5 起`：⑨ ⑩ ⑪ ⑫ ⑬）**：高基数 OOM（⑨）、`2.5x` WAL 回放（⑩）、合并停摆（⑪）、正则回溯满核 `27 min`（⑫）与 ClickHouse `300` Part 拒写（⑬）。靠入口限流、`GOMEMLIMIT`、RE2 与微批缓冲即可消化。
 
-### 5.2 从事后救火到架构免疫的四条硬铁律
+### 5.2 从事后救火到架构解耦的四条设计准则
 
-1. **带外异构零共享**：DMS 哨兵、黑盒探针、应急跳板与外部状态页严禁与生产共用云区域、VPC、DNS、CNI 或 SSO。
-2. **缺数静态保持（Fail-Static）**：扩缩容、切流与金丝雀控制器遇空向量、抓取率 `< 80%` 或样本不足时，一律冻结当前拓扑转人工确认。
-3. **探针单向降级**：埋点、异步日志、eBPF 与 Agent 超限时只允许丢弃遥测自身（记 `dropped_total`），严禁阻塞业务或搞崩宿主。
-4. **基数与单价左移**：高维动态键在网关拦截分流至 Exemplar 或列式明细列；新增指标与规则强制接受 `30 d` 查询命中率对账。
+1. **带外异构零共享**：DMS 哨兵、黑盒探针、应急跳板与外部状态页避免与生产共用云区域、VPC、DNS、CNI 或 SSO。
+2. **缺数静态保持（Fail-Static）**：扩缩容、切流与金丝雀控制器遇空向量、抓取率 `< 80%` 或样本不足时，冻结当前拓扑转人工确认。
+3. **探针单向降级**：埋点、异步日志、eBPF 与 Agent 超限时只丢弃遥测自身（记 `dropped_total`），不得阻塞业务或搞崩宿主。
+4. **基数与单价左移**：高维动态键在网关拦截分流至 Exemplar 或列式明细列；新增指标与规则定期接受 `30 d` 查询命中率对账。
 
 ---
 
@@ -294,7 +296,7 @@ $ curl -sG "$PROM_URL/api/v1/query_exemplars" --data-urlencode 'query=http_reque
 
 - 📎 [OBS-00｜索引｜SRE-Observability：地图、篇目与阅读路径](./README.md)：回到全书五个技术世代演进总图与按线上症状定制的跳读路线。
 - 📎 [OBS-22｜索引｜可观测性算术速查：七组公式、适用条件与复算脚本](./22-observability-arithmetic.md)：对排障与治理中用到的 `20` 个定量算子（`DDSketch` 桶数、RingBuf 幂次水位、Series Churn 内存、多窗燃烧率、尾采状态池、`Cohen's d` 与 FinOps ROI）使用 `tools/arith.py` 逐条复算。
-- 📎 兄弟卷 [`SRE-System` SYS-21｜系统排障 Runbook 总表与公开系统级故障案例库](https://zyaochen.github.io/sre-system/21-system-runbook-index.md) 与 [`SRE-Network` NET-21｜网络排障 Runbook 总表与公开网络事故案例库](https://zyaochen.github.io/sre-network/21-runbook-outage-index.md)：当可观测信号完成定界并指向底层 Linux 调度/虚拟内存/NVMe 或 BGP/RoCEv2 转发丢包时无缝下钻。
+- 📎 兄弟卷 [`SRE-System` SYS-21｜系统排障 Runbook 总表与系统级故障案例库](https://zyaochen.github.io/sre-system/21-system-runbook-index/) 与 [`SRE-Network` NET-21｜网络排障 Runbook 总表与公开网络事故案例库](https://zyaochen.github.io/sre-network/21-runbook-outage-index/)：当可观测信号完成定界并指向底层 Linux 调度/虚拟内存/NVMe 或 BGP/RoCEv2 转发丢包时无缝下钻。
 - 📎 兄弟卷 [`SRE-RunBook`](https://zyaochen.github.io/sre-runbook/)：查阅 On-call 轮值升级、事故指挥官（IC）协同机制、无指责复盘文化与混沌工程组织规范。
 
 ## 参考文献
@@ -319,7 +321,7 @@ $ curl -sG "$PROM_URL/api/v1/query_exemplars" --data-urlencode 'query=http_reque
 
 [10] Thanos Authors. Thanos Compactor Halted Conditions & Sharding Guide (2024) [https://thanos.io/tip/components/compact.md/](https://thanos.io/tip/components/compact.md/)
 
-[11] ClickHouse Inc. MergeTree Sparse Indexes, Bloom Filters & Part Limits (2024) [https://clickhouse.com/docs/en/optimize/sparse-primary-indexes](https://clickhouse.com/docs/en/optimize/sparse-primary-indexes)
+[11] ClickHouse Inc. MergeTree Sparse Primary Indexes Guide (2024) [https://clickhouse.com/docs/guides/clickhouse/data-modelling/sparse-primary-indexes](https://clickhouse.com/docs/guides/clickhouse/data-modelling/sparse-primary-indexes)
 
 [12] OpenTelemetry Authors. Tail Sampling Processor (`tailsamplingprocessor`) Guide (2024) [https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/processor/tailsamplingprocessor](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/processor/tailsamplingprocessor)
 
@@ -339,21 +341,27 @@ $ curl -sG "$PROM_URL/api/v1/query_exemplars" --data-urlencode 'query=http_reque
 
 [20] Laura Nolan. Slack's Outage on January 4th 2021 (Slack Engineering, 2021) [https://slack.engineering/slacks-outage-on-january-4th-2021/](https://slack.engineering/slacks-outage-on-january-4th-2021/)
 
-[21] U.S. SEC. In the Matter of Knight Capital Americas LLC (`34-70694`, 2013) [https://www.sec.gov/litigation/admin/2013/34-70694.pdf](https://www.sec.gov/litigation/admin/2013/34-70694.pdf)
+[21] U.S. SEC. In the Matter of Knight Capital Americas LLC (`34-70694`, 2013) [https://www.sec.gov/files/litigation/admin/2013/34-70694.pdf](https://www.sec.gov/files/litigation/admin/2013/34-70694.pdf)
 
-[22] Matthew Prince & John Graham-Cumming. Cloudflare Control Plane Outage (2023) [https://blog.cloudflare.com/post-mortem-on-cloudflare-control-plane-and-analytics-outage/](https://blog.cloudflare.com/post-mortem-on-cloudflare-control-plane-and-analytics-outage/)
+[22] Matthew Prince & John Graham-Cumming. Cloudflare Control Plane and Analytics Outage Post-Mortem (2023) [https://blog.cloudflare.com/post-mortem-on-cloudflare-control-plane-and-analytics-outage/](https://blog.cloudflare.com/post-mortem-on-cloudflare-control-plane-and-analytics-outage/)
 
-[23] Cloudflare Engineering. Control Plane & Logs Pipeline Post-Mortems (2022) [https://blog.cloudflare.com/tag/post-mortem/](https://blog.cloudflare.com/tag/post-mortem/)
+[23] Cloudflare Engineering. Cloudflare Incident on November 14, 2024 Resulting in Lost Logs (2024) [https://blog.cloudflare.com/cloudflare-incident-on-november-14-2024-resulting-in-lost-logs/](https://blog.cloudflare.com/cloudflare-incident-on-november-14-2024-resulting-in-lost-logs/)
 
-[24] Datadog Inc. March 8, 2023 Multi-Region Service Disruption Postmortem (2023) [https://www.datadoghq.com/blog/engineering/2023-03-08-service-disruption-postmortem/](https://www.datadoghq.com/blog/engineering/2023-03-08-service-disruption-postmortem/)
+[24] Datadog Inc. Multi-Region Infrastructure Connectivity Issue Postmortem (2023) [https://www.datadoghq.com/blog/2023-03-08-multiregion-infrastructure-connectivity-issue/](https://www.datadoghq.com/blog/2023-03-08-multiregion-infrastructure-connectivity-issue/)
 
-[25] GitLab Engineering. Prometheus High-Cardinality & TSDB OOM Runbooks (2020) [https://gitlab.com/gitlab-com/runbooks/-/tree/master/docs/prometheus](https://gitlab.com/gitlab-com/runbooks/-/tree/master/docs/prometheus)
+[25] GitLab Engineering. GitLab Observability — Mimir & Prometheus Runbooks (2024) [https://gitlab.com/gitlab-com/runbooks/-/blob/master/docs/mimir/getting-started.md](https://gitlab.com/gitlab-com/runbooks/-/blob/master/docs/mimir/getting-started.md)
 
 [26] John Graham-Cumming. Cloudflare July 2, 2019 Regex Outage Postmortem (2019) [https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)
 
-[27] Gergely Orosz & Coinbase 10-K. Datadog's `$65M/year` Customer Analysis (2023) [https://newsletter.pragmaticengineer.com/p/datadog-65m-year-customer](https://newsletter.pragmaticengineer.com/p/datadog-65m-year-customer)
+[27] Gergely Orosz. Datadog's `$65M/year` Customer Mystery Solved (The Pragmatic Engineer, 2023) [https://newsletter.pragmaticengineer.com/p/datadogs-65myear-customer-mystery](https://newsletter.pragmaticengineer.com/p/datadogs-65myear-customer-mystery)
 
 [28] Abhimanyu Dubey et al. The Llama 3 Herd of Models (`arXiv:2407.21783`, 2024) [https://arxiv.org/abs/2407.21783](https://arxiv.org/abs/2407.21783)
+
+[29] Linux Kernel Documentation. Uprobe-tracer: Uprobe-based Event Tracing (`uretprobe` Return Trampoline) (2024) [https://docs.kernel.org/trace/uprobetracer.html](https://docs.kernel.org/trace/uprobetracer.html)
+
+[30] Michael Kerrisk. `pipe(7)` — Linux Manual Page (65,536-byte Default Pipe Capacity) (2024) [https://man7.org/linux/man-pages/man7/pipe.7.html](https://man7.org/linux/man-pages/man7/pipe.7.html)
+
+[31] AWS. Summary of the Amazon Kinesis Event in the Northern Virginia (`US-EAST-1`) Region (2020) [https://aws.amazon.com/message/11201/](https://aws.amazon.com/message/11201/)
 
 ---
 

@@ -9,7 +9,7 @@
 ## 导读 · 先给结论
 
 - **脱离适用前提套公式比不估算更易制造假安全感**。`histogram_quantile` 假设桶内均匀分布 [[2]](https://prometheus.io/docs/practices/histograms/)，落在 `(1.0, 2.5] s` 宽桶 `80%` 分位时插值得 `2.200 s`，最坏绝对误差 `1.200 s`（超调 `120.0%`）；跨五量级延迟须切至相对误差锁定 `1%` 的 DDSketch（`552` 桶、`4416 B`）[[1]](https://www.vldb.org/pvldb/vol12/p2195-masson.pdf) 或指数型 Native Histogram。
-- **二进制内存（`KiB/MiB/GiB`，$`2^{10}`$）与十进制磁盘/网络计费（`MB/GB/TB`、$`10^9\text{ B}`$）严禁混算**。`10,000,000` 序列 `15 s` 抓取经 Gorilla 压至 `1.366 B/sample` 日落盘为十进制 `78.70 GB/day` [[8]](https://www.vldb.org/pvldb/vol8/p1816-teller.pdf)；OTel Collector 承接 `100,000 spans/s`（`1500 B/span`）跨 `2 s` 批处理与 `10 s` 尾采样窗并乘 `1.25x` GC 余量需二进制 `2145.8 MiB` [[4]](https://opentelemetry.io/docs/collector/Configuration/)；混用会产生 `2.4%`–`9.95%` 偏差。
+- **二进制内存（`KiB/MiB/GiB`，$`2^{10}`$）与十进制磁盘/网络计费（`MB/GB/TB`、$`10^9\text{ B}`$）不得混算**。`10,000,000` 序列 `15 s` 抓取经 Gorilla 压至 `1.366 B/sample` 日落盘为十进制 `78.70 GB/day` [[8]](https://www.vldb.org/pvldb/vol8/p1816-teller.pdf)；OTel Collector 承接 `100,000 spans/s`（`1500 B/span`）跨 `2 s` 批处理与 `10 s` 尾采样窗并乘 `1.25x` GC 余量需二进制 `2145.8 MiB` [[4]](https://opentelemetry.io/docs/collector/configuration/)；混用会产生 `2.4%`–`9.95%` 偏差。
 - **瞬时均值掩盖不了滚动发版期的序列抖动与多节点查询扇出放大**。`500,000` 活跃序列遇 `150%/h` 重建，在 `2.0 h` Head 窗内膨胀 `4.00x` 至 `2,000,000` 条、占 `5.72 GiB` 内存 [[7]](https://prometheus.io/docs/prometheus/latest/storage/)；单分片 `1.0%` 慢查经 `64` 分片聚合后根触尾率升至 `47.44%` [[10]](https://doi.org/10.1145/2408776.2408794)。
 - **成本治理须同步核算跨区网络放大与零查询僵尸税**。`10 TB/d` 日志明文跨区仅 `$0.01/GB` 流量费即达 `$3,000.00/mo`，端到端 `8:1` ZSTD 列式压缩后含 `30 d` 存储总账单压至 `$1,237.50/mo` [[13]](https://www.vldb.org/pvldb/vol17/p3731-schulze.pdf)；清退 `60%` 零查询指标中的 `80%` 叠 `25%` 降采样可将可观测税率从 `15.00%` 压回 `5.85%`。
 
@@ -102,7 +102,7 @@ detect 3.33%, miss 96.67%, Nyquist >= 4.00 Hz, >=2 resets/scrape 2.65%
 
 ### 2.1 OTel Collector 批处理与尾采样驻留内存上限（`collector_mem`）
 
-- **① 数学表达式**：吞吐 $`R`$（`spans/s`）、堆内单 Span 结构体体积 $`B_{\text{mem}}`$（`B`）、批超时 $`T_{\text{batch}}`$（`s`）、尾采样等待窗 $`T_{\text{tail}}`$（`s`）与 GC 余量 $`\gamma_{\text{gc}} \ge 1`$ 下，批缓冲、尾缓冲与容器内存硬限（`MiB`）为 [[4]](https://opentelemetry.io/docs/collector/Configuration/)：
+- **① 数学表达式**：吞吐 $`R`$（`spans/s`）、堆内单 Span 结构体体积 $`B_{\text{mem}}`$（`B`）、批超时 $`T_{\text{batch}}`$（`s`）、尾采样等待窗 $`T_{\text{tail}}`$（`s`）与 GC 余量 $`\gamma_{\text{gc}} \ge 1`$ 下，批缓冲、尾缓冲与容器内存硬限（`MiB`）为 [[4]](https://opentelemetry.io/docs/collector/configuration/)：
 
 $$
 M_{\text{batch}} = \frac{R \cdot T_{\text{batch}} \cdot B_{\text{mem}}}{1024^2}, \qquad M_{\text{tail}} = \frac{R \cdot T_{\text{tail}} \cdot B_{\text{mem}}}{1024^2}, \qquad M_{\text{limit}} = \gamma_{\text{gc}} \big(M_{\text{batch}} + M_{\text{tail}}\big)
@@ -146,7 +146,7 @@ $$
 
 ![网关留足 2145.8 MiB 护栏，50 GiB 磁盘兜底 2.84 小时断网](assets/22-observability-arithmetic/fig-02.svg)
 
-- **③ 适用与失效边界**：严禁无限制全速回放，否则恢复瞬间洪峰会打垮下游存储；低配云盘在小块 `fsync` 下 IOPS 先于带宽触顶。
+- **③ 适用与失效边界**：不宜无限制全速回放，否则恢复瞬间洪峰会压垮下游存储；低配云盘在小块 `fsync` 下 IOPS 先于带宽触顶。
 - **④ 复算与输出**（见 [OBS-03](./03-collector-pipeline-backpressure.md)、[OBS-05](./05-meta-monitoring-plane.md)）：
 
 ```bash
@@ -167,7 +167,7 @@ S_{\text{active}} = \prod_{i=1}^{m} D_i, \qquad M_{\text{head}} = \frac{S_{\text
 $$
 
 - **② 物理口径**：按每条序列 `3072 B` 计，`50` 服务 × `20` 路由 × `12` 状态码 × `80` 实例裂变出 `960,000` 条序列，独占 `2812.5 MiB`（`2.747 GiB`）Head 内存。
-- **③ 适用与失效边界**：稠密乘积为上界；但一旦混入 `uid`、`trace_id` 或未归一 URL 参数，基数呈无界增长瞬间打爆分片。
+- **③ 适用与失效边界**：稠密乘积为上界；但一旦混入 `uid`、`trace_id` 或未归一 URL 参数，基数呈无界增长撑满内存分片。
 - **④ 复算与输出**（见 [OBS-07](./07-cardinality-explosion.md)）：
 
 ```bash
@@ -361,7 +361,7 @@ O_{\text{cpu}}\% = \frac{f_{\text{hz}} \cdot t_{\text{walk}}}{10^9} \times 100\%
 $$
 
 - **② 物理口径**：帧指针回溯单次仅 `1800 ns`（`1.8 μs`）；`1000` 核以 `99 Hz` 采样单核仅耗 `0.0178%`（共 `0.178` 核），按 `32 B` 计上传仅 `3.168 MB/s`。
-- **③ 适用与失效边界**：缺帧指针退回用户态 DWARF 栈内存拷贝时，单次耗时暴涨至 `30–50 μs` 且带宽放大百倍。
+- **③ 适用与失效边界**：缺帧指针退回用户态 DWARF 栈内存拷贝时，单次耗时升至 `30–50 μs` 且带宽放大百倍。
 - **④ 复算与输出**（见 [OBS-14](./14-continuous-profiling-ebpf.md)）：
 
 ```bash
@@ -377,7 +377,7 @@ $$
 s_{\text{pool}} = \sqrt{\frac{(n_1 - 1) s_1^2 + (n_2 - 1) s_2^2}{n_1 + n_2 - 2}}, \quad d = \frac{\mu_2 - \mu_1}{s_{\text{pool}}}, \quad t = \frac{\mu_2 - \mu_1}{\sqrt{e_1 + e_2}}, \quad \nu = \frac{(e_1 + e_2)^2}{\dfrac{e_1^2}{n_1 - 1} + \dfrac{e_2^2}{n_2 - 1}}
 $$
 
-- **② 物理口径**：大样本下微小漂移也会令 $`|t| > 3`$，须要求 $`|t| > 3.0`$ 且 $`|d| \ge 0.5`$ 双门槛同时满足。基线（`20.0 ± 5.0 ms, n=2000`）对比金丝雀（`24.5 ± 6.0 ms, n=500`）得 `Cohen's d +0.863`、`Welch t +15.48`（`df=682.2`），满足自动回滚条件。
+- **② 物理口径**：大样本下微小漂移也会令 $`|t| > 2.58`$（`p < 0.01`），须要求统计显著性（$`|t| > 2.58`$）与效应量（$`|d| \ge 0.20`$ 为小效应门限，$`|d| \ge 0.50`$ 为中效应强判据）双门槛同时满足。基线（`20.0 ± 5.0 ms, n=2000`）对比金丝雀（`24.5 ± 6.0 ms, n=500`）得 `Cohen's d +0.863`、`Welch t +15.48`（`df=682.2`），满足自动回滚条件。
 - **③ 适用与失效边界**：重尾延迟须先做对数变换或配合非参数分位数检验，防止单个极值拉偏均值。
 - **④ 复算与输出**（见 [OBS-16](./16-change-aware-triage.md)）：
 
@@ -409,7 +409,7 @@ E2E 3950.0 ms (50.89 tok/s), KV prefill saved 3840.0 MiB
 
 ### 7.2 零查询僵尸指标清退与可观测性税率收敛（`obs_roi`）
 
-- **① 数学表达式**：月基础设施账单 $`U_{\text{infra}}`$、可观测账单 $`U_{\text{obs}}`$、零查询占比 $`z\%`$、清退覆盖率 $`c\%`$ 与余量降采样节省率 $`s\%`$ 下，初始税率 $`\tau_0\%`$、僵尸浪费 $`U_{\text{waste}}`$、总节省 $`U_{\text{saved}}`$ 与收敛后税率 $`\tau_1\%`$ 为 [[22]](https://grafana.com/docs/grafana-cloud/cost-management-and-billing/reduce-costs/metrics-costs/)：
+- **① 数学表达式**：月基础设施账单 $`U_{\text{infra}}`$、可观测账单 $`U_{\text{obs}}`$、零查询占比 $`z\%`$、清退覆盖率 $`c\%`$ 与余量降采样节省率 $`s\%`$ 下，初始税率 $`\tau_0\%`$、僵尸浪费 $`U_{\text{waste}}`$、总节省 $`U_{\text{saved}}`$ 与收敛后税率 $`\tau_1\%`$ 为 [[22]](https://grafana.com/docs/grafana-cloud/platform/cost-management-and-billing/analyze-costs/reduce-costs/metrics-costs/)：
 
 $$
 \tau_0\% = \frac{U_{\text{obs}}}{U_{\text{infra}}} \times 100\%, \quad U_{\text{waste}} = U_{\text{obs}} \frac{z\%}{100}, \quad U_{\text{saved}} = U_{\text{waste}} \frac{c\%}{100} + \left(U_{\text{obs}} - U_{\text{waste}} \frac{c\%}{100}\right)\frac{s\%}{100}, \quad \tau_1\% = \frac{U_{\text{obs}} - U_{\text{saved}}}{U_{\text{infra}}} \times 100\%
@@ -470,7 +470,7 @@ obs tax 15.00%, zombie waste $108,000/mo, saved $109,800/mo -> new share 5.85%
 - [ ] **8. 配多窗燃烧率与预聚合规则**：跑 `arith.py burn_alert` 与 `recording_speedup`。判据：告警用长短窗 `AND`（`8.64 min` 触发、`4.28 min` 消警）叠最小 QPS 门禁；大盘走预聚合（加速 `2000.0x`）。
 - [ ] **9. 强制日志端侧压缩与跳块索引**：跑 `arith.py log_cost` 与 `bloom_skip 10`。判据：跨区必开 Agent 侧 ZSTD（免除 `$3,000.00/mo` 明文跨区费）；点查配 `10 bits/elem` Bloom 保证 `99.18%` 跳块率。
 - [ ] **10. 核验尾采样路由与拨测正交性**：跑 `arith.py tail_sample` 与 `probe_quorum 3 5 0.02 0.85`。判据：首跳按 `TraceID` 一致性路由并留 `2.86 GiB` 状态池；拨测用跨云跨网 `3-of-5` 表决（误报 `0.0078%`）。
-- [ ] **11. 严守剖析开销与金丝雀双门槛**：跑 `arith.py profile_cpu` 与 `cohen_d`。判据：保留帧指针控 `99 Hz` 开销 `< 0.1%`（`0.0178%`）；回滚须同时满足 `|Welch t| > 3.0` 与 `|Cohen's d| >= 0.5`。
+- [ ] **11. 守住剖析开销与金丝雀双门槛**：跑 `arith.py profile_cpu` 与 `cohen_d`。判据：保留帧指针控 `99 Hz` 开销 `< 0.1%`（`0.0178%`）；回滚须同时满足 `p < 0.01`（`|Welch t| > 2.58`）与 `|Cohen's d| >= 0.20`（中效应量取 `>= 0.50`）。
 - [ ] **12. 拆分 `TTFT/TPOT` 并清退僵尸税**：跑 `arith.py llm_stream` 与 `obs_roi`。判据：独立采集 `TTFT`、`TPOT` 与 KV 命中率；可观测账单占比 `> 8%`（如 `15.00%`）时灰度清退零查询指标压回 `5.85%`。
 
 ---
@@ -478,7 +478,7 @@ obs tax 15.00%, zombie waste $108,000/mo, saved $109,800/mo -> new share 5.85%
 ## 延伸阅读
 
 - 📎 [OBS-00｜索引｜SRE-Observability：地图、篇目与阅读路径](./README.md)：按四个工程维度与五阶段检索全书底层机制。
-- 📎 [OBS-21｜索引｜可观测性排障 Runbook 总表与公开监控失明案例库](./21-observability-runbook-index.md)：黄金十分钟故障分流与监控失明事故复盘。
+- 📎 [OBS-21｜索引｜可观测性排障 Runbook 总表与监控故障案例库](./21-observability-runbook-index.md)：黄金十分钟故障分流与监控故障案例复盘。
 - 📎 [`SRE-System`](https://zyaochen.github.io/sre-system/)：CPU 流水线、M/M/1 排队、CFS 配额节流、NVMe 写放大与千卡训练 Young-Daly 存盘算术。
 - 📎 [`从 0 开始 vLLM`](https://zyaochen.github.io/zero-to-vllm/)：PagedAttention 显存页表、Continuous Batching 调度与推理吞吐边界核算。
 
@@ -490,7 +490,7 @@ obs tax 15.00%, zombie waste $108,000/mo, saved $109,800/mo -> new share 5.85%
 
 [3] Claude E. Shannon. Communication in the Presence of Noise (Proc. IRE, 1949) [https://doi.org/10.1109/JRPROC.1949.232969](https://doi.org/10.1109/JRPROC.1949.232969)
 
-[4] OpenTelemetry Authors. Collector Batch & Memory Limiter Configuration (2024) [https://opentelemetry.io/docs/collector/Configuration/](https://opentelemetry.io/docs/collector/Configuration/)
+[4] OpenTelemetry Authors. Collector Batch & Memory Limiter Configuration (2024) [https://opentelemetry.io/docs/collector/configuration/](https://opentelemetry.io/docs/collector/configuration/)
 
 [5] Linux Kernel. BPF Ring Buffer (`BPF_MAP_TYPE_RINGBUF`) (2024) [https://docs.kernel.org/bpf/ringbuf.html](https://docs.kernel.org/bpf/ringbuf.html)
 
@@ -526,8 +526,8 @@ obs tax 15.00%, zombie waste $108,000/mo, saved $109,800/mo -> new share 5.85%
 
 [21] OpenTelemetry Authors. Semantic Conventions for GenAI (`gen_ai.*`) (2024) [https://opentelemetry.io/docs/specs/semconv/gen-ai/](https://opentelemetry.io/docs/specs/semconv/gen-ai/)
 
-[22] Grafana Labs. Adaptive Metrics & Cardinality FinOps Guide (2024) [https://grafana.com/docs/grafana-cloud/cost-management-and-billing/reduce-costs/metrics-costs/](https://grafana.com/docs/grafana-cloud/cost-management-and-billing/reduce-costs/metrics-costs/)
+[22] Grafana Labs. Adaptive Metrics & Cardinality FinOps Guide (2024) [https://grafana.com/docs/grafana-cloud/platform/cost-management-and-billing/analyze-costs/reduce-costs/metrics-costs/](https://grafana.com/docs/grafana-cloud/platform/cost-management-and-billing/analyze-costs/reduce-costs/metrics-costs/)
 
 ---
 
-上一篇：[OBS-21｜索引｜可观测性排障 Runbook 总表与公开监控失明案例库](./21-observability-runbook-index.md) · [目录](./README.md)
+上一篇：[OBS-21｜索引｜可观测性排障 Runbook 总表与监控故障案例库](./21-observability-runbook-index.md) · [目录](./README.md)

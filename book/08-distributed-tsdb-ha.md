@@ -2,17 +2,17 @@
 
 > **一句话**：单机 Prometheus 靠内存 Head 块与 Gorilla XOR 压缩轻松吞下百万活跃时间线，却在跨集群汇总、双活高可用与年度留存上撞穿物理上限；构建亿级序列分布式 TSDB 的核心，在于拆开有状态写入分片与无状态查询汇聚、靠惩罚窗口或可用区法定数消除副本缺口与双计、用查询前端切分与三级缓存驯服 `64` 分片扇出长尾，并严守 Google Monarch 区域自治原则杜绝跨洋直推原始 Pod 指标。
 >
-> 🎯 **这篇文档解决什么问题**：当业务扩至 `20` 个多云集群、活跃时间线突破 `10,000,000`（`10M`）条且需留存 `365 d` 时，SRE 常陷入三类泥潭：顶层 `/federate` 拉取全量序列导致 `28.61 GiB` 单点 Head 频繁 OOM 且双活样本翻倍；切上 Thanos 或 Mimir 后，一张 `30 d` 范围查询引爆 `64` 台 Store Gateway 的 S3 `GET` 风暴，将单点 `1%` 长尾放大成 `47.44%` 根查询卡顿甚至打崩 Querier；或把边缘原始指标跨洋全量推往中心，月烧 `207.36 TB` 流量且光缆抖动时全局告警失明。本篇拆解三大分布式时序底座的读写分片、块合并去重、扇出熔断算术与多级降采样拓扑。
+> 🎯 **这篇文档解决什么问题**：当业务扩至 `20` 个多云集群、活跃时间线突破 `10,000,000`（`10M`）条且需留存 `365 d` 时，SRE 常陷入三类泥潭：顶层 `/federate` 拉取全量序列导致 `28.61 GiB` 单点 Head 频繁 OOM 且双活样本翻倍；切上 Thanos 或 Mimir 后，一张 `30 d` 范围查询触发 `64` 台 Store Gateway 的 S3 `GET` 风暴，将单点 `1%` 长尾放大成 `47.44%` 根查询卡顿甚至打崩 Querier；或把边缘原始指标跨洋全量推往中心，月烧 `207.36 TB` 流量且光缆抖动时全局告警失明。本篇拆解三大分布式时序底座的读写分片、块合并去重、扇出熔断算术与多级降采样拓扑。
 >
 > 使用方式：第 1 章核算 Federation 崩溃边界并提炼 Google Monarch 区域自治范式；第 2 章横向解剖 Thanos、Grafana Mimir 与 VictoriaMetrics 的复制与索引机制；第 3 章用 `tools/arith.py fanout` 推导尾部放大并落地 Query Frontend 与三级缓存；第 4–5 章给出 `raw → 5m → 1h` 降采样算例与跨区边缘预聚合；线上排障直翻第 6 章 12 条量化 Runbook。文中版本与参数核对于 2026 年 12 月。
 
 ## 导读 · 先给结论
 
-- **顶层 `/federate` 全量拉取原始序列是反模式，千万级规模须转向「区域本地评估」或「读写分片 + 对象存储块合并」**。`20` 个边缘集群各承载 `500,000`（`500k`）条活跃序列时，单集群 Head 仅占 `1.43 GiB`；顶层通过单条 HTTP `/federate` 拉取 `10,000,000` 条序列时，明文响应达 `1.8 GB`、单机 Head 暴涨至 `28.61 GiB` [[1]](https://prometheus.io/docs/prometheus/latest/federation/)，拉取超 `60 s` 引发采样漂移，且对 `prom-a` / `prom-b` 双副本无法原生去重。
+- **顶层 `/federate` 全量拉取原始序列是反模式，千万级规模须转向「区域本地评估」或「读写分片 + 对象存储块合并」**。`20` 个边缘集群各承载 `500,000`（`500k`）条活跃序列时，单集群 Head 仅占 `1.43 GiB`；顶层通过单条 HTTP `/federate` 拉取 `10,000,000` 条序列时，明文响应达 `1.8 GB`、单机 Head 上涨至 `28.61 GiB` [[1]](https://prometheus.io/docs/prometheus/latest/federation/)，拉取超 `60 s` 引发采样漂移，且对 `prom-a` / `prom-b` 双副本无法原生去重。
 - **三大开源分布式 TSDB 的分歧在于「状态切在边缘还是中心」与「历史索引怎么驻留」**。Thanos v0.36 保持边缘 `2` 台 Prometheus 独立抓取、每 `2 h` 上传块至 S3，靠 `30 s` 惩罚法去重 [[4]](https://thanos.io/tip/thanos/design.md/) [[6]](https://thanos.io/tip/components/query.md/)；Grafana Mimir v2.14（演进自 Cortex [[12]](https://cortexmetrics.io/docs/architecture/)）用 Distributor 按哈希环（每节点 `512` 个 Token）向三可用区 Ingester 执行 `RF=3`、`W=2` / `R=2` 法定数推流，配合 Split-and-Merge（`K=4`）消除单点压缩瓶颈 [[9]](https://grafana.com/docs/mimir/latest/references/architecture/) [[11]](https://grafana.com/docs/mimir/latest/references/architecture/components/compactor/)；VictoriaMetrics v1.106 靠 `vminsert` 双写（`RF=2`）与按天旋转 MergeTree `indexdb` 压低高抖动内存，但历史块与 `vmstorage` 本地盘紧耦合 [[14]](https://docs.victoriametrics.com/cluster-victoriametrics/)。
-- **Scatter-Gather 扇出服从概率乘法放大：`64` 分片扇出将单点 `1%` 长尾放大为 `47.44%` 根慢查询**。按尾部规模定律 [[16]](https://cacm.acm.org/research/the-tail-at-scale/)（$`P_{\text{slow}} = 1 - (1 - p)^K`$），要在 `K = 64` 下守住根查询 `P99`，单分片须压在 $`q = 0.999843`$（近 `P99.99`）以内；生产必须前置 Query Frontend 按 `24 h` 切分、拆 `16` 路哈希子查询，配齐 Redis 三级缓存与 `100,000` 序列硬熔断 [[17]](https://grafana.com/docs/mimir/latest/references/architecture/components/query-frontend/)。
+- **Scatter-Gather 扇出服从概率乘法放大：`64` 分片扇出将单点 `1%` 长尾放大为 `47.44%` 根慢查询**。按尾部规模定律 [[16]](https://doi.org/10.1145/2408776.2408794)（$`P_{\text{slow}} = 1 - (1 - p)^K`$），要在 `K = 64` 下守住根查询 `P99`，单分片须压在 $`q = 0.999843`$（近 `P99.99`）以内；生产宜前置 Query Frontend 按 `24 h` 切分、拆 `16` 路哈希子查询，配齐 Redis 三级缓存与 `100,000` 序列硬熔断 [[17]](https://grafana.com/docs/mimir/latest/references/architecture/components/query-frontend/)。
 - **降采样须存齐 `min / max / sum / count / counter` 五元组，搭配分层过期可省 `6.29x` 对象存储**。`10,000,000` 序列留存 `365 d` 原始 `15 s` 块需 `28.73 TB`、年扫 `2,102,400` 点/序列；启用 `raw`（`14 d`）+ `5 m`（`90 d`）+ `1 h`（`365 d`）后总占用降至 `4.57 TB`，年度查询仅扫 `8,760` 点（加速 `240x`）[[8]](https://thanos.io/tip/components/compact.md/)。
-- **跨广域网（WAN）集中推流原始 Pod 指标既烧带宽又破坏故障域隔离**。沿循 Google Monarch 原则 [[2]](https://dl.acm.org/doi/10.14778/3415478.3415544)，边缘就地评估告警并用 Recording Rule 做 `500:1` 收敛与 `60 s` 步长对齐，可将跨洋带宽从 `80.0 MB/s`（月传 `207.36 TB`）压至 `0.04 MB/s`（月传 `103.68 GB`，压缩 `2000x`），断网不断本地告警。
+- **跨广域网（WAN）集中推流原始 Pod 指标既烧带宽又破坏故障域隔离**。沿循 Google Monarch 原则 [[2]](https://research.google/pubs/monarch-googles-planet-scale-in-memory-time-series-database/)，边缘就地评估告警并用 Recording Rule 做 `500:1` 收敛与 `60 s` 步长对齐，可将跨洋带宽从 `80.0 MB/s`（月传 `207.36 TB`）压至 `0.04 MB/s`（月传 `103.68 GB`，压缩 `2000x`），断网不断本地告警。
 
 本文把四个核心工程维度落到分布式时序底座：信号保真与口径约束双活惩罚去重与降采样五统计量语义；采集背压与隔离靠三可用区法定数与边缘自治阻断跨区级联失明；高基数与存储引擎借哈希环分片、稀疏 `index-header` 与旋转 `indexdb` 突破单机内存墙；信噪比与单位成本砍掉 `6.29x` S3 容量与 `2000x` 跨洋带宽。
 
@@ -45,9 +45,9 @@
 
 ### 1.2 Google Monarch 的启示：区域内存自治与查询下推
 
-2020 年 VLDB 发表的 Google Monarch 论文 [[2]](https://dl.acm.org/doi/10.14778/3415478.3415544) 披露了支撑全球数十亿时间线、每秒数太字节写入的行星级多租户内存时序架构，立下两条打破「集中式大表」直觉的公理：
+2020 年 VLDB 发表的 Google Monarch 论文 [[2]](https://research.google/pubs/monarch-googles-planet-scale-in-memory-time-series-database/) 披露了支撑全球数十亿时间线、每秒数太字节写入的行星级多租户内存时序架构，立下两条打破「集中式大表」直觉的公理：
 
-1. **原始时间线锁死在目标所在可用区（Zone-Local Storage）**。全球划分为互不共享内存的独立可用区（Zone），被监控进程只写入同区内存叶子节点（Leaf），绝不把全量叶子样本跨洲复制到中心机房 [[2]](https://dl.acm.org/doi/10.14778/3415478.3415544)，既免除跨洋带宽开销，又确保光缆切断时单区监控与扩缩容评估完全自给自足。
+1. **原始时间线锁死在目标所在可用区（Zone-Local Storage）**。全球划分为互不共享内存的独立可用区（Zone），被监控进程只写入同区内存叶子节点（Leaf），绝不把全量叶子样本跨洲复制到中心机房 [[2]](https://research.google/pubs/monarch-googles-planet-scale-in-memory-time-series-database/)，既免除跨洋带宽开销，又确保光缆切断时单区监控与扩缩容评估完全自给自足。
 2. **分层词典裁剪与计算下推（Pushdown Evaluation）**。全局层仅维护轻量级配置与标签词典范围提示（Field Hints）以裁剪无关可用区；全球聚合查询由根混合器（Root Mixer）将算子下推到区域混合器（Zone Mixer）与叶子节点执行局部规约，跨广域网仅返回收敛后的数百条聚合序列。
 
 开源云原生生态在廉价高持久的对象存储（S3、GCS、MinIO）之上，分化出三条各具取舍的分布式路线。
@@ -66,7 +66,7 @@
 
 - **Thanos（v0.36，Pull + Sidecar 模型）** [[4]](https://thanos.io/tip/thanos/design.md/)：每个边缘集群保留 `2` 台独立抓取的 Prometheus 并挂载 `thanos-sidecar`，既向 `thanos-query` 暴露最近 `2 h` Head 数据的 gRPC `StoreAPI`，又将每 `2 h` 刷盘的不可变块上传至 S3 / GCS [[5]](https://thanos.io/tip/components/sidecar.md/)。优势是断网时边缘采集与本地告警完全自治；代价是分片扩至 `64` 台 Store Gateway 时跨分片 gRPC 扇出长尾显著。
 - **Grafana Mimir（v2.14，Push + 一致性哈希环模型）** [[9]](https://grafana.com/docs/mimir/latest/references/architecture/)：演进自 Cortex [[12]](https://cortexmetrics.io/docs/architecture/)，边缘采集器以 HTTP `Remote Write`（Snappy Protobuf）[[13]](https://prometheus.io/docs/specs/prw/remote_write_spec/) 推流；无状态 `Distributor` 在一致性哈希环上定位 `3` 个跨可用区 `Ingester`（`RF=3`），满 `W=2` 法定数确认即返回成功 [[10]](https://grafana.com/docs/mimir/latest/references/architecture/hash-ring/)。优势是原生支持细粒度多租户配额（`max_global_series_per_user`）与存算分离弹性伸缩；代价是微服务组件繁多、哈希环滚动升级门槛高。
-- **VictoriaMetrics Cluster（v1.106，MergeTree 列式紧凑模型）** [[14]](https://docs.victoriametrics.com/cluster-victoriametrics/)：自研列式存储与按天旋转倒排索引 `indexdb` [[15]](https://valyala.medium.com/how-victoriametrics-makes-instant-snapshots-for-multi-terabyte-time-series-data-e1f3fb0e0282)，精简为 `vminsert`、`vmselect`、`vmstorage` 三组件。优势是单核吞吐与高抖动内存占用极佳；代价是开源版依赖 `vmstorage` 本地 SSD 持久化（对象存储分层属企业特性），扩容新节点不自动迁移历史旧块。
+- **VictoriaMetrics Cluster（v1.106，MergeTree 列式紧凑模型）** [[14]](https://docs.victoriametrics.com/cluster-victoriametrics/)：自研列式存储与按天旋转倒排索引 `indexdb` [[15]](https://docs.victoriametrics.com/victoriametrics/)，精简为 `vminsert`、`vmselect`、`vmstorage` 三组件。优势是单核吞吐与高抖动内存占用极佳；代价是开源版依赖 `vmstorage` 本地 SSD 持久化（对象存储分层属企业特性），扩容新节点不自动迁移历史旧块。
 
 ### 2.2 Thanos：双副本无协调抓取、30 秒惩罚去重与稀疏索引头
 
@@ -99,10 +99,10 @@ Thanos 的高可用由边缘两台配置一致的 Prometheus（各自标记 `rep
 
 ### 2.4 VictoriaMetrics Cluster：按天分区 `indexdb` 如何扛住高序列抖动
 
-VictoriaMetrics 集群版针对高序列抖动（High Series Churn）重构了存储引擎 [[14]](https://docs.victoriametrics.com/cluster-victoriametrics/) [[15]](https://valyala.medium.com/how-victoriametrics-makes-instant-snapshots-for-multi-terabyte-time-series-data-e1f3fb0e0282)：
+VictoriaMetrics 集群版针对高序列抖动（High Series Churn）重构了存储引擎 [[14]](https://docs.victoriametrics.com/cluster-victoriametrics/) [[15]](https://docs.victoriametrics.com/victoriametrics/)：
 
 - **双写路由与读去重（`RF=2`）**：`vminsert` 计算规范化标签串 `xxHash64`；开启 `-replicationFactor=2`（`RF=2`）时并发写相邻 `2` 台 `vmstorage`，`vmselect` 查询时拉取全部节点并按 `-dedup.minScrapeInterval=15s` 完成窗口去重 [[14]](https://docs.victoriametrics.com/cluster-victoriametrics/)。
-- **按天旋转 `indexdb`**：每条序列映射为 `64-bit` `TSID`，`data/` 仅存列式 `(TSID, timestamp, value)`，而重负载倒排索引放入按日分区旋转的 LSM/MergeTree `indexdb/` [[15]](https://valyala.medium.com/how-victoriametrics-makes-instant-snapshots-for-multi-terabyte-time-series-data-e1f3fb0e0282)。昨日消亡的数百万短命 Pod 索引次日自动退居磁盘冷分区，到期直接 `unlink` 零 GC 释放，同等内存可扛住原生 Head `3`～`5` 倍的日轮转率。
+- **按天旋转 `indexdb`**：每条序列映射为 `64-bit` `TSID`，`data/` 仅存列式 `(TSID, timestamp, value)`，而重负载倒排索引放入按日分区旋转的 LSM/MergeTree `indexdb/` [[15]](https://docs.victoriametrics.com/victoriametrics/)。昨日消亡的数百万短命 Pod 索引次日自动退居磁盘冷分区，到期直接 `unlink` 零 GC 释放，同等内存可扛住原生 Head `3`～`5` 倍的日轮转率。
 - **存算紧耦合代价**：`vmstorage` 本地 SSD 省去了 S3 网络跳转，但扩容新节点不会自动迁移历史旧块，`vmselect` 查任意窗口均须向全量 `vmstorage` 发起 Scatter-Gather 广播，直面读扇出长尾放大。
 
 ---
@@ -113,7 +113,7 @@ VictoriaMetrics 集群版针对高序列抖动（High Series Churn）重构了�
 
 ### 3.1 64 分片扇出为何把 1% 的偶发慢尾放大成 47.44% 的根查询卡顿
 
-无论是 Thanos 的 `thanos-query → thanos-store`、Mimir 的 `Querier → Store Gateway` 还是 VictoriaMetrics 的 `vmselect → vmstorage`，只要历史数据按时间窗或标签哈希打散在 $`K`$ 个存储分片上，一次未裁剪的范围查询就必须向全部 $`K`$ 个分片并发扇出，并等待最慢的那一个分片返回后才能完成全局 `sum` 或 `histogram_quantile` 规约 [[16]](https://cacm.acm.org/research/the-tail-at-scale/)。
+无论是 Thanos 的 `thanos-query → thanos-store`、Mimir 的 `Querier → Store Gateway` 还是 VictoriaMetrics 的 `vmselect → vmstorage`，只要历史数据按时间窗或标签哈希打散在 $`K`$ 个存储分片上，一次未裁剪的范围查询就必须向全部 $`K`$ 个分片并发扇出，并等待最慢的那一个分片返回后才能完成全局 `sum` 或 `histogram_quantile` 规约 [[16]](https://doi.org/10.1145/2408776.2408794)。
 
 设单个存储分片因 Go GC 停顿、页缓存未命中或 S3 网络抖动落入慢尾（例如耗时 `> 2 s`）的独立概率为 $`p`$，则根查询在一次 $`K`$ 分片扇出中至少撞上一个慢分片的概率 $`P_{\text{slow}}`$ 为：
 
@@ -127,7 +127,7 @@ $$q_{\text{shard}} = Q_{\text{root}}^{1/K}$$
 
 调用 `python3 tools/arith.py fanout <K> <p%> 0.99` 逐点复算 `fig-05` 两条曲线，结果触目惊心：
 
-- **当单分片存在 `1%`（`1.0%`，即单机 `p99`）慢尾时**：分片数 $`K = 1`$ 时慢查询率为 `1.0%`（`1.00%`）；扩至 $`K = 8`$ 时升至 `7.73%`；$`K = 16`$ 时达 `14.85%`；$`K = 32`$ 时达 `27.5%`（`27.50%`）；到了中型多集群常见的 $`K = 64`$ 台 Store Gateway 时，根查询撞上慢分片的概率直接飙升至 `47.44%`——接近每两次刷新看板就有一次卡死。若继续盲目横向堆机器到 $`K = 128`$ 与 $`K = 256`$，根慢查询率更恶化至 `72.37%` 与 `92.37%`。同时，要在 $`K = 64`$ 下守住根查询 `P99` 达标，单分片必须守住 $`q = 0.999843`$（即近 `P99.99`）的极端分位。
+- **当单分片存在 `1%`（`1.0%`，即单机 `p99`）慢尾时**：分片数 $`K = 1`$ 时慢查询率为 `1.0%`（`1.00%`）；扩至 $`K = 8`$ 时升至 `7.73%`；$`K = 16`$ 时达 `14.85%`；$`K = 32`$ 时达 `27.5%`（`27.50%`）；到了中型多集群常见的 $`K = 64`$ 台 Store Gateway 时，根查询撞上慢分片的概率直接上升至 `47.44%`——接近每两次刷新看板就有一次卡死。若继续盲目横向堆机器到 $`K = 128`$ 与 $`K = 256`$，根慢查询率更恶化至 `72.37%` 与 `92.37%`。同时，要在 $`K = 64`$ 下守住根查询 `P99` 达标，单分片须守住 $`q = 0.999843`$（即近 `P99.99`）的极端分位。
 - **当缓存抖动令单分片慢尾升至 `5%`（`5.0%`，即单机 `p95`）时**：$`K = 1`$ 为 `5.0%`（`5.00%`），$`K = 8`$ 跳至 `33.66%`，$`K = 16`$ 过半达 `55.99%`，$`K = 32`$ 达 `80.63%`，$`K = 64`$ 时高达 `96.25%`，$`K = 128`$ 与 $`K = 256`$ 则分别达到 `99.86%` 与 `100.0%`（`100.00%`），全站查询近乎百分百超时。
 
 ### 3.2 30 天大查询引发的 S3 GET 风暴与 Querier 解压 OOM
@@ -204,15 +204,17 @@ Thanos（以及兼容其块规范的企业底座）在格式层面规定，每�
 
 ---
 
-## 第 5 章 · 多区域遥测拓扑与生产事故复盘：为什么跨洋集中推流是反模式
+## 第 5 章 · 多区域遥测拓扑与典型故障复盘：为什么跨洋集中推流是反模式
 
-业务横跨欧美亚多区域时，在总部单设一套中心集群、让全球边缘 K8s 跨洋直推全量原始 Pod 指标，是典型的高危反模式。2023 年 11 月 Cloudflare 控制面与分析服务中断复盘 [[21]](https://blog.cloudflare.com/post-mortem-on-cloudflare-control-plane-and-analytics-outage/) 印证了将边缘遥测强耦合到单一中心机房的失明风险。
+> 说明：本章开头引用的 Cloudflare 事故为公开披露案例，细节以引用原文为准；第 5.2 节三类排障场景按引用运维手册与组件文档构造，数字为示意。
+
+业务横跨欧美亚多区域时，在总部单设一套中心集群、让全球边缘 K8s 跨洋直推全量原始 Pod 指标，是典型的高危反模式。2023 年 11 月 Cloudflare 控制面与分析服务中断复盘 [[21]](https://blog.cloudflare.com/post-mortem-on-cloudflare-control-plane-and-analytics-outage/) 印证了将控制面与遥测强耦合到单一中心机房的失明风险。
 
 ![三层区域自治架构将跨洋遥测带宽压缩 2000 倍且断网不断警](assets/08-distributed-tsdb-ha/fig-08.svg)
 
 ### 5.1 跨洋带宽算术与三层区域自治架构（2000 倍压缩）
 
-对照 `fig-08`，对比「全量直推」与遵循 Google Monarch 原则 [[2]](https://dl.acm.org/doi/10.14778/3415478.3415544) 的「三层区域自治架构」：
+对照 `fig-08`，对比「全量直推」与遵循 Google Monarch 原则 [[2]](https://research.google/pubs/monarch-googles-planet-scale-in-memory-time-series-database/) 的「三层区域自治架构」：
 
 - **全量直推反模式**：全站 `10,000,000`（`10M`）条原始序列按 `15 s` 采集，在 Remote Write v1.0（均摊约 `120 B/sample`）[[13]](https://prometheus.io/docs/specs/prw/remote_write_spec/) 下持续跨洋带宽高达：
   $$B_{\text{raw}} = \frac{10{,}000{,}000}{15\text{ s}} \times 120\text{ B} = \mathbf{80.0\text{ MB/s}}$$
@@ -236,17 +238,17 @@ remote_write:
         action: keep   # 白名单强拦截：丢弃全部原始 per-pod 序列，跨洋带宽压缩 2000x
 ```
 
-### 5.2 分布式时序底座三类高频生产故障复盘与定界树
+### 5.2 分布式时序底座三类高频故障场景与定界树
 
-分布式时序系统将单机进程问题转化为了分布式状态机与对象存储协同问题。结合 GitLab 多集群 Thanos 运维手册 [[22]](https://handbook.gitlab.com/handbook/engineering/monitoring/) 与社区公开排障案例，我们将线上最高发的三类故障浓缩为 `fig-09` 的三路定界决策树。
+分布式时序系统将单机进程问题转化为了分布式状态机与对象存储协同问题。结合 GitLab 多集群 Thanos 运维手册 [[22]](https://handbook.gitlab.com/handbook/engineering/monitoring/) 与组件文档，我们将线上最高发的三类故障浓缩为 `fig-09` 的三路定界决策树。
 
 ![分布式时序故障按写入环、块合并与读扇出三路定界](assets/08-distributed-tsdb-ha/fig-09.svg)
 
-1. **写入哈希环抖动（边缘 Remote Write 突爆 `500` / `5xx` 或 `429`）**：
+1. **写入哈希环抖动（边缘 Remote Write 突现 `500` / `5xx` 或 `429`）**：
    - 若返回 `429 Too Many Requests`，说明单租户活跃时间线撞穿了 `max_global_series_per_user` 配额（转 [OBS-07](./07-cardinality-explosion.md) 清理高基数标签泄露）。
    - 若返回 `500` / `5xx` 且日志报 `at least 2 live replicas required, could only find 1`，立即打开 Mimir `/ring` 页面检查 `UNHEALTHY` 节点数：当跨两个可用区的同区间 Ingester 因 Gossip 心跳超时（`UNHEALTHY > 1`）或滚动重启间隔短于本地 WAL 回放耗时而同时离线时，便会跌破 `W=2` 法定数导致写入成批失败 [[10]](https://grafana.com/docs/mimir/latest/references/architecture/hash-ring/)。
-2. **Compactor 停摆引发 S3 小块堆积雪崩（小块数 `> 5,000` 个）**：
-   - 当监控发现 `thanos_compact_halted == 1`（图中 `halted=1`）或 S3 桶内未合并 `2 h` 块突破 `5,000` 个时，切忌直接删块重启。最常见根因有二：一是误对同一组外部标签启动了两个未分片的 `thanos-compact` 副本，双写竞争产生重叠块触发数据保护自停；二是本地合并临时工作盘容量不足——合并单个 `500 GB` 历史大块时，本地磁盘必须预留至少 `3x` 最大块体积（`1.5 TB`）供下载源块与写出新块周转 [[8]](https://thanos.io/tip/components/compact.md/)。若放任小块堆积上万个，Store Gateway 同步块元数据时内存与 S3 `LIST/GET` 将被彻底拖垮。
+2. **Compactor 停摆引发 S3 小块堆积过载（小块数 `> 5,000` 个）**：
+   - 当监控发现 `thanos_compact_halted == 1`（图中 `halted=1`）或 S3 桶内未合并 `2 h` 块突破 `5,000` 个时，切忌直接删块重启。最常见根因有二：一是误对同一组外部标签启动了两个未分片的 `thanos-compact` 副本，双写竞争产生重叠块触发数据保护自停；二是本地合并临时工作盘容量不足——合并单个 `500 GB` 历史大块时，本地磁盘需预留至少 `3x` 最大块体积（`1.5 TB`）供下载源块与写出新块周转 [[8]](https://thanos.io/tip/components/compact.md/)。若放任小块堆积上万个，Store Gateway 同步块元数据时内存与 S3 `LIST/GET` 将持续过载。
 3. **读扇出风暴打崩 Querier（查询 `P99 > 30 s` 或频繁 OOM）**：
    - 首查是否存在脚本或用户在 Grafana 数据源里绕过 Query Frontend 直连 Querier 端口拉取 `30 d` 未切分范围查询；次查 Redis 索引与块缓存命中率是否跌破 `85%` 红线导致请求直接穿透至 S3；最后核查是否漏配 `100,000` 序列熔断上限，任由 `pod=~".*"` 无界正则触发全分片全表扫描 [[17]](https://grafana.com/docs/mimir/latest/references/architecture/components/query-frontend/) [[22]](https://handbook.gitlab.com/handbook/engineering/monitoring/)。
 
@@ -282,7 +284,7 @@ remote_write:
 
 [1] Prometheus Authors. Prometheus Federation Documentation — Hierarchical and Cross-Service Federation Limits (2024) [https://prometheus.io/docs/prometheus/latest/federation/](https://prometheus.io/docs/prometheus/latest/federation/)
 
-[2] Colin Adams, Luis Alonso, Benjamin Atkin, John Banning, Sumeer Bhola, Rick Buskens, Ming Chen, Xi Wang et al. Monarch: Google's Planet-Scale In-Memory Time Series Database. Proceedings of the VLDB Endowment, Vol. 13, No. 12 (2020) [https://dl.acm.org/doi/10.14778/3415478.3415544](https://dl.acm.org/doi/10.14778/3415478.3415544)
+[2] Colin Adams, Luis Alonso, Benjamin Atkin, John Banning, Sumeer Bhola, Rick Buskens, Ming Chen, Xi Wang et al. Monarch: Google's Planet-Scale In-Memory Time Series Database. Proceedings of the VLDB Endowment, Vol. 13, No. 12 (2020) [https://research.google/pubs/monarch-googles-planet-scale-in-memory-time-series-database/](https://research.google/pubs/monarch-googles-planet-scale-in-memory-time-series-database/)
 
 [3] Tuomas Pelkonen, Scott Franklin, Justin Teller, Paul Cavallaro, Qi Huang, Justin Meza & Kaushik Veeraraghavan. Gorilla: A Fast, Scalable, In-Memory Time Series Database. Proceedings of the VLDB Endowment, Vol. 8, No. 12 (2015) [https://www.vldb.org/pvldb/vol8/p1816-teller.pdf](https://www.vldb.org/pvldb/vol8/p1816-teller.pdf)
 
@@ -308,9 +310,9 @@ remote_write:
 
 [14] VictoriaMetrics Authors. VictoriaMetrics Cluster Architecture: vminsert, vmstorage, vmselect & Replication (v1.106) (2024) [https://docs.victoriametrics.com/cluster-victoriametrics/](https://docs.victoriametrics.com/cluster-victoriametrics/)
 
-[15] Aliaksandr Valialkin. How VictoriaMetrics Scales Inverted Index (indexdb) and Instant Snapshots for Multi-Terabyte Time Series Data (2022) [https://valyala.medium.com/how-victoriametrics-makes-instant-snapshots-for-multi-terabyte-time-series-data-e1f3fb0e0282](https://valyala.medium.com/how-victoriametrics-makes-instant-snapshots-for-multi-terabyte-time-series-data-e1f3fb0e0282)
+[15] VictoriaMetrics Authors. VictoriaMetrics Single-Server & Storage Architecture Documentation (2024) [https://docs.victoriametrics.com/victoriametrics/](https://docs.victoriametrics.com/victoriametrics/)
 
-[16] Jeffrey Dean & Luiz André Barroso. The Tail at Scale. Communications of the ACM, Vol. 56, No. 2, pp. 74–80 (2013) [https://cacm.acm.org/research/the-tail-at-scale/](https://cacm.acm.org/research/the-tail-at-scale/)
+[16] Jeffrey Dean & Luiz André Barroso. The Tail at Scale. Communications of the ACM, Vol. 56, No. 2, pp. 74–80 (2013) [https://doi.org/10.1145/2408776.2408794](https://doi.org/10.1145/2408776.2408794)
 
 [17] Grafana Labs. Grafana Mimir Query Frontend & Query Scheduler — Interval Splitting, AST Sharding & Caching (2024) [https://grafana.com/docs/mimir/latest/references/architecture/components/query-frontend/](https://grafana.com/docs/mimir/latest/references/architecture/components/query-frontend/)
 

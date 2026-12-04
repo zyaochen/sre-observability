@@ -1,31 +1,31 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 576" width="1200" height="576">
 <rect x="0" y="0" width="1200" height="576" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">按故障失明深度与生产反噬半径四象限归档 18 起公开案例</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">右上象限兼具监控致盲与控制面自锁，必须靠异构带外平面与本地限流解耦</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">按故障失明深度与生产反噬半径四象限归档 18 起故障案例</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">右上象限兼具监控致盲与控制面自锁，须靠异构带外平面与本地限流解耦</text>
 <rect x="197.8" y="152" width="475.1" height="150" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="quadrant"/>
 <text x="217.8" y="192.3" font-size="18" fill="#D46B08" font-weight="bold">失明但业务未连坐（4 起）</text>
 <circle cx="221.8" cy="221" r="3" fill="#FF8800"/>
-<text x="233.8" y="225.9" font-size="14" fill="#1F2329">① AWS S3 状态页绿灯图标缓存死点</text>
+<text x="233.8" y="225.9" font-size="14" fill="#1F2329">① AWS S3 状态页绿灯图标存储死点</text>
 <circle cx="221.8" cy="243" r="3" fill="#FF8800"/>
-<text x="233.8" y="247.9" font-size="14" fill="#1F2329">⑥ Cloudflare PDX 断电致控制面失明</text>
+<text x="233.8" y="247.9" font-size="14" fill="#1F2329">⑥ Cloudflare PDX-04 断电致控面中断</text>
 <circle cx="221.8" cy="265" r="3" fill="#FF8800"/>
-<text x="233.8" y="269.9" font-size="14" fill="#1F2329">⑦ Cloudflare 日志积压 / ⑧ Datadog 12 h 中断</text>
+<text x="233.8" y="269.9" font-size="14" fill="#1F2329">⑦ Cloudflare 丢 55% 日志 / ⑧ Datadog 27 h</text>
 <rect x="684.9" y="152" width="475.1" height="150" rx="12" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="quadrant"/>
 <text x="704.9" y="192.3" font-size="18" fill="#D83931" font-weight="bold">共因失明叠生产反噬（5 起）</text>
 <circle cx="708.9" cy="221" r="3" fill="#F54A45"/>
-<text x="720.9" y="225.9" font-size="14" fill="#1F2329">② AWS us-east-1 私有网拥塞致监控调度双盲</text>
+<text x="720.9" y="225.9" font-size="14" fill="#1F2329">② AWS us-east-1/Kinesis 致监控调度双盲</text>
 <circle cx="708.9" cy="243" r="3" fill="#F54A45"/>
 <text x="720.9" y="247.9" font-size="14" fill="#1F2329">③ Meta BGP 撤回锁死带内 NOC 与门禁</text>
 <circle cx="708.9" cy="265" r="3" fill="#F54A45"/>
-<text x="720.9" y="269.9" font-size="14" fill="#1F2329">④ Slack 盲扩 1500 节点 / ⑤ Knight / ⑱ CORS</text>
+<text x="720.9" y="269.9" font-size="14" fill="#1F2329">④ Slack 盲扩 1200 节点 / ⑤ Knight / ⑱ CORS</text>
 <rect x="197.8" y="314" width="475.1" height="150" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="quadrant"/>
 <text x="217.8" y="354.3" font-size="18" fill="#646A73" font-weight="bold">引擎过载局部自保（5 起）</text>
 <circle cx="221.8" cy="383" r="3" fill="#BBBFC4"/>
-<text x="233.8" y="387.9" font-size="14" fill="#1F2329">⑨ GitLab 高基数 OOM / ⑩ Mimir 2.5x 回放</text>
+<text x="233.8" y="387.9" font-size="14" fill="#1F2329">⑨ TSDB 高基数 OOM / ⑩ Mimir 2.5x 回放</text>
 <circle cx="221.8" cy="405" r="3" fill="#BBBFC4"/>
 <text x="233.8" y="409.9" font-size="14" fill="#1F2329">⑪ Thanos 合并停摆 / ⑬ ClickHouse 300 Part</text>
 <circle cx="221.8" cy="427" r="3" fill="#BBBFC4"/>
-<text x="233.8" y="431.9" font-size="14" fill="#1F2329">⑫ PCRE 灾难回溯打满单核阻塞日志流</text>
+<text x="233.8" y="431.9" font-size="14" fill="#1F2329">⑫ Cloudflare PCRE 回溯打满 CPU 27 min</text>
 <rect x="684.9" y="314" width="475.1" height="150" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="quadrant"/>
 <text x="704.9" y="354.3" font-size="18" fill="#245BDB" font-weight="bold">探针崩溃与账单冲击（4 起）</text>
 <circle cx="708.9" cy="383" r="3" fill="#3370FF"/>
@@ -44,5 +44,5 @@
 <text x="197.8" y="506" font-size="13" fill="#646A73">仅观测面降级或局部延迟</text>
 <text x="1160" y="506" font-size="13" fill="#646A73" text-anchor="end">反噬生产可用性或千万级账单</text>
 <text x="678.9" y="506" font-size="13" fill="#1F2329" font-weight="bold" text-anchor="middle">对生产业务与预算的反噬半径</text>
-<text x="40" y="552" font-size="12" fill="#646A73" data-role="source">来源：本文第 4 章 18 起公开监控失明与观测雪崩案例分类统计</text>
+<text x="40" y="552" font-size="12" fill="#646A73" data-role="source">来源：本文第 4 章 18 起监控故障、遥测过载与成本失控案例分类统计</text>
 </svg>

@@ -9,7 +9,7 @@
 ## 导读 · 先给结论
 
 - **`rate()` 与 `increase()` 硬性要求窗口内至少含 `2` 个样本，须满足 $`\text{range} \ge 4 \times \text{scrape\_interval}`$**。`30 s` 抓取配 `[1m]`（`2x`）时，单次丢包加 `1 s` 抖动即令 `[60 s, 120 s]` 仅剩 `1` 点而输出空向量 [[2]](https://prometheus.io/docs/prometheus/latest/querying/functions/) [[4]](https://www.robustperception.io/what-range-should-i-use-with-rate/)。须锁死 `15 s` 配 `≥ 1 m`、`30 s` 配 `≥ 2 m`（`120 s`）、`60 s` 配 `≥ 4 m`（`240 s`）；告警禁用仅取末尾 `2` 点的 `irate()` [[5]](https://www.robustperception.io/irate-graphs-are-better-graphs/)；低频计数用 `xincrease()` 消除 `60 / 45 = 1.333x` 外推小数还原整数 `1` [[3]](https://github.com/prometheus/prometheus/blob/v2.55.0/promql/functions.go)。
-- **瞬时查询默认回溯 `5 m`（`--query.lookback-delta`），子查询 `[1h:10s]` 引爆 `360` 次求值与 `30x` 重复扫描**。优雅下线写入 `0x7ff0000000000002`（`StaleNaN`）秒级截断，意外断流则残留 `5 m` 幽灵值 [[7]](https://prometheus.io/docs/prometheus/latest/querying/basics/#staleness) [[8]](https://github.com/prometheus/prometheus/blob/v2.55.0/model/value/value.go)。`50,000` 条序列套 `[1h:10s]` 求 `rate(x[5m])` 会扫 `360,000,000`（`360M`）样本（较 `12,000,000` 原始点放大 `30x`），击穿 `50M` `--query.max-samples` 熔断线 [[9]](https://prometheus.io/docs/prometheus/latest/querying/examples/#subquery) [[10]](https://prometheus.io/docs/prometheus/latest/command-line/prometheus/)。
+- **瞬时查询默认回溯 `5 m`（`--query.lookback-delta`），子查询 `[1h:10s]` 触发 `360` 次求值与 `30x` 重复扫描**。优雅下线写入 `0x7ff0000000000002`（`StaleNaN`）秒级截断，意外断流则残留 `5 m` 幽灵值 [[7]](https://prometheus.io/docs/prometheus/latest/querying/basics/#staleness) [[8]](https://github.com/prometheus/prometheus/blob/v2.55.0/model/value/value.go)。`50,000` 条序列套 `[1h:10s]` 求 `rate(x[5m])` 会扫 `360,000,000`（`360M`）样本（较 `12,000,000` 原始点放大 `30x`），击穿 `50M` `--query.max-samples` 熔断线 [[9]](https://prometheus.io/docs/prometheus/latest/querying/examples/#subquery) [[10]](https://prometheus.io/docs/prometheus/latest/command-line/prometheus/)。
 - **按 `level:metric:operations` 构建三级 Recording Rule 可将 `24 h` 扫描压缩 `100x`～`2000x`**。`200,000` 条 `15 s` 原始序列按 `60 s` 聚合为 `1,600` 条命名空间序列，`24 h` 扫点从 `1,152,000,000`（`1.152B`）降至 `2,304,000`（加速 `500.0x`）；再收敛至 `400` 条 SLO 序列仅扫 `576,000` 点（加速 `2000.0x`）[[11]](https://prometheus.io/docs/practices/rules/)。须独立保存分子分母速率与 `le` 桶 [[13]](https://prometheus.io/docs/practices/histograms/)。
 - **`99.9%` `30 d` SLO（预算 `43.2 min`）须采用长短双窗（`1/12` 比例）多燃烧率与门（AND）告警**。Tier 1（`1 h + 5 m`，`14.4x`，耗 `2.00%` 预算）在 `100x`（`10%` 错误率）下 `8.64 min` 呼起，止血后 `4.28 min` 复位，消除单 `1 h` 窗 `51.36 min` 拖尾；配合 Tier 2（`6 h + 30 m`，`6x`）与 Tier 3（`3 d + 6 h`，`1x`）覆盖慢渗漏 [[14]](https://sre.google/workbook/alerting-on-slos/)。
 - **Ruler 组内严格串行执行，`last_duration > interval` 会漏轮并静默推迟 Page 告警** [[17]](https://github.com/prometheus/prometheus/blob/v2.55.0/rules/group.go) [[18]](https://grafana.com/docs/mimir/latest/references/architecture/components/ruler/)；须将直读预聚合的 `30 s` 告警组（`< 0.2 s`）与 `60 s` 重聚合组拆离，启用 `queries.active` 与查询日志治理慢查询 [[20]](https://prometheus.io/docs/guides/query-log/) [[21]](https://github.com/prometheus/prometheus/blob/v2.55.0/promql/query_logger.go)。
@@ -232,9 +232,11 @@ $$T_{\text{fire}} = W_{\text{long}} \times \frac{B_{\text{thresh}}}{B_{\text{act
 2. **Tier 2 严重呼起（`6 h + 30 m`，`6x`，错误率 `0.60%`，耗预算 `5.00%`）**：遭遇 `10x`（`1.0%` 错误率）时，`burn_alert 99.9 30 6 360 30 10` → `216.00 min` 呼起（耗预算 `5.00%`），止血后 `12.00 min` 复位。
 3. **Tier 3 工单跟进（`3 d + 6 h`，`1x`，错误率 `0.10%`，耗预算 `10.00%`）**：遭遇 `2x`（`0.20%` 错误率）慢性劣化时，`burn_alert 99.9 30 1 4320 360 2` → `2160.00 min` 建单（耗预算 `10.00%`），止血后 `180.00 min` 复位。
 
-### 4.2 为什么必须加 `5 m` 短窗口？10 分钟雪崩演练复盘
+### 4.2 为什么需要叠加 `5 m` 短窗口？10 分钟雪崩演练算例
 
-以一次持续 `0`～`10 min` 的 `100x`（`10%` 错误率） 演练（第 `10 min` 完成回滚归零）对比单长窗与双窗与门。
+> 说明：本节按多窗口燃烧率公式构造 `10 min` 故障演练算例，参数与曲线为示意。
+
+以一次持续 `0`～`10 min` 的 `100x`（`10%` 错误率）演练（第 `10 min` 完成回滚归零）对比单长窗与双窗与门。
 
 ![长短双窗与门在 100x 故障恢复后 4.28 min 内快速复位告警](assets/09-promql-recording-burnrate/fig-07.svg)
 
@@ -244,7 +246,7 @@ $$T_{\text{fire}} = W_{\text{long}} \times \frac{B_{\text{thresh}}}{B_{\text{act
 - **`10 min` → `14.28 min`（快速复位）**：`10 min` 止血时长窗停在 `16.67x`；仅过 `4.28 min` 至 `14.28 min`，`5 m` 短窗跌至 `14.4x` 并迅速归零（`30 min`、`60 min` 为 `0.0x`），与门立即断开消警。
 - **单 `1 h` 长窗 `51.36 min` 致盲拖尾**：橙色 `1 h` 曲线在 `10 min`～`60 min` 死卡在 `16.67x`，直至 `61.36 min`（止血后 `51.36 min`）才跌破 `14.4x`（`68.64 min` 降至 `2.27x`），期间二次故障将彻底漏通知。
 
-生产可用 Sloth [[15]](https://sloth.dev/introduction/) 或 Pyrra [[16]](https://github.com/pyrra-dev/pyrra) 自动编译多窗口规则（切勿再叠加长 `for:` 延迟）：
+生产可用 Sloth [[15]](https://sloth.dev/introduction/) 或 Pyrra [[16]](https://github.com/prometheus-community/pyrra) 自动编译多窗口规则（切勿再叠加长 `for:` 延迟）：
 
 ```promql
 (
@@ -270,7 +272,7 @@ or
 
 ![同组慢规则串行阻塞致告警漏轮，快慢拆组守住秒级评估](assets/09-promql-recording-burnrate/fig-08.svg)
 
-对照 `fig-08` 上半支：当重聚合规则因 Store 抖动耗时 `145 s`（`prometheus_rule_group_last_duration_seconds > 60`）混编在 `60 s` 组内时，调度器连续跳过 `2` 个评估周期，`prometheus_rule_group_iterations_missed_total` 飙升 [[17]](https://github.com/prometheus/prometheus/blob/v2.55.0/rules/group.go)，不仅使组尾 Page 告警静默延迟 `> 3 m`（`> 3 min`），还令预聚合序列出现 `145 s` 断档而诱发假恢复。
+对照 `fig-08` 上半支：当重聚合规则因 Store 抖动耗时 `145 s`（`prometheus_rule_group_last_duration_seconds > 60`）混编在 `60 s` 组内时，调度器连续跳过 `2` 个评估周期，`prometheus_rule_group_iterations_missed_total` 持续累加 [[17]](https://github.com/prometheus/prometheus/blob/v2.55.0/rules/group.go)，不仅使组尾 Page 告警静默延迟 `> 3 m`（`> 3 min`），还令预聚合序列出现 `145 s` 断档而诱发假恢复。
 
 对照 `fig-08` 下半支，生产须落地三项硬隔离 [[18]](https://grafana.com/docs/mimir/latest/references/architecture/components/ruler/) [[19]](https://thanos.io/tip/components/rule.md/)：
 
@@ -356,7 +358,7 @@ jq -r 'select(.stats.samples.totalQueryableSamples > 10000000 or .stats.timings.
 
 [15] Xabier Larrakoetxea & Sloth Authors. Sloth: Prometheus SLO Generator & Multi-Window Burn-Rate Rule Specification (2024) [https://sloth.dev/introduction/](https://sloth.dev/introduction/)
 
-[16] Pyrra Authors. Pyrra: Making Prometheus SLOs & Error Budget Burn Alerts Accessible via Kubernetes CRDs (2024) [https://github.com/pyrra-dev/pyrra](https://github.com/pyrra-dev/pyrra)
+[16] Pyrra Authors. Pyrra: Making Prometheus SLOs & Error Budget Burn Alerts Accessible via Kubernetes CRDs (2024) [https://github.com/prometheus-community/pyrra](https://github.com/prometheus-community/pyrra)
 
 [17] Prometheus Authors. Prometheus Source Code — rules/group.go (Serial Group Evaluation & iterations_missed_total) (2024) [https://github.com/prometheus/prometheus/blob/v2.55.0/rules/group.go](https://github.com/prometheus/prometheus/blob/v2.55.0/rules/group.go)
 

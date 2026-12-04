@@ -2,16 +2,16 @@
 
 > **一句话**：万卡预训练集群里 `nvidia-smi` 显示 `GPU-Util = 100%` 时，`132` 个 SM 可能仅剩单 Warp 在 `ncclAllReduce` 同步屏障上空转轮询，真实 Tensor Core 激活率跌至 `2.4%`（`MFU` 仅 `1.8%`）；唯有下沉到 DCGM 硬件 PMU 剖析指标、用边缘 `50 ms` 环存补齐 `15 s` 抓取漏掉 `99.33%` 的功率/PFC 微突发，并联合 `CUDA Event` 入障偏斜与 NCCL `Flight Recorder` 解开同步屏障反转假象，才能在 `16,384` 张 GPU 中 `10 s` 内揪出那 `1` 张过热降频慢卡或那 `1` 根高误码光模块。
 >
-> 🎯 **这篇文档解决什么问题**：通用微服务可观测体系搬上万卡训练集群会立刻遭遇三重失明：① 粗粒度 `DCGM_FI_DEV_GPU_UTIL` 把通信死锁与屏障自旋统统标成 `100%` 满载，掩盖算力塌方；② 常规 `15 s` Prometheus 抓取对 `100 ms` 同步功率阶跃（`600 W`→`1000 W`）漏检率达 `99.33%`，对 `50 ms` RoCEv2 PFC 微突发漏检率达 `99.67%`，而全量 `50 ms` 序列直推中心 TSDB 又会制造 `696.25 GB/day` 的写入洪峰；③ 批量同步并行（`BSP`）屏障会把 `1` 张慢卡的计算延迟复制成其余 `16,383` 张健康卡的通信等待。本文结合 NVIDIA DCGM/NVML、Linux `mlx5` 硬件计数器、Meta Llama-3 万卡集群与 `MegaScale`（NSDI 2024）公开实践，给出完整的硬件—网络—框架协同遥测方案。
+> 🎯 **这篇文档解决什么问题**：通用微服务可观测体系搬上万卡训练集群会面临三重盲区：① 粗粒度 `DCGM_FI_DEV_GPU_UTIL` 把通信死锁与屏障自旋统统标成 `100%` 满载，掩盖算力退化；② 常规 `15 s` Prometheus 抓取对 `100 ms` 同步功率阶跃（`600 W`→`1000 W`）漏检率达 `99.33%`，对 `50 ms` RoCEv2 PFC 微突发漏检率达 `99.67%`，而全量 `50 ms` 序列直推中心 TSDB 又会制造 `696.25 GB/day` 的写入洪峰；③ 批量同步并行（`BSP`）屏障会把 `1` 张慢卡的计算延迟复制成其余 `16,383` 张健康卡的通信等待。本文结合 NVIDIA DCGM/NVML、Linux `mlx5` 硬件计数器、Meta Llama-3 万卡集群与 `MegaScale`（NSDI 2024）公开实践，给出完整的硬件—网络—框架协同遥测方案。
 >
 > 使用方式：第 1 章拆解 `GPU-Util = 100%` 假象与 DCGM `1001`–`1012` 剖析指标；第 2 章用 `arith.py` 推演毫秒级功率阶跃漏检率与双轨环存架构；第 3 章深挖 RoCEv2 `mlx5`、光模块 DOM 与交换机 PFC/ECN 传导链；第 4 章详解 `16,384` 卡同步屏障反转、`CUDA Event` 与 `Flight Recorder` 慢卡定位；线上值班直翻第 5 章 12 项量化 Runbook。公开资料核对于 2026 年 12 月（算子与页表见 [`从 0 开始 GPU 优化`](https://zyaochen.github.io/zero-to-gpu/)，RoCEv2 组网见 [`SRE-Network`](https://zyaochen.github.io/sre-network/)）。
 
 ## 导读 · 先给结论
 
-- **禁用 `DCGM_FI_DEV_GPU_UTIL`（Field `203`）衡量训练算力效率，必采硬件 PMU 级 `DCGM_FI_PROF_PIPE_TENSOR_ACTIVE`（Field `1004`）**。只要 GPU 上有任意 `1` 个核函数驻留，哪怕 `132` 个 SM 上仅剩单 Warp 轮询显存标志位，`DEV_GPU_UTIL` 仍报 `100.0%` [[1]](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/feature-overview.html) [[2]](https://docs.nvidia.com/deploy/nvml-api/group__nvmlDeviceQueries.html)；同刻真实 `PIPE_TENSOR_ACTIVE` 仅 `2.4%`（`< 3%`），`MFU` 从 `46.5%` 暴跌至 `1.8%` [[4]](https://jmlr.org/papers/v24/22-1144.html)。
-- **`15 s` 抓取对 `100 ms` 功率阶跃漏检 `99.33%`，对 `50 ms` PFC 微突发漏检 `99.67%`，须靠节点 `50 ms` 环形缓冲原地提取峰值包络**。经 `arith.py nyquist_scrape` 复算，`100 ms` 与 `50 ms` 瞬态包络的 Nyquist 下限分别为 $`f_s \ge 20.00\text{ Hz}`$ 与 $`f_s \ge 40.00\text{ Hz}`$ [[24]](https://prometheus.io/docs/practices/instrumentation/)；「边缘 `50 ms` 环存 + 稳态 `15 s` 摘要 + 越限触发毫秒波形转储」双轨架构，将万卡 `294,912` 序列中心存储从 `696.25 GB/day` 压回 `2.32 GB/day`（`300x` 降载），Head 内存稳锁 `864.0 MiB`。
-- **RoCEv2 无损训练网须联查光模块 `Pre-FEC BER`、交换机 MMU 水位与 `mlx5` 硬件计数器**。当 800G 光模块接收光功率跌破 `-8.5 dBm` 或 `Pre-FEC BER` 越过 `1e-5` [[14]](https://www.oiforum.com/technical-work/implementation-agreements-ias/)，或 ToR 微突发越过 `200 KiB` ECN / `600 KiB` PFC 水位时 [[11]](https://dl.acm.org/doi/10.1145/2785956.2787484) [[15]](https://1.ieee802.org/dcb/802-1qbb/)，`np_cnp_sent`、`rx_prio_pause`、`out_of_buffer` 与 `rp_cnp_handled`、`tx_prio_pause`、`packet_seq_err` 会将单卡 `AllReduce` 带宽从 `45.0 GB/s` 打穿至 `6.2 GB/s` [[13]](https://docs.kernel.org/networking/device_drivers/ethernet/mellanox/mlx5/counters.html)。
-- **`BSP` 同步并行存在「好卡显慢、真慢卡零等待」的屏障反转陷阱，定界核心是比较各 Rank 入障时刻 $`t_{\text{enter}}(r)`$ 极差**。`Rank 7142` 热降频（SM 频率从 `1980 MHz` 跌至 `1125 MHz`）使前反向计算从 `145 ms` 拖至 `385 ms`；其余 `16,383` 张健康卡在 `145 ms` 入障后被迫空等 `240 ms`，而迟到的真凶 `Rank 7142` 屏障等待恰为 `0 ms` [[8]](https://www.usenix.org/conference/nsdi24/presentation/jiang-ziheng) [[21]](https://dl.acm.org/doi/10.1145/79173.79181)。联合异步 `CUDA Event` 与 `2048` 槽 `Flight Recorder` [[17]](https://pytorch.org/tutorials/prototype/flight_recorder_tutorial.html)，可在 `< 0.5%` 损耗下 `10 s` 锁定慢卡或慢边。
+- **不宜单用 `DCGM_FI_DEV_GPU_UTIL`（Field `203`）衡量训练算力效率，应采硬件 PMU 级 `DCGM_FI_PROF_PIPE_TENSOR_ACTIVE`（Field `1004`）**。只要 GPU 上有任意 `1` 个核函数驻留，哪怕 `132` 个 SM 上仅剩单 Warp 轮询显存标志位，`DEV_GPU_UTIL` 仍报 `100.0%` [[1]](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/feature-overview.html) [[2]](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceQueries.html)；同刻真实 `PIPE_TENSOR_ACTIVE` 仅 `2.4%`（`< 3%`），`MFU` 从 `46.5%` 降至 `1.8%` [[4]](https://jmlr.org/papers/v24/22-1144.html)。
+- **`15 s` 抓取对 `100 ms` 功率阶跃漏检 `99.33%`，对 `50 ms` PFC 微突发漏检 `99.67%`，需靠节点 `50 ms` 环形缓冲原地提取峰值包络**。经 `arith.py nyquist_scrape` 复算，`100 ms` 与 `50 ms` 瞬态包络的 Nyquist 下限分别为 $`f_s \ge 20.00\text{ Hz}`$ 与 $`f_s \ge 40.00\text{ Hz}`$ [[24]](https://prometheus.io/docs/practices/instrumentation/)；「边缘 `50 ms` 环存 + 稳态 `15 s` 摘要 + 越限触发毫秒波形转储」双轨架构，将万卡 `294,912` 序列中心存储从 `696.25 GB/day` 压回 `2.32 GB/day`（`300x` 降载），Head 内存稳锁 `864.0 MiB`。
+- **RoCEv2 无损训练网须联查光模块 `Pre-FEC BER`、交换机 MMU 水位与 `mlx5` 硬件计数器**。当 800G 光模块接收光功率跌破 `-8.5 dBm` 或 `Pre-FEC BER` 越过 `1e-5` [[14]](https://www.oiforum.com/technical-work/implementation-agreements-ias/)，或 ToR 微突发越过 `200 KiB` ECN / `600 KiB` PFC 水位时 [[11]](https://dl.acm.org/doi/10.1145/2785956.2787484) [[15]](https://1.ieee802.org/dcb/802-1qbb/)，`np_cnp_sent`、`rx_prio_pause`、`out_of_buffer` 与 `rp_cnp_handled`、`tx_prio_pause`、`packet_seq_err` 会将单卡 `AllReduce` 带宽从 `45.0 GB/s` 压低至 `6.2 GB/s` [[13]](https://docs.kernel.org/networking/device_drivers/ethernet/mellanox/mlx5/counters.html)。
+- **`BSP` 同步并行存在「好卡显慢、真慢卡零等待」的屏障反转陷阱，定界核心是比较各 Rank 入障时刻 $`t_{\text{enter}}(r)`$ 极差**。以单卡热降频（SM 频率从 `1980 MHz` 跌至 `1125 MHz`）使前反向计算从 `145 ms` 拖至 `385 ms` 为例：其余 `16,383` 张健康卡在 `145 ms` 入障后被迫空等 `240 ms`，而迟到的 `Rank 7142` 屏障等待恰为 `0 ms` [[8]](https://www.usenix.org/conference/nsdi24/presentation/jiang-ziheng) [[21]](https://dl.acm.org/doi/10.1145/79173.79181)。联合异步 `CUDA Event` 与 `2048` 槽 `Flight Recorder` [[17]](https://docs.pytorch.org/tutorials/prototype/flight_recorder_tutorial.html)，可在 `< 0.5%` 损耗下 `10 s` 锁定慢卡或慢边。
 
 本文把全书四维度锚定在万卡集群：信号保真与口径穿透 `GPU-Util = 100%` 假象与 `15 s` 欠采样；采集背压与隔离严守单机守护进程 `< 0.5%` CPU 并绑核隔离；高基数与存储引擎拦截 `step_id` 与 `qp_num` 标签爆炸（从 `216.0 GiB` 压至 `864.0 MiB`）；信噪比与单位成本将万卡排障从小时级缩至秒级自动热备替换 [[7]](https://arxiv.org/abs/2407.21783)。
 
@@ -27,32 +27,32 @@
 
 ## 第 1 章 · `nvidia-smi 100%` 的算力假象：从粗粒度状态采样到 DCGM 硬件剖析计数器
 
-大模型预训练值班中最常见的监控幻觉是：训练日志里的 `tokens/s` 与 `MFU` 暴跌九成甚至彻底卡死在集体通信上，Grafana 上的集群平均 `GPU-Util` 却画着 `100.0%` 绿线。根除这一假绿灯，须拆清 NVML 状态采样与 GPU 硬件性能监控单元（PMU / GPM）的物理口径代差 [[1]](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/feature-overview.html)。
+大模型预训练值班中常见的监控假象是：训练日志里的 `tokens/s` 与 `MFU` 下降九成甚至停滞在集体通信上，Grafana 上的集群平均 `GPU-Util` 却画着 `100.0%` 绿线。消除这一假绿灯，须拆清 NVML 状态采样与 GPU 硬件性能监控单元（PMU / GPM）的物理口径差异 [[1]](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/feature-overview.html)。
 
 ### 1.1 单 Warp 屏障自旋如何把 `DCGM_FI_DEV_GPU_UTIL` 骗成 `100.0%`
 
-`nvidia-smi` 的 `GPU-Util` 对应 NVML `nvmlDeviceGetUtilizationRates` 与 `DCGM_FI_DEV_GPU_UTIL`（Field ID `203`）[[2]](https://docs.nvidia.com/deploy/nvml-api/group__nvmlDeviceQueries.html)，其硬件定义为：采样窗口（`166 ms`–`1 s`）内，GPU 上有任意一个图形或计算核函数处于驻留执行状态的时间百分比。
+`nvidia-smi` 的 `GPU-Util` 对应 NVML `nvmlDeviceGetUtilizationRates` 与 `DCGM_FI_DEV_GPU_UTIL`（Field ID `203`）[[2]](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceQueries.html)，其硬件定义为：采样窗口（`166 ms`–`1 s`）内，GPU 上有任意一个图形或计算核函数处于驻留执行状态的时间百分比。
 
-在 NVIDIA H100 SXM5 上，整芯含 `132` 个 SM，单 SM 最多并发驻留 `64` 个 Warp（全卡上限 $`132 \times 64 = 8,448`$ 个 Warp），由第四代 Tensor Core 执行 `WGMMA` 矩阵乘加指令 [[6]](https://resources.nvidia.com/en-us-tensor-core)。当执行 `ncclKernel_AllReduce` 时，NCCL 为追求微秒级唤醒延迟，默认在 SM 上启动常驻轮询核函数，自旋读取 PCIe BAR 或 HBM3 标志位等待远端数据 [[16]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html)。
+在 NVIDIA H100 SXM5 上，整芯含 `132` 个 SM，单 SM 最多并发驻留 `64` 个 Warp（全卡上限 $`132 \times 64 = 8,448`$ 个 Warp），由第四代 Tensor Core 执行 `WGMMA` 矩阵乘加指令 [[6]](https://www.nvidia.com/en-us/data-center/technologies/hopper-architecture/)。当执行 `ncclKernel_AllReduce` 时，NCCL 为追求微秒级唤醒延迟，默认在 SM 上启动常驻轮询核函数，自旋读取 PCIe BAR 或 HBM3 标志位等待远端数据 [[16]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html)。
 
 ![单 Warp 屏障自旋令 GPU-Util 虚标 100%，Tensor 仅 2.4%](assets/18-gpu-rdma-hardware-telemetry/fig-01.svg)
 
-对照图 `fig-01` 的 H100 SXM5 屏障等待实测画像（以 `50%` 为健康训练算力水位线），当本卡陷入 `ncclAllReduce` 同步自旋时，七项指标严重撕裂：
+对照图 `fig-01` 的 H100 SXM5 屏障等待画像（以 `50%` 为健康训练算力水位线），当本卡陷入 `ncclAllReduce` 同步自旋时，七项指标出现明显分化：
 
-1. **驱动状态层失明**：通信核函数未退出，`DCGM_FI_DEV_GPU_UTIL` 钉在 `100.0%`，`DCGM_FI_PROF_GR_ENGINE_ACTIVE`（Field `1001`）达 `99.2%`。
+1. **驱动状态层无感知**：通信核函数未退出，`DCGM_FI_DEV_GPU_UTIL` 停在 `100.0%`，`DCGM_FI_PROF_GR_ENGINE_ACTIVE`（Field `1001`）达 `99.2%`。
 2. **SM 驻留层仍被误导**：NCCL 轮询线程块铺满多数 SM，`DCGM_FI_PROF_SM_ACTIVE`（Field `1002`）仍高达 `98.5%`。
 3. **Warp 占用与显存层显露异常**：单 SM 仅 `2` 个轮询 Warp 自旋（$`2 / 64 \approx 3.125\%`$），`DCGM_FI_PROF_SM_OCCUPANCY`（Field `1003`）跌至 `3.1%`；轮询命中 L2 Cache，HBM3 激活率 `DCGM_FI_PROF_DRAM_ACTIVE`（Field `1005`）仅 `4.2%`。
-4. **Tensor 管线暴露真相**：矩阵管线停摆，`DCGM_FI_PROF_PIPE_TENSOR_ACTIVE`（Field `1004`）跌至 `2.4%`（`< 3%`），有效 `MFU` 从正常步 `46.5%` 崩塌至 `1.8%` [[4]](https://jmlr.org/papers/v24/22-1144.html)。
+4. **Tensor 管线暴露真相**：矩阵管线停摆，`DCGM_FI_PROF_PIPE_TENSOR_ACTIVE`（Field `1004`）跌至 `2.4%`（`< 3%`），有效 `MFU` 从正常步 `46.5%` 降至 `1.8%` [[4]](https://jmlr.org/papers/v24/22-1144.html)。
 
 ### 1.2 DCGM 硬件剖析指标矩阵（Field `1001`–`1012`）与 MFU 口径对焦
 
-NVIDIA 自 Volta 起在 GPC、SM 调度器、Tensor 管线与 NVLink/PCIe 控制器内集成硬件 PMU（Hopper 升级为 GPM 引擎），由 DCGM Field `1001`–`1012` 导出 [[1]](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/feature-overview.html) [[3]](https://github.com/NVIDIA/dcgm-exporter)。
+NVIDIA 自 Volta 起在 GPC、SM 调度器、Tensor 管线与 NVLink/PCIe 控制器内集成硬件 PMU（Hopper 升级为 GPM 引擎），由 DCGM Field `1001`–`1012` 导出（DCGM 4.x 头文件中亦提供 `DCGM_FI_PROF_*_UTIL_RATIO` 同义宏）[[1]](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/feature-overview.html) [[3]](https://github.com/NVIDIA/dcgm-exporter)。
 
 ![DCGM 硬件剖析指标穿透粗粒度假象，直指算子与通信瓶颈](assets/18-gpu-rdma-hardware-telemetry/fig-02.svg)
 
 图 `fig-02` 给出了六组核心指标的物理口径与故障指纹：
 
-- **`DEV_GPU_UTIL`（`203`）vs `PROF_SM_ACTIVE`（`1002`）**：前者单 SM 跑核函数也报 `100%`（常态 `95%–100%`）；后者对 `132` 个 SM 求活跃周期均值（健康 `85%–98%`）。若前者 `100%` 而后者 `< 20%` 属网格过小的尾部波次效应；若同处 `98.5%`–`100%` 高位而吞吐暴跌，必查下两项。
+- **`DEV_GPU_UTIL`（`203`）vs `PROF_SM_ACTIVE`（`1002`）**：前者单 SM 跑核函数也报 `100%`（常态 `95%–100%`）；后者对 `132` 个 SM 求活跃周期均值（健康 `85%–98%`）。若前者 `100%` 而后者 `< 20%` 属网格过小的尾部波次效应；若同处 `98.5%`–`100%` 高位而吞吐大幅下降，需核查下两项。
 - **`PROF_SM_OCCUPANCY`（`1003`）与 `PIPE_TENSOR_ACTIVE`（`1004`）**：前者为驻留 Warp 除以上限 `64`（健康 `35%–65%`，屏障轮询跌至 `3.1%`）；后者统计 `HMMA`/`WGMMA` 指令发射周期比（BF16/FP8 预训练健康 `50%–75%`，通信阻塞骤降至 `< 3%` 如 `2.4%`）。
 - **`PROF_DRAM_ACTIVE`（`1005`）与 `NVLINK_TX_BYTES` / `PCIE_TX_BYTES`（`1011` / `1009`）**：`DRAM_ACTIVE` 度量 HBM3 总线激活比（正常 `40%–70%`；未融合访存受限算子 `> 80%`；屏障期 `4.2%`），慢边重传时 `NVLINK_TX` / `PCIE_TX` 跌破正常峰值的 `20%`。
 
@@ -64,7 +64,7 @@ $$\text{MFU} = \frac{6 P \cdot B_{\text{tok}}}{N_{\text{gpu}} \cdot F_{\text{pea
 
 ### 1.3 生产级 `dcgm-exporter` 配置与亚健康硬件信号（ECC / Row Remapper / Xid）
 
-默认 `dcgm-exporter` 模板常注释掉 `1001`–`1012` [[3]](https://github.com/NVIDIA/dcgm-exporter)。万卡生产配置须同时采集 GPM 剖析计数器与亚健康降级指标（DBE、HBM 行重映射、PCIe 重放、节流位掩码）[[19]](https://docs.nvidia.com/deploy/xid-errors/index.html) [[20]](https://docs.nvidia.com/deploy/nvml-api/group__nvmlClocksThrottleReasons.html)：
+默认 `dcgm-exporter` 模板常注释掉 `1001`–`1012` [[3]](https://github.com/NVIDIA/dcgm-exporter)。万卡生产配置须同时采集 GPM 剖析计数器与亚健康降级指标（DBE、HBM 行重映射、PCIe 重放、节流/事件位掩码）[[19]](https://docs.nvidia.com/deploy/xid-errors/latest/index.html) [[20]](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlClocksEventReasons.html)：
 
 ```csv
 # /etc/dcgm-exporter/ai-cluster-counters.csv
@@ -105,7 +105,7 @@ groups:
         for: 1m
 ```
 
-在 Meta Llama-3 `16,384` 卡 H100 复盘中，硬件与散热/供电异常占非计划中断主导地位 [[7]](https://arxiv.org/abs/2407.21783)。除直接杀进程的 `Xid 79`（掉卡）、`Xid 48`/`94`（ECC）、`Xid 119`（GSP 超时）外 [[19]](https://docs.nvidia.com/deploy/xid-errors/index.html)，更凶险的是不报错的亚健康慢退化：`PCIE_REPLAY_COUNTER` 持续递增，或水冷微堵触发 `SW_THERMAL_SLOWDOWN`（`0x40`）把 SM 主频从 `1980 MHz` 压至 `1125 MHz` [[20]](https://docs.nvidia.com/deploy/nvml-api/group__nvmlClocksThrottleReasons.html)，单卡即可拖垮万卡步频。
+在 Meta Llama-3 `16,384` 卡 H100 复盘中，硬件与散热/供电异常占非计划中断主导地位 [[7]](https://arxiv.org/abs/2407.21783)。除直接终止进程的 `Xid 79`（掉卡）、`Xid 48`/`94`（ECC）、`Xid 119`（GSP 超时）外 [[19]](https://docs.nvidia.com/deploy/xid-errors/latest/index.html)，更隐蔽的是不报错的亚健康慢退化：`PCIE_REPLAY_COUNTER` 持续递增，或水冷微堵触发 `SW_THERMAL_SLOWDOWN`（`0x40`，新版 NVML API 归入 `nvmlClocksEventReasons`）把 SM 主频从 `1980 MHz` 压至 `1125 MHz` [[20]](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlClocksEventReasons.html)，单卡即可拉慢万卡步频。
 
 ---
 
@@ -115,7 +115,7 @@ groups:
 
 ### 2.1 从 `600 W` 到 `1000 W` 的 `100 ms` 同步阶跃：为什么 `15 s` 面板风平浪静
 
-`16,384` 张 H100 在 `BSP` 屏障后同毫秒唤醒进入密集 GEMM，又同刻切回通信自旋 [[7]](https://arxiv.org/abs/2407.21783)。H100 SXM5 标称 TDP 为 `700 W`，但在通信向 `WGMMA` 切换的 `20 ms`–`100 ms` 窗口内，片上瞬时电流会把 `DCGM_FI_DEV_POWER_USAGE_INSTANT` 从 `600 W` 瞬间拉至 `850 W`–`1000 W`，数千卡共振可触发 PSU 过流信号并拉响 `HW_POWER_BRAKE_SLOWDOWN`（`0x80`，核心频率瞬间腰斩）[[20]](https://docs.nvidia.com/deploy/nvml-api/group__nvmlClocksThrottleReasons.html)。同理，RoCEv2 端口微突发仅持续 `20 ms`–`50 ms`。
+`16,384` 张 H100 在 `BSP` 屏障后同毫秒唤醒进入密集 GEMM，又同刻切回通信自旋 [[7]](https://arxiv.org/abs/2407.21783)。H100 SXM5 标称 TDP 为 `700 W`，但在通信向 `WGMMA` 切换的 `20 ms`–`100 ms` 窗口内，片上瞬时电流会把 `DCGM_FI_DEV_POWER_USAGE_INSTANT` 从 `600 W` 拉升至 `850 W`–`1000 W`，数千卡同步切换可触发 PSU 过流信号并置位 `HW_POWER_BRAKE_SLOWDOWN`（`0x80`，核心频率折半）[[20]](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlClocksEventReasons.html)。同理，RoCEv2 端口微突发仅持续 `20 ms`–`50 ms`。
 
 调用 `tools/arith.py nyquist_scrape`（见 [OBS-01](./01-telemetry-math-histograms.md)）复算周期 $`T_s`$ 点采样对持续时间 $`\tau`$ 尖峰的检出率 $`P_{\text{det}} = \min(1, \tau / T_s)`$、漏检率 $`P_{\text{miss}} = 1 - P_{\text{det}}`$ 与 Nyquist 门槛 $`f_{\text{Nyquist}} = 2 / \tau`$：
 
@@ -133,9 +133,9 @@ detect 0.13%, miss 99.87%, Nyquist >= 100.00 Hz, >=2 resets/scrape 2.65%
 对照图 `fig-03` 中采样周期从 `15 s` 收紧至 `5 s`、`1 s`、`500 ms` 与 `200 ms` 的漏检曲线：
 
 - **`100 ms` 功率阶跃（`600 W`→`1000 W`，Nyquist $`\ge 20.00\text{ Hz}`$ 即周期 $`\le 50\text{ ms}`$）**：`15 s` 抓取检出率仅 `0.67%`、漏检 `99.33%`；收紧至 `5 s`、`1 s`、`500 ms`、`200 ms` 仍分别漏检 `98.0%`、`90.0%`、`80.0%` 与 `50.0%`。唯有节点侧周期压至 `100 ms` 确保每次必中，压至 `50 ms`（`20 Hz`）方能还原脉冲包络。
-- **`50 ms` PFC 微突发（Nyquist $`\ge 40.00\text{ Hz}`$）与 `20 ms` 掉压尖峰（Nyquist $`\ge 100.00\text{ Hz}`$）**：前者在 `15 s`–`200 ms` 下漏检 `99.67%`、`99.0%`、`95.0%`、`90.0%`、`75.0%`；后者漏检 `99.87%`（检出 `0.13%`）、`99.6%`、`98.0%`、`96.0%`、`90.0%`；且若固件均值 `60 s` 异常重置，`15 s` 窗口发生 $`\ge 2`$ 次重置吞掉增量的概率为 `2.65%` [[24]](https://prometheus.io/docs/practices/instrumentation/)。同时须弃用 `1 s` 固件均值 `POWER_USAGE`，改读瞬时寄存器 `DCGM_FI_DEV_POWER_USAGE_INSTANT`（Field `157`）[[2]](https://docs.nvidia.com/deploy/nvml-api/group__nvmlDeviceQueries.html)。
+- **`50 ms` PFC 微突发（Nyquist $`\ge 40.00\text{ Hz}`$）与 `20 ms` 掉压尖峰（Nyquist $`\ge 100.00\text{ Hz}`$）**：前者在 `15 s`–`200 ms` 下漏检 `99.67%`、`99.0%`、`95.0%`、`90.0%`、`75.0%`；后者漏检 `99.87%`（检出 `0.13%`）、`99.6%`、`98.0%`、`96.0%`、`90.0%`；且若固件均值 `60 s` 异常重置，`15 s` 窗口发生 $`\ge 2`$ 次重置吞掉增量的概率为 `2.65%` [[24]](https://prometheus.io/docs/practices/instrumentation/)。同时须弃用 `1 s` 固件均值 `POWER_USAGE`，改读瞬时寄存器 `DCGM_FI_DEV_POWER_USAGE_INSTANT`（Field `157`）[[2]](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceQueries.html)。
 
-### 2.2 万卡高频采样的写入洪峰算术：为什么绝不能把 `50 ms` 全量推向中心 TSDB
+### 2.2 万卡高频采样的写入洪峰算术：为什么不宜把 `50 ms` 全量推向中心 TSDB
 
 考察 `16,384` 卡集群（`2,048` 节点 × `8` 卡），每卡精选 `18` 个核心硬件与 RNIC 指标（见 [OBS-06](./06-tsdb-gorilla-internals.md)、[OBS-07](./07-cardinality-explosion.md)）：
 
@@ -151,8 +151,8 @@ active series 75,497,472, Head RAM 221184.0 MiB (216.000 GiB)
 ```
 
 1. **`300x` 存储落差**：`294,912` 条序列按 `50 ms` 直写中心 TSDB 高达 `589.82 万`点/秒，按 `1.366 B/sample` 计日增 `696.25 GB/day`；边缘聚合后按 `15 s` 上报则日增仅 `2.32 GB/day`，Head 内存 `864.0 MiB`（`0.844 GiB`）。
-2. **严禁拼接 `step_id` 与 `qp_num`**：若混入每卡 `256` 个 `qp_num`，序列暴涨至 `75,497,472` 条，Head 内存飙至 `216.0 GiB` 直接 OOM。
-3. **零抖动采集**：严禁 fork `nvidia-smi` 子进程（单次 `15`–`40 ms` 抢占核即可卡停万卡屏障），须用常驻守护进程直调 NVML 动态库并 `pread` 预打开 `sysfs`。
+2. **禁止拼接 `step_id` 与 `qp_num`**：若混入每卡 `256` 个 `qp_num`，序列升至 `75,497,472` 条，Head 内存升至 `216.0 GiB` 触发 OOM。
+3. **零抖动采集**：避免定时 fork `nvidia-smi` 子进程（单次 `15`–`40 ms` 抢占核即可延迟万卡屏障），应用常驻守护进程直调 NVML 动态库并 `pread` 预打开 `sysfs`。
 
 ### 2.3 边缘毫秒环形缓冲 + 双轨分流导出器工程实现
 
@@ -253,21 +253,23 @@ Effective Errors: Raw Physical BER (Pre-FEC) = 3.8e-05 (WARN > 1e-05), Effective
 
 ### 4.1 `BSP` 屏障反转悖论：为什么 `16,383` 张好卡全在报通信慢
 
+> 说明：以下 `Rank 7142` 单卡降频算例按 `MegaScale` 与 Llama-3 报告描述的 `BSP` 同步屏障机制构造，Rank 编号与具体毫秒数为示意。
+
 设正常训练步长 `180 ms` = `145 ms` 前反向计算 + `35 ms` `AllReduce`。现 `Rank 7142` 因散热退化降频至 `1125 MHz`，计算耗时拖至 `385 ms`（慢 `+240 ms`），总步长涨至 `420 ms`。
 
 ![同步屏障令 16,383 张健康卡空等 240 ms，真慢卡反无等待](assets/18-gpu-rdma-hardware-telemetry/fig-06.svg)
 
-观察图 `fig-06` 的跨卡反转：`16,383` 张健康卡在 `145 ms` 入障后被迫自旋空等 `240 ms`（`Tensor 2.4%`），再花 `35 ms` 传完数据，表面通信耗时暴涨至 `275 ms`；而真凶 `Rank 7142` 在 `385 ms` 最后入障，屏障等待恰为 `0 ms`，通信耗时仅 `35 ms`。
+观察图 `fig-06` 的跨卡反转：`16,383` 张健康卡在 `145 ms` 入障后被迫自旋空等 `240 ms`（`Tensor 2.4%`），再花 `35 ms` 传完数据，表面通信耗时升至 `275 ms`；而真凶 `Rank 7142` 在 `385 ms` 最后入障，屏障等待恰为 `0 ms`，通信耗时仅 `35 ms`。
 
 设第 $`k`$ 步 Rank $`r`$ 入障时刻为 $`t_{\text{enter}}^{(k)}(r)`$，退障时刻为 $`t_{\text{exit}}^{(k)}(r)`$，则表面通信耗时 $`D_{\text{coll}}^{(k)}(r)`$ 拆解为被动等待 $`W_{\text{wait}}^{(k)}(r)`$ 与真实传输 $`D_{\text{xfer}}^{(k)}`$：
 
 $$D_{\text{coll}}^{(k)}(r) = \underbrace{\left(\max_{j \in G} t_{\text{enter}}^{(k)}(j) - t_{\text{enter}}^{(k)}(r)\right)}_{\text{被动屏障等待 } W_{\text{wait}}^{(k)}(r)} + \underbrace{\left(t_{\text{exit}}^{(k)}(r) - \max_{j \in G} t_{\text{enter}}^{(k)}(j)\right)}_{\text{真实通信传输 } D_{\text{xfer}}^{(k)}}$$
 
-记入障极差 $`\Delta t_{\text{enter}}^{(k)} = \max_r t_{\text{enter}}^{(k)}(r) - \min_r t_{\text{enter}}^{(k)}(r)`$：若 $`\Delta t_{\text{enter}}^{(k)} > 20\text{ ms}`$ 且 $`D_{\text{xfer}}^{(k)} \approx 35\text{ ms}`$，真凶必为最晚入障点 $`r^* = \arg\max_r t_{\text{enter}}^{(k)}(r)`$；若 $`\Delta t_{\text{enter}}^{(k)} < 5\text{ ms}`$ 而 $`D_{\text{xfer}}^{(k)} > 80\text{ ms}`$，则确认存在 RDMA 网络慢边。
+记入障极差 $`\Delta t_{\text{enter}}^{(k)} = \max_r t_{\text{enter}}^{(k)}(r) - \min_r t_{\text{enter}}^{(k)}(r)`$：若 $`\Delta t_{\text{enter}}^{(k)} > 20\text{ ms}`$ 且 $`D_{\text{xfer}}^{(k)} \approx 35\text{ ms}`$，慢节点即为最晚入障点 $`r^* = \arg\max_r t_{\text{enter}}^{(k)}(r)`$；若 $`\Delta t_{\text{enter}}^{(k)} < 5\text{ ms}`$ 而 $`D_{\text{xfer}}^{(k)} > 80\text{ ms}`$，则确认存在 RDMA 网络慢边。
 
 ### 4.2 异步 `CUDA Event` 与 NCCL `Flight Recorder` 协同实现
 
-常驻 `7×24` 开启 Kineto / `nsys` 会带来 `3%–12%` 吞吐退化与 `> 80 TB/day` 追踪文件，解析耗时 `> 30 min`。`MegaScale` [[8]](https://www.usenix.org/conference/nsdi24/presentation/jiang-ziheng) 与 PyTorch `Flight Recorder` [[17]](https://pytorch.org/tutorials/prototype/flight_recorder_tutorial.html) 采用流内异步 `CUDA Event` [[18]](https://pytorch.org/docs/stable/generated/torch.cuda.Event.html) 加 `2048` 槽内存环形缓冲，将损耗压至 `< 0.5%`：
+常驻 `7×24` 开启 Kineto / `nsys` 会带来 `3%–12%` 吞吐退化与 `> 80 TB/day` 追踪文件，解析耗时 `> 30 min`。`MegaScale` [[8]](https://www.usenix.org/conference/nsdi24/presentation/jiang-ziheng) 与 PyTorch `Flight Recorder` [[17]](https://docs.pytorch.org/tutorials/prototype/flight_recorder_tutorial.html) 采用流内异步 `CUDA Event` [[18]](https://docs.pytorch.org/docs/stable/generated/torch.cuda.Event.html) 加 `2048` 槽内存环形缓冲，将损耗压至 `< 0.5%`：
 
 ![CUDA Event 拆解入障偏斜，Flight Recorder 秒级锁定慢卡](assets/18-gpu-rdma-hardware-telemetry/fig-07.svg)
 
@@ -336,7 +338,7 @@ class NonBlockingStepTimer:
 
 [1] NVIDIA. Data Center GPU Manager (DCGM) User Guide — Profiling Metrics & Field Identifiers (1001–1012) (2024) [https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/feature-overview.html](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/feature-overview.html)
 
-[2] NVIDIA. NVML API Reference Guide — GPU Utilization, Instant Power, Thermal & GPM Device Queries (2024) [https://docs.nvidia.com/deploy/nvml-api/group__nvmlDeviceQueries.html](https://docs.nvidia.com/deploy/nvml-api/group__nvmlDeviceQueries.html)
+[2] NVIDIA. NVML API Reference Guide — GPU Utilization, Instant Power, Thermal & GPM Device Queries (2024) [https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceQueries.html](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceQueries.html)
 
 [3] NVIDIA. DCGM Exporter for Prometheus — Metrics CSV Configuration & Kubernetes DaemonSet Deployment (2024) [https://github.com/NVIDIA/dcgm-exporter](https://github.com/NVIDIA/dcgm-exporter)
 
@@ -344,7 +346,7 @@ class NonBlockingStepTimer:
 
 [5] Vijay Korthikanti et al. Reducing Activation Recomputation in Large Transformer Models (Hardware vs Model FLOPs). Proceedings of MLSys (2023) [https://proceedings.mlsys.org/paper_files/paper/2023/hash/80083951326cf5b35e5100260d64ed81-Abstract-mlsys2023.html](https://proceedings.mlsys.org/paper_files/paper/2023/hash/80083951326cf5b35e5100260d64ed81-Abstract-mlsys2023.html)
 
-[6] NVIDIA. NVIDIA H100 Tensor Core GPU Architecture Whitepaper — Fourth-Generation Tensor Cores, SMs & NVLink 4.0 (2022) [https://resources.nvidia.com/en-us-tensor-core](https://resources.nvidia.com/en-us-tensor-core)
+[6] NVIDIA. NVIDIA Hopper Architecture Overview — Fourth-Generation Tensor Cores, SMs & NVLink 4.0 (2024) [https://www.nvidia.com/en-us/data-center/technologies/hopper-architecture/](https://www.nvidia.com/en-us/data-center/technologies/hopper-architecture/)
 
 [7] Abhimanyu Dubey et al. (Meta AI). The Llama 3 Herd of Models — 16,384 H100 Cluster Infrastructure, Power Transients, RoCE & Telemetry (2024) [https://arxiv.org/abs/2407.21783](https://arxiv.org/abs/2407.21783)
 
@@ -366,13 +368,13 @@ class NonBlockingStepTimer:
 
 [16] NVIDIA. NVIDIA Collective Communications Library (NCCL) User Guide — Environment Variables & Ring/Tree Collectives (2024) [https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html)
 
-[17] PyTorch Contributors. PyTorch Flight Recorder — Debugging Stuck & Slow NCCL Collectives at Scale (2024) [https://pytorch.org/tutorials/prototype/flight_recorder_tutorial.html](https://pytorch.org/tutorials/prototype/flight_recorder_tutorial.html)
+[17] PyTorch Contributors. PyTorch Flight Recorder — Debugging Stuck & Slow NCCL Collectives at Scale (2024) [https://docs.pytorch.org/tutorials/prototype/flight_recorder_tutorial.html](https://docs.pytorch.org/tutorials/prototype/flight_recorder_tutorial.html)
 
-[18] PyTorch Contributors. torch.cuda.Event — Asynchronous CUDA Stream Timing & Synchronization API (2024) [https://pytorch.org/docs/stable/generated/torch.cuda.Event.html](https://pytorch.org/docs/stable/generated/torch.cuda.Event.html)
+[18] PyTorch Contributors. torch.cuda.Event — Asynchronous CUDA Stream Timing & Synchronization API (2024) [https://docs.pytorch.org/docs/stable/generated/torch.cuda.Event.html](https://docs.pytorch.org/docs/stable/generated/torch.cuda.Event.html)
 
-[19] NVIDIA. Xid Errors User Guide — GPU Hardware Fault Codes (Xid 48, 63, 79, 94, 119) & Row Remapping (2024) [https://docs.nvidia.com/deploy/xid-errors/index.html](https://docs.nvidia.com/deploy/xid-errors/index.html)
+[19] NVIDIA. Xid Errors User Guide — GPU Hardware Fault Codes (Xid 48, 63, 79, 94, 119) & Row Remapping (2024) [https://docs.nvidia.com/deploy/xid-errors/latest/index.html](https://docs.nvidia.com/deploy/xid-errors/latest/index.html)
 
-[20] NVIDIA. NVML Clocks Throttle Reasons Reference — Thermal Slowdown & Power Brake Bitmasks (2024) [https://docs.nvidia.com/deploy/nvml-api/group__nvmlClocksThrottleReasons.html](https://docs.nvidia.com/deploy/nvml-api/group__nvmlClocksThrottleReasons.html)
+[20] NVIDIA. NVML Clocks Event / Throttle Reasons Reference — Thermal Slowdown & Power Brake Bitmasks (2024) [https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlClocksEventReasons.html](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlClocksEventReasons.html)
 
 [21] Leslie G. Valiant. A Bridging Model for Parallel Computation (Bulk-Synchronous Parallel Model). Communications of the ACM, Vol. 33, No. 8 (1990) [https://dl.acm.org/doi/10.1145/79173.79181](https://dl.acm.org/doi/10.1145/79173.79181)
 

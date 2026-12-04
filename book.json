@@ -1,0 +1,19 @@
+{
+  "title": "SRE-Observability",
+  "github_user": "zyaochen",
+  "repo": "sre-observability",
+  "prefix": "OBS",
+  "stages": [
+    "信号与采集",
+    "时序与高基数",
+    "日志与链路",
+    "持续剖析与关联",
+    "AI 遥测与成本"
+  ],
+  "min_chars": 20000,
+  "max_chars": 48000,
+  "min_figs": 8,
+  "min_refs": 15,
+  "min_runbook_items": 8,
+  "max_inline_bold": 3
+}

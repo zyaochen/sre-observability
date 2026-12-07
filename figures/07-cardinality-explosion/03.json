@@ -2,7 +2,7 @@
   "type": "tree",
   "title": "单条活跃时间线在 Head 块常驻约 3072 至 4096 B",
   "subtitle": "Gorilla 仅压缩样本数值至 1.37 B，真正吃光内存的是常驻堆内的结构体、标签与倒排索引",
-  "source": "来源：Prometheus tsdb/head.go 源码结构（defaultStripeSize=16384）与堆剖析实测",
+  "source": "来源：Prometheus tsdb/head.go 源码结构（DefaultStripeSize = 1 << 14）与 Robust Perception 单序列内存估算；分项字节数为本书估算，非堆剖析实测",
   "root": {
     "label": "单条 Head 序列",
     "sub": "常驻总计 3072–4096 B",
@@ -28,7 +28,7 @@
       },
       {
         "label": "热写 XOR 块",
-        "sub": "约 1024–1280 B",
+        "sub": "新块预分配 128 B，约 192 B",
         "tone": "contrast",
         "children": [
           { "label": "活跃 headChunk", "sub": "上限 120 样本缓冲槽" },

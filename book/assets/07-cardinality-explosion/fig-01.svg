@@ -41,7 +41,7 @@
 <text x="576.4" y="419" font-size="12" fill="#646A73" text-anchor="middle">per_metric 硬限 50,000</text>
 <rect x="707.7" y="376" width="238.7" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
 <text x="827.1" y="399" font-size="14" fill="#1F2329" text-anchor="middle">自适应预聚合</text>
-<text x="827.1" y="419" font-size="12" fill="#646A73" text-anchor="middle">清退 72% 零查询序列</text>
+<text x="827.1" y="419" font-size="12" fill="#646A73" text-anchor="middle">聚合零查询维度</text>
 <polyline points="501.2,451 501.2,463" fill="none" stroke="#8F959E" stroke-width="1.5"/>
 <polygon points="495.2,463 501.2,473 507.2,463" fill="#8F959E"/>
 <rect x="40" y="476" width="922.4" height="88" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="layer"/>

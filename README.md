@@ -1,10 +1,23 @@
 # SRE-Observability
 
-我写的一本面向 SRE 的可观测性工程电子书，用来把从单机遥测数学与 OpenTelemetry 采集背压、eBPF 零侵入探针、亿级时间线分布式 TSDB 与高基数治理、PB 级列式日志与尾部采样链路、全集群持续剖析与信号关联，到万卡 GPU/RDMA 毫秒遥测、大模型/Agent 追踪与可观测 FinOps 治理的知识串成一套可排障、可复算的工程体系。全书贯穿四个核心维度：信号保真与口径、采集背压与隔离、高基数与存储引擎、信噪比与单位成本；与讲可靠性闭环的 [SRE-RunBook](https://zyaochen.github.io/sre-runbook/)、讲通信网络的 [SRE-Network](https://zyaochen.github.io/sre-network/)、讲单机与集群系统的 [SRE-System](https://zyaochen.github.io/sre-system/)、讲有状态存储与共识的 [SRE-Data](https://zyaochen.github.io/sre-data/) 以及讲基础设施安全防线的 [SRE-Security](https://zyaochen.github.io/sre-security/) 组成完整的六卷 SRE 工程书系。每篇末尾附一份可直接照做的排障/验收清单；最后两篇是索引卷：OBS-21 汇总全书清单与监控失明案例，OBS-22 汇总七组可观测性工程公式与标准库复算脚本。
+我写的一本面向 SRE 的可观测性工程电子书，用来把从单机遥测数学与 OpenTelemetry 采集背压、eBPF 零侵入探针、亿级时间线分布式 TSDB 与高基数治理、PB 级列式日志与尾部采样链路、全集群持续剖析与信号关联，到万卡 GPU/RDMA 毫秒遥测、大模型/Agent 追踪与可观测 FinOps 治理的知识串成一套可排障、可复算的工程体系。全书贯穿四个核心维度：信号保真与口径、采集背压与隔离、高基数与存储引擎、信噪比与单位成本；与讲可靠性闭环的 [SRE-RunBook](https://zyaochen.github.io/sre-runbook/)、讲通信网络的 [SRE-Network](https://zyaochen.github.io/sre-network/)、讲单机与集群系统的 [SRE-System](https://zyaochen.github.io/sre-system/)、讲有状态存储与共识的 [SRE-Data](https://zyaochen.github.io/sre-data/)、讲基础设施安全防线的 [SRE-Security](https://zyaochen.github.io/sre-security/)、讲运行时控制器的 [SRE-Control](https://zyaochen.github.io/sre-control/) 和讲机房设施与硬件机群的 [SRE-Facility](https://zyaochen.github.io/sre-facility/) 共同组成八卷 SRE 工程书系。每篇末尾附一份可直接照做的排障/验收清单；最后两篇是索引卷：OBS-21 汇总全书清单与监控失明案例，OBS-22 汇总七组可观测性工程公式与标准库复算脚本。
 
 正文在 [`book/`](book/README.md)，从总览 OBS-00 读起；各篇末尾有上一篇、目录、下一篇的链接。
 
 在线阅读：<https://zyaochen.github.io/sre-observability/>，带侧边目录、全文搜索、深浅色切换和公式渲染。它由 `mkdocs.yml` 从 `book/` 生成，推送到 `main` 后自动发布；本地预览：`pip install -r docs-site/requirements.txt && mkdocs serve`。
+
+## SRE 系列八书
+
+本书是八卷 SRE 工程电子书系列的可观测性卷，各卷分工如下：
+
+- [SRE-RunBook](https://zyaochen.github.io/sre-runbook/)（可靠性目标、度量、事故、变更与 Agent 闭环）
+- [SRE-Network](https://zyaochen.github.io/sre-network/)（协议栈、Clos 机房、骨干多活、云原生 eBPF 与万卡 RDMA 网络）
+- [SRE-System](https://zyaochen.github.io/sre-system/)（Linux 内核、NUMA/KVM 虚拟化、容器运行时、K8s 混部与 AI 节点系统）
+- [SRE-Data](https://zyaochen.github.io/sre-data/)（B+Tree/LSM 引擎、Raft/etcd 共识、数据库多活、缓存/流存储与 AI 数据底座）
+- [SRE-Security](https://zyaochen.github.io/sre-security/)（PKI/mTLS 证书防雪崩、零信任与 KMS/Vault、内核 eBPF 安全、供应链与 GPU 机密计算）
+- **[SRE-Observability](https://zyaochen.github.io/sre-observability/)**（本仓：直方图与 OTel 采集背压、TSDB 高基数治理、列式日志/尾部采样、持续剖析与 FinOps）
+- [SRE-Control](https://zyaochen.github.io/sre-control/)（限流、弃载、重试、熔断、自动扩缩、配置推送、渐进发布、功率封顶与全局切流的运行时控制）
+- [SRE-Facility](https://zyaochen.github.io/sre-facility/)（供电链、UPS 与柴发、制冷与热余量、物理故障域、硬件故障率与维修闭环）
 
 ## 目录结构
 

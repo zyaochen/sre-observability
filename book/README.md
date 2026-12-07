@@ -68,7 +68,7 @@
 
 ## 与我其他系列的分工
 
-本书是六卷 SRE 工程书系中的可观测性卷（`SRE-Observability`），与其他五卷及大模型/GPU 系列严格错位、互为外链：
+本书是八卷 SRE 工程书系中的可观测性卷（`SRE-Observability`），与其他七卷及大模型/GPU 系列严格错位、互为外链：
 
 | 主题 | 在这里（`SRE-Observability`） | 在别处 |
 |---|---|---|
@@ -77,6 +77,8 @@
 | 单机 Linux 调度/虚拟内存/块存储、KVM 虚拟化、容器运行时、K8s 混部与异构节点 | 聚焦 PMU 硬件采样、Frame Pointer/eBPF 栈回溯、容器日志反压与探针 CPU/内存硬护栏 | [SRE-System](https://zyaochen.github.io/sre-system/) |
 | Raft/Paxos 共识、事务隔离、LSM/B-Tree 数据库、分布式缓存、消息流与向量湖仓 | 专讲面向追加写（Append-only）的 Gorilla 时序引擎、倒排 Postings 与列式日志存储内核 | [SRE-Data](https://zyaochen.github.io/sre-data/) |
 | 零信任 mTLS/PKI、KMS 密钥体系、Linux/K8s 运行时防线、供应链 SLSA 与机密计算 | 只覆盖遥测敏感字段脱敏、TLS 明文 uprobe 采集边界与带外元监控最小权限通道 | [SRE-Security](https://zyaochen.github.io/sre-security/) |
+| 限流、弃载、重试、熔断、自动扩缩、配置推送、渐进发布、功率封顶与全局切流的运行时控制 | OBS-07、OBS-16 只讲采集侧限流护栏与变更感知定界，弃载、金丝雀判定与自动回滚控制器外链 | [SRE-Control](https://zyaochen.github.io/sre-control/) |
+| 供电链、UPS 与柴发、制冷与热余量、物理故障域、硬件故障率与维修闭环 | OBS-05、OBS-18 只讲监控自身的独立故障域与硬件遥测采集，机房供电、制冷与硬件故障率外链 | [SRE-Facility](https://zyaochen.github.io/sre-facility/) |
 | GPU 体系结构、CUDA 算子优化、vLLM/SGLang 推理引擎内部页表与 AIOps Agent 架构 | OBS-18、OBS-19 专讲 DCGM 硬件/通信遥测、慢卡定位、流式 TTFT/TPOT 与 GenAI 追踪规范 | [从 0 开始 GPU 优化](https://zyaochen.github.io/zero-to-gpu/)、[从 0 开始 vLLM](https://zyaochen.github.io/zero-to-vllm/)、[从 0 开始 SGLang](https://zyaochen.github.io/zero-to-sglang/)、[LLM 系列](https://zyaochen.github.io/llm-atlas/) |
 
 ## 限制

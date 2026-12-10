@@ -43,5 +43,5 @@
 <text x="583.3" y="330.3" font-size="14" fill="#1F2329">4.6 : 1</text>
 <text x="810.9" y="330.3" font-size="14" fill="#1F2329" text-anchor="middle">46.88 MiB</text>
 <text x="909.6" y="330.3" font-size="14" fill="#1F2329">超默认 4 MiB gRPC 上限</text>
-<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：OpenTelemetry batchprocessor 规范与 ZSTD 流压缩实测算例</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：OpenTelemetry batchprocessor 默认值；压缩比为示意值，非实测</text>
 </svg>

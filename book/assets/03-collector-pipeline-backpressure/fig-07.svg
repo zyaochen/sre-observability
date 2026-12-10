@@ -24,7 +24,7 @@
 <text x="600" y="224.9" font-size="12" fill="#646A73" text-anchor="middle">反例：L4 建连一次钉死</text>
 <rect x="490" y="262.2" width="220" height="65" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
 <text x="600" y="290.1" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">Headless 哈希环</text>
-<text x="600" y="309.9" font-size="12" fill="#646A73" text-anchor="middle">DNS 轮询 · 100 虚拟节点</text>
+<text x="600" y="309.9" font-size="12" fill="#646A73" text-anchor="middle">DNS 轮询 · 每后端 200 点</text>
 <rect x="910" y="177.2" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
 <text x="1020" y="205.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">存量 Gateway</text>
 <text x="1020" y="224.9" font-size="12" fill="#646A73" text-anchor="middle">反例：单 Pod 吃 85% 流量</text>

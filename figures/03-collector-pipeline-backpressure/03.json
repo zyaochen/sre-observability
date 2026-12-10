@@ -31,7 +31,7 @@
       "items": [
         { "label": "硬限 3072 MiB", "sub": "limit_mib 强制 runtime.GC" },
         { "label": "突刺 614 MiB", "sub": "spike_limit_mib 缓冲带" },
-        { "label": "软限 2458 MiB", "sub": "回 HTTP 429 / gRPC 14" }
+        { "label": "软限 2458 MiB", "sub": "回 HTTP 503 / gRPC 14" }
       ]
     },
     {

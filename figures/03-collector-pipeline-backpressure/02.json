@@ -35,7 +35,7 @@
       "title": "batch 攒批",
       "lines": [
         "满 8192 条或 200 ms",
-        "窗口驻留 286.1 MiB"
+        "单批约 11.72 MiB"
       ],
       "tone": "contrast"
     },

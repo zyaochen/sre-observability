@@ -1,6 +1,6 @@
 # OBS-10｜日志与链路｜高吞吐日志采集与结构化治理：容器 stdout 阻塞陷阱、文件轮转丢行、正则解析灾难与字段膨胀门禁
 
-> **一句话**：日志链路在故障风暴中最反直觉的三重失守，在于业务线程持全局锁同步向 `64 KiB` 容器 `stdout` 管道刷写日志，将宿主机 `500 ms` 磁盘 I/O 抖动逆向放大为 `100%` 应用 RPC 线程假死；用 `logrotate copytruncate` 原地截断文件，在拷贝与清零的竞态窗口内永久蒸发最关键的崩溃前报错；以及放任多行异常栈走 PCRE 回溯正则与无约束动态 JSON 键直写后端，在吃掉采集器逾 `40%` CPU 的同时因同名字段类型冲突触发 `HTTP 400` 整批拒写。
+> **一句话**：日志链路在故障风暴中最反直觉的三重失守，在于业务线程持全局锁同步向 `64 KiB` 容器 `stdout` 管道刷写日志，将宿主机 `500 ms` 磁盘 I/O 抖动逆向放大为 `100%` 应用 RPC 线程假死；用 `logrotate copytruncate` 原地截断文件，在拷贝与清零的竞态窗口内永久蒸发最关键的崩溃前报错；以及放任多行异常栈走 PCRE 回溯正则与无约束动态 JSON 键直写后端，在吃掉采集器逾 `40%` CPU 的同时因同名字段类型冲突，让冲突文档在 Bulk 响应里逐条返回 `400` 被拒写。
 >
 > 🎯 **这篇文档解决什么问题**：线上数据库连接池耗尽引发海量异常堆栈输出，SRE 尚未查明根因，却发现全部核心微服务 RPC P99 时延升至 `10 s` 乃至健康检查超时重启——抓取 `pprof` 或 `jstack` 发现 `200` 个工作线程全数卡死在 `write(fd=1)` 等待标准输出锁；或者每逢整点文件轮转就莫名丢失数百毫秒交易审计日志；更常见的是日常运转正常的 Elasticsearch 集群，恰在故障爆发时因服务 A 写 `"status": 200`、服务 B 写 `"status": "ok"` 抛出 `mapper_parsing_exception`，把最关键的 `ERROR` 日志 `100%` 拒之门外。本篇沿着日志从应用内存跨越容器管道、宿主机文件系统、边缘解析器直至存储网关的全路径，给出非阻塞环形缓冲、Linux inode 原子轮转续传、源端结构化直出、Schema 强契约门禁、PII 边缘擦除与 `tools/arith.py log_cost` 压缩成本核算体系。
 >
@@ -10,9 +10,9 @@
 
 - **避免在业务线程持全局锁同步写 `stdout`/`stderr`，容器标准输出本质是仅 `64 KiB` 的内核匿名管道**。Kubernetes CRI 下容器 `fd=1` 连向 `containerd-shim` 匿名管道（默认 `16` 页即 `65,536 B = 64 KiB`）[[1]](https://man7.org/linux/man-pages/man7/pipe.7.html) [[2]](https://kubernetes.io/docs/concepts/cluster-administration/logging/)。宿主机 `/var/log/pods` 一旦发生 `500 ms` 脏页回写阻塞，`64 MiB/s` 报错洪峰仅 `1 ms` 即塞满管道，冻结 `100%` 业务 RPC 线程 [[3]](https://github.com/containerd/containerd/blob/main/internal/cri/io/logger.go)。应用内宜配有界无锁 RingBuffer（`8192` 槽、`16 MiB`），水位 `≥ 80%` 主动丢弃 `DEBUG`/`INFO`，保住 `ERROR` 与业务低时延 [[5]](https://logging.apache.org/log4j/2.x/manual/async.html)。
 - **文件轮转禁用 `copytruncate`，统一采用 `rename+create` 配合持久化 `(dev, inode)` 检查点实现 `0 B` 丢失**。`copytruncate` 在 `cp` 读完 `100 MiB` 到 `truncate(0)` 清零的竞态窗口内会永久抹除新增的 `2 MiB` 日志，漏配 `O_APPEND` 还会在 `102 MiB` 偏移处造出稀疏零字节洞 [[9]](https://man7.org/linux/man-pages/man2/open.2.html) [[10]](https://man7.org/linux/man-pages/man8/logrotate.8.html)。原子 `rename` 切换 inode（`#40921` → `#40988`）加宿主机持久卷存储 `256 B` 首部指纹，才能跨重启与轮转零丢行续传 [[11]](https://vector.dev/docs/reference/configuration/sources/file/) [[13]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/receiver/filelogreceiver/README.md)。
-- **将采集端 PCRE 多行正则前移为源端 JSON 或 OTLP 直出，单节点采集 CPU 可从 `46.5%` 压至 `6.8%` 以下**。单机 `50,000 lines/s`（`512 B`/行）下，多行栈合并叠 PCRE 回溯会吞掉 `1 核` 配额的 `46.5%` 甚至触发 $`O(2^n)`$ 挂死 [[14]](https://swtch.com/~rsc/regexp/regexp1.html) [[16]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)；源端单行 JSON（`simdjson` 解析占 `6.8%`）或二进制 OTLP Logs（`3.2%`）降幅超 `85%` 且原生注入 `trace_id` [[17]](https://arxiv.org/abs/1902.08318) [[18]](https://opentelemetry.io/docs/specs/otel/logs/data-model/)。
-- **采集边缘应锁死顶层 `≤ 64` 个强类型标准列，未知动态键归入 `Map` 列并用死信列（DLQ）兜底**。跨服务混写 `"status": 200` 与 `"status": "ok"` 会触发 Elasticsearch `HTTP 400` `mapper_parsing_exception` 拒写 `100%` 故障日志，动态键 `"user_9812"` 则会冲破 `1000` 字段上限导致全索引断写 [[19]](https://www.elastic.co/docs/manage-data/data-store/mapping/dynamic-mapping) [[20]](https://opentelemetry.io/docs/specs/semconv/)。
-- **边缘擦除敏感凭据并开启结构化 `8:1` ZSTD 压缩，可将 `10 TB/d` 日志月成本从 `$9,900.00` 压至 `$1,237.50`（降 `87.5%`）**。出宿主机前剥离 `Authorization`/Cookie/JWT 与通过 Luhn 校验的 `13–19` 位卡号 [[22]](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html) [[23]](https://www.pcisecuritystandards.org/document_library/)；按 `30 天` 留存、存储 `$23/TB-mo` 与跨区 `$0.01/GB` 复算（`tools/arith.py log_cost`），消除 `$3,000.00/mo` 明文跨区传输并转为 `8:1` 列式压缩后月省 `$8,662.50` [[24]](https://datatracker.ietf.org/doc/html/rfc8878)。
+- **将采集端 PCRE 多行正则前移为源端 JSON 或 OTLP 直出，按第 3.2 节的示意算例，单节点采集 CPU 可从 `46.5%` 量级降到 `6.8%` 量级**。单机 `50,000 lines/s`（`512 B`/行）下，多行栈合并叠 PCRE 回溯会吞掉 `1 核` 配额的 `46.5%` 甚至触发 $`O(2^n)`$ 挂死 [[14]](https://swtch.com/~rsc/regexp/regexp1.html) [[16]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)；源端单行 JSON（`simdjson` 解析占 `6.8%`）或二进制 OTLP Logs（`3.2%`）降幅超 `85%` 且原生注入 `trace_id` [[17]](https://arxiv.org/abs/1902.08318) [[18]](https://opentelemetry.io/docs/specs/otel/logs/data-model/)。
+- **采集边缘应锁死顶层 `≤ 64` 个强类型标准列，未知动态键归入 `Map` 列并用死信列（DLQ）兜底**。跨服务混写 `"status": 200` 与 `"status": "ok"` 会让 Elasticsearch 对类型冲突的文档逐条返回 `400` `mapper_parsing_exception`，动态键 `"user_9812"` 冲破 `1000` 字段上限后，凡要新增字段的文档都会被拒写 [[19]](https://www.elastic.co/docs/manage-data/data-store/mapping/dynamic-mapping) [[25]](https://www.elastic.co/docs/reference/elasticsearch/index-settings/mapping-limit) [[20]](https://opentelemetry.io/docs/specs/semconv/)。
+- **边缘擦除敏感凭据并开启结构化 `8:1` ZSTD 压缩，可将 `10 TB/d` 日志月成本从 `$9,900.00` 压至 `$1,237.50`（降 `87.5%`）**。出宿主机前剥离 `Authorization`/Cookie/JWT 与通过 Luhn 校验的 `13–19` 位卡号 [[22]](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html) [[23]](https://www.pcisecuritystandards.org/document_library/)；按 `30 天` 留存、存储 `$23/TB-mo` 与跨区 `$0.01/GB` 复算（`tools/arith.py log_cost`），按假设的 `8:1` 压缩比，把 `$3,000.00/mo` 明文跨区传输压到 `$375.00/mo`、连同存储月省 `$8,662.50`（示意算例；ZSTD 格式见 [[24]](https://datatracker.ietf.org/doc/html/rfc8878)）。
 
 本文把四个核心维度落到日志治理层：采集背压与隔离靠无锁队列分级丢弃与线性 RE2 阻断反压；信号保真与口径靠原子轮转、`256 B` 指纹与 DLQ 保住崩溃现场并绑定 `trace_id`；高基数与存储引擎借顶层 `≤ 64` 列契约与 `Map` 装袋根治 Mapping 爆炸（列式内核见 [OBS-11](./11-columnar-log-engines.md)）；信噪比与单位成本借边缘去噪与 `8:1` 压缩双降网络与存储支出。
 
@@ -40,7 +40,7 @@
 
 1. **业务线程同步 `write(fd=1)`**：默认日志器（Go `log.Logger`、Python `StreamHandler`、Java 同步 `ConsoleAppender`）为防多协程字符交错，持进程级全局 `Mutex` 锁发起阻塞式 `write(fd=1)`。
 2. **`64 KiB` 内核匿名管道**：Linux `pipe(7)` 默认环形缓冲仅 `16` 页即 `65,536 B`（`64 KiB`） [[1]](https://man7.org/linux/man-pages/man7/pipe.7.html)；写满 `64 KiB` 后内核立即将调用线程挂起休眠。
-3. **`containerd-shim` 单协程搬运**：`containerd-shim` 从管道读出字节流（超 `16 KiB` 拆为 `P` 分片），包裹 CRI 时间戳头后同步 `write` 宿主机文件 [[3]](https://github.com/containerd/containerd/blob/main/internal/cri/io/logger.go)。
+3. **`containerd-shim` 转发、containerd 落盘**：`containerd-shim` 把管道里的字节流原样转写进 FIFO，containerd 的 CRI 插件再从 FIFO 读出（超 `16 KiB` 拆为 `P` 分片），加上 CRI 时间戳头后写入宿主机文件 [[3]](https://github.com/containerd/containerd/blob/main/internal/cri/io/logger.go)。
 4. **宿主机 `/var/log/pods` 轮转**：落盘至 `/var/log/pods/<ns>_<pod>_<uid>/<container>/0.log`，由 Kubelet 按 `containerLogMaxSize`（默认 `10 MiB`）轮转 [[2]](https://kubernetes.io/docs/concepts/cluster-administration/logging/)。
 5. **磁盘脏页刷盘反压锁死**：邻近容器密集拉镜像或云盘限流使脏页触及 `vm.dirty_ratio` 引发 `500 ms` 同步阻塞时 [[4]](https://docs.kernel.org/admin-guide/sysctl/vm.html)，`containerd-shim` 停抽管道。
 
@@ -64,14 +64,14 @@ $$
 
 ![无锁环形队列与分级丢弃切断日志向业务传播反压](assets/10-log-collection-schema/fig-02.svg)
 
-对照上图 `fig-02`（代表实现如 Log4j2 Disruptor `AsyncLogger` [[5]](https://logging.apache.org/log4j/2.x/manual/async.html) [[6]](https://lmax-exchange.github.io/disruptor/disruptor.html)、Rust `tracing-appender` [[8]](https://docs.rs/tracing-appender/latest/tracing_appender/non_blocking/index.html) 与 Go 异步 `slog` [[7]](https://go.dev/blog/slog)）：
+对照上图 `fig-02`（代表实现如 Log4j2 Disruptor `AsyncLogger` [[5]](https://logging.apache.org/log4j/2.x/manual/async.html) [[6]](https://lmax-exchange.github.io/disruptor/disruptor.html)、Rust `tracing-appender` [[8]](https://docs.rs/tracing-appender/latest/tracing_appender/non_blocking/index.html)；Go 标准库 `slog` 只提供结构化日志 API，不带异步 Handler [[7]](https://go.dev/blog/slog)，下面的 Go 代码是本书自写的示意）：
 
 1. **微秒级无锁入队（`< 1 μs`）**：RPC 协程仅执行原子 `CAS` 入队（`try_push`）即刻返回，耗时 `< 1 μs`，严禁配阻塞满策略 `Block`。
 2. **定长 RingBuffer（`8192` 槽位 · `16 MiB`）**：预分配 `8192` 槽位（槽均 `2 KiB` 即 `16 MiB` 硬顶），防无界队列撑爆进程堆。
-3. **水位分级卸荷（`≥ 80%` 丢低优，`< 100%` 保 `ERROR`）**：参照 `DiscardingAsyncQueueFullPolicy` [[5]](https://logging.apache.org/log4j/2.x/manual/async.html)，水位 `≥ 80%`（`6553` 槽）时主动丢弃 `DEBUG`/`INFO`，预留 `20%` 缓冲给 `ERROR`/`WARN`；触及 `100%` 时非阻塞丢弃并保交易存活。
+3. **水位分级卸荷（`≥ 80%` 丢低优，`< 100%` 保 `ERROR`）**：借鉴 Log4j2 的 `Discard` 队列满策略（它在队列已满时丢弃 `INFO` 及以下级别 [[5]](https://logging.apache.org/log4j/2.x/manual/async.html)），本例把门槛提前到水位 `≥ 80%`（`6553` 槽），越线即主动丢弃 `DEBUG`/`INFO`，预留 `20%` 缓冲给 `ERROR`/`WARN`；触及 `100%` 时非阻塞丢弃并保交易存活。
 4. **后台攒批 `256 KiB` `writev` 与自监控**：独立刷盘线程凑满 `256 KiB` 批量写出，同时每次丢弃原子递增 `dropped_logs_total` 暴露观测缺口。
 
-以下为 Go 生产 `slog` 非阻塞分级丢弃 Sink 实现 [[7]](https://go.dev/blog/slog)：
+以下为本书自写的 Go 非阻塞分级丢弃 Sink 示意（日志级别沿用 `slog.Level` [[7]](https://go.dev/blog/slog)）：
 
 ```go
 package asyncslog
@@ -166,7 +166,7 @@ Linux 文件路径只是底层 `inode`（`(st_dev, st_ino)`）的目录项别名
 对照上图 `fig-04` [[11]](https://vector.dev/docs/reference/configuration/sources/file/) [[12]](https://docs.fluentbit.io/manual/data-pipeline/inputs/tail) [[13]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/receiver/filelogreceiver/README.md)：
 
 - **目录项 `O(1)` 原子切换与双句柄排空**：`rename("app.log", "app.log.1")` 仅做 `O(1)` 目录项切换，零块拷贝；新建 `app.log` 分配新 `inode #40988` 并经 CRI 或 `SIGHUP` 通知应用切流。Agent 继续持旧 `#40921` 读完 `99`→`102 MiB` 尾数（`Rotate_Wait` 默认 `5 s` [[12]](https://docs.fluentbit.io/manual/data-pipeline/inputs/tail)）再释放，同时从 `0` 读取 `#40988`，全程 `0 B` 丢失。
-- **`256 B` 首部指纹与宿主机 `hostPath` 检查点**：为防 ext4 快速复用已删 `#40921` 造成新文件漏采，Vector / OTel `filelog` 对文件首部 `256 B` 计算校验和指纹与 `(dev, inode)` 联合匹配 [[11]](https://vector.dev/docs/reference/configuration/sources/file/) [[13]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/receiver/filelogreceiver/README.md)。同时 DaemonSet 检查点目录严禁放 `emptyDir`（否则重启引发全盘重发或断档），必须挂载宿主机 `hostPath` 并 `exclude` 采集器自身日志防自激死循环：
+- **`256 B` 首部指纹与宿主机 `hostPath` 检查点**：为防 ext4 快速复用已删 `#40921` 造成新文件漏采，OTel `filelog` 用文件首部字节作内容指纹（`fingerprint_size` 默认 `1000` B，下例调成 `256 B`）并结合 inode 识别文件 [[13]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/receiver/filelogreceiver/README.md)；Vector 默认对文件开头 `1` 行计算 CRC 校验和作指纹，也可改用 `device_and_inode` 策略，两者二选一 [[11]](https://vector.dev/docs/reference/configuration/sources/file/)。同时 DaemonSet 检查点目录严禁放 `emptyDir`（否则重启引发全盘重发或断档），必须挂载宿主机 `hostPath` 并 `exclude` 采集器自身日志防自激死循环：
 
 ```yaml
 extensions:
@@ -186,7 +186,7 @@ receivers:
       - /var/log/pods/obs_otel-agent-*/*/*.log
     start_at: end                             # 首次冷启动从末尾跟进；后续升级全靠 storage 精确续传
     include_file_path: true
-    fingerprint_size: 256B                    # 提取首部 256 B 内容指纹，严防 ext4 inode 复用漏采
+    fingerprint_size: 256B                    # 提取首部 256 B 内容指纹，严防 ext4 inode 复用漏采；低于默认 1000，改小会让已有的大于 256 B 的文件被重新采集一遍
     poll_interval: 200ms
     max_concurrent_files: 1024
     max_log_size: 16KiB                       # 单行硬截断保护，防超长畸形行撑爆缓冲
@@ -205,20 +205,20 @@ receivers:
 ### 3.1 多行状态机滞留与 PCRE 指数级回溯灾难
 
 1. **有状态多行重组（`multiline`）瓶颈**：一段 `60` 行的异常栈在磁盘上被 `\n` 切为 `60` 条独立行，采集器每读一行都需跑行首正则识别新事件边界 [[13]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/receiver/filelogreceiver/README.md)，且末尾行必须滞留缓冲池等待超时（如 `1000 ms`）。并发未加锁混打堆栈还会拼出串线栈，甚至顶穿 `16 KiB` 截断上限。
-2. **PCRE 贪婪回溯的 $`O(2^n)`$ 爆炸**：Grok 或旧插件依赖 PCRE / Oniguruma 回溯自动机 [[14]](https://swtch.com/~rsc/regexp/regexp1.html)。含嵌套量词或多重 `.*` 的规则遭遇故障期 `8 KiB` 未闭合畸形报错行时，NFA 引擎沿所有切分组合回退重试，复杂度从 $`O(n)`$ 退化为指数级 $`O(2^n)`$ [[14]](https://swtch.com/~rsc/regexp/regexp1.html)——2019 年 7 月 Cloudflare 全球中断正是一条回溯正则将机群 CPU 钉死 `100%` 达 `27 min` [[16]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)。
+2. **PCRE 贪婪回溯的 $`O(2^n)`$ 爆炸**：Grok 或旧插件依赖 PCRE / Oniguruma 回溯自动机 [[14]](https://swtch.com/~rsc/regexp/regexp1.html)。含嵌套量词或多重 `.*` 的规则遭遇故障期 `8 KiB` 未闭合畸形报错行时，NFA 引擎沿所有切分组合回退重试，复杂度可从 $`O(n)`$ 退化为指数级 $`O(2^n)`$ [[14]](https://swtch.com/~rsc/regexp/regexp1.html)。2019 年 7 月 2 日 Cloudflare 全球中断起因是一条 WAF 规则里的正则大量回溯（复盘写的是匹配时间随输入超线性增长，不是指数级），全网处理 HTTP/HTTPS 的 CPU 接近 `100%`，服务中断 `27 min` [[16]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)。
 
 ### 3.2 五种日志解析路径的 CPU 开销基准对决
 
-单宿主机 `50,000 lines/s`（行均 `512 B`）基准下，对比五种路径占 DaemonSet `1 核` 配额比例（红线为 `40%` 警戒线）：
+设单宿主机 `50,000 lines/s`（行均 `512 B`），下面五种路径占 DaemonSet `1 核` 配额的比例是本书按机制估的示意量级，不是公开基准实测，所引文献只支撑各路径的机制（红线为 `40%` 警戒线）：
 
 ![多行栈合并叠 PCRE 回溯吞噬采集器逾 40% CPU](assets/10-log-collection-schema/fig-05.svg)
 
-对照上图 `fig-05` [[14]](https://swtch.com/~rsc/regexp/regexp1.html) [[15]](https://github.com/google/re2/wiki/WhyRE2) [[17]](https://arxiv.org/abs/1902.08318) [[18]](https://opentelemetry.io/docs/specs/otel/logs/data-model/)：
+对照上图 `fig-05` [[14]](https://swtch.com/~rsc/regexp/regexp1.html) [[15]](https://github.com/google/re2#readme) [[17]](https://arxiv.org/abs/1902.08318) [[18]](https://opentelemetry.io/docs/specs/otel/logs/data-model/)：
 
 - **PCRE 贪婪正则 + 多行合并（`46.5%` CPU）**：冲破 `40%` 红线，故障翻倍即触发容器 CPU 限流滞后。
 - **Grok `15` 段链式提取（`38.2%` CPU）**：拆解 `15` 个捕获组逼近 `40%` 警戒顶。
-- **RE2 线性自动机提取（`16.4%` CPU）**：OTel Collector 与 Vector 强制采用无回溯 RE2 引擎 [[15]](https://github.com/google/re2/wiki/WhyRE2)，保证最坏时间复杂度恒为 $`O(n)`$，配合 `16 KiB` 硬截断兜底遗留文本。
-- **源端直出 JSON + SIMD 解析（`6.8%` CPU）**：异常栈转义 `\n` 收纳进单行 `"exception.stacktrace"`，采集端经 AVX2/NEON `simdjson` 解析 [[17]](https://arxiv.org/abs/1902.08318)，CPU 仅 `6.8%`，较 PCRE 降逾 `85%`。
+- **RE2 线性自动机提取（`16.4%` CPU）**：OTel Collector 用 Go `regexp`（RE2 语法，保证匹配时间随输入长度线性增长），Vector 用 Rust `regex` crate（同样不做无界回溯）[[15]](https://github.com/google/re2#readme)，最坏时间复杂度对输入长度为 $`O(n)`$，配合 `16 KiB` 硬截断兜底遗留文本。
+- **源端直出 JSON + SIMD 解析（`6.8%` CPU）**：异常栈转义 `\n` 收纳进单行 `"exception.stacktrace"`，采集端若用 `simdjson` 这类 SIMD 解析器 [[17]](https://arxiv.org/abs/1902.08318)，CPU 仅 `6.8%`，较 PCRE 降逾 `85%`。
 - **SDK 直推二进制 OTLP Logs（`3.2%` CPU）**：内存直组 Protobuf `LogRecord` 异步发本机 `4317` [[18]](https://opentelemetry.io/docs/specs/otel/logs/data-model/)，省去管道与文本序列化，仅占 `3.2%`。
 
 ### 3.3 源端单行结构化与 `trace_id` 原生注入范式
@@ -272,14 +272,14 @@ func NewProductionLogger() *slog.Logger {
 
 1. **数值 vs 字符串（`"status": 200` vs `"status": "ok"`）**：服务 A 首写 `"status": 200` 将字段锁为 `long`；晚高峰服务 B 熔断写出 `"status": "ok"` 或 `"circuit_open"` 时，触发 `HTTP 400` `mapper_parsing_exception`，报错文档被 `100%` 丢弃。
 2. **标量 vs 嵌套对象（`"error": "timeout"` vs `"error": {"code": 504}`）**：Lucene 中标量 `error` 与对象 `error.code` 互斥，后写方触发 `object mapping` 冲突整行拒写 [[19]](https://www.elastic.co/docs/manage-data/data-store/mapping/dynamic-mapping)。
-3. **动态键名爆炸（`"user_9812": "vip"`）**：把业务 ID 拼入键名会迅速冲破默认 `index.mapping.total_fields.limit = 1000` 上限 [[19]](https://www.elastic.co/docs/manage-data/data-store/mapping/dynamic-mapping)，使全索引对所有微服务的新字段日志断写；盲目调高上限则会撑爆 Master 集群元数据内存（见 [OBS-11](./11-columnar-log-engines.md)）。ClickHouse 新版 `JSON` 列同样需靠 `max_dynamic_paths` 限制动态子列数 [[21]](https://clickhouse.com/blog/a-new-powerful-json-data-type-for-clickhouse)。
+3. **动态键名爆炸（`"user_9812": "vip"`）**：把业务 ID 拼入键名会迅速冲破默认 `index.mapping.total_fields.limit = 1000` 上限 [[25]](https://www.elastic.co/docs/reference/elasticsearch/index-settings/mapping-limit)，此后凡要新增动态字段的文档都会被拒（`Limit of total fields [1000] has been exceeded`），不带新字段的文档照常写入；`logsdb` 索引模式默认开启 `ignore_dynamic_beyond_limit`，超限字段不进 Mapping、记入 `_ignored`，文档不拒写；盲目调高上限则会撑爆 Master 集群元数据内存（见 [OBS-11](./11-columnar-log-engines.md)）。ClickHouse 新版 `JSON` 列同样需靠 `max_dynamic_paths` 限制动态子列数 [[21]](https://clickhouse.com/blog/a-new-powerful-json-data-type-for-clickhouse)。
 4. **布尔 vs 计数混用（`"retried": true` vs `"retried": 3`）**：同名字段混表布尔标记与重试次数，触发类型强转异常丢弃上下文。
 
 ### 4.2 边缘 Schema 强契约门禁：顶层 `≤ 64` 标准列 + `Map` 装袋 + 死信旁路（DLQ）
 
 采集网关在落库前必须执行三道硬契约 [[20]](https://opentelemetry.io/docs/specs/semconv/) [[21]](https://clickhouse.com/blog/a-new-powerful-json-data-type-for-clickhouse)：
 
-- **对齐 OpenTelemetry SemConv `v1.27`，锁死顶层 `≤ 64` 个强类型列**：全集群顶层仅保留 `≤ 64` 个标准强类型列（如整型 `http.response.status_code`、字符串 `error.type` / `error.message`、布尔 `is_retried`、整型 `retry.count`）[[20]](https://opentelemetry.io/docs/specs/semconv/)，提取时严格校验类型。
+- **对齐 OpenTelemetry SemConv `v1.27`，锁死顶层 `≤ 64` 个强类型列**：全集群顶层仅保留 `≤ 64` 个标准强类型列（如整型 `http.response.status_code`、字符串 `error.type` 与 `exception.message`、整型 `http.request.resend_count` [[20]](https://opentelemetry.io/docs/specs/semconv/)；`is_retried` 这类 SemConv 没有的字段由本团队自定义并登记进契约），提取时严格校验类型。
 - **未知动态键装入 `attributes` `Map(String, String)`**：白名单外的扩展字段（含 `"user_9812"`）统一收敛至单一 `attributes` `Map` 列（或 ES `flattened`）[[19]](https://www.elastic.co/docs/manage-data/data-store/mapping/dynamic-mapping) [[21]](https://clickhouse.com/blog/a-new-powerful-json-data-type-for-clickhouse)，使物理列数恒定。
 - **畸形负载旁路死信列（DLQ / `raw_body`）**：截断 JSON 或类型越界行原样存入不建复杂子索引的 `raw_body` 并标 `_parse_error = true`，确保 `0` 条故障日志因校验而丢失。
 
@@ -313,9 +313,9 @@ processors:
           - set(attributes["http.response.status_code"], Int(cache["parsed"]["status"])) where Int(cache["parsed"]["status"]) != nil
           - set(attributes["error.message"], String(cache["parsed"]["error"])) where IsString(cache["parsed"]["error"])
           - set(attributes["error.code"], Int(cache["parsed"]["error"]["code"])) where IsMap(cache["parsed"]["error"])
-          - delete_matching_keys(cache["parsed"], "(?i)^(authorization|cookie|set-cookie|password|x-api-key)$")
+          - replace_pattern(body, "(?i)\"(authorization|cookie|set-cookie|password|x-api-key)\"\\s*:\\s*\"[^\"]*\"", "\"$$1\":\"[REDACTED]\"")
           - replace_pattern(body, "eyJ[A-Za-z0-9_-]{10,}\\.eyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}", "[REDACTED_JWT]")
-          - replace_pattern(body, "(?i)(bearer\\s+)[A-Za-z0-9._~+/-]+=*", "${1}[REDACTED_TOKEN]")
+          - replace_pattern(body, "(?i)(bearer\\s+)[A-Za-z0-9._~+/-]+=*", "$${1}[REDACTED_TOKEN]")
 ```
 
 ### 5.2 日志容量与全链路网络成本算术（`tools/arith.py log_cost` 复算）
@@ -340,7 +340,7 @@ $ python3 tools/arith.py log_cost 10 30 1 23 0.01
 columnar 300.00 TB ($6,900.00/mo), raw cross-AZ $3,000.00/mo, ZSTD total $9,900.00/mo
 
 $ python3 tools/arith.py log_cost 10 30 4 23 0.01
-columnar 75.00 TB ($1,725.00/mo), raw cross-AZ $750.00/mo, ZSTD total $2,475.00/mo
+columnar 75.00 TB ($1,725.00/mo), raw cross-AZ $3,000.00/mo, ZSTD total $2,475.00/mo
 
 $ python3 tools/arith.py log_cost 10 30 8 23 0.01
 columnar 37.50 TB ($862.50/mo), raw cross-AZ $3,000.00/mo, ZSTD total $1,237.50/mo
@@ -382,53 +382,55 @@ columnar 37.50 TB ($862.50/mo), raw cross-AZ $3,000.00/mo, ZSTD total $1,237.50/
 
 ## 参考文献
 
-[1] Michael Kerrisk & Linux man-pages Project. `pipe(7)` — Linux Pipe Capacity (`65,536` Bytes Default Ring Buffer) & Blocking `write(2)` Semantics (2024) [https://man7.org/linux/man-pages/man7/pipe.7.html](https://man7.org/linux/man-pages/man7/pipe.7.html)
+[1] Michael Kerrisk & Linux man-pages Project. `pipe(7)` — Linux manual page [https://man7.org/linux/man-pages/man7/pipe.7.html](https://man7.org/linux/man-pages/man7/pipe.7.html)
 
-[2] Kubernetes Authors. Logging Architecture — Container `stdout`/`stderr` Streams, CRI Log Format & Kubelet `containerLogMaxSize` Rotation (2024) [https://kubernetes.io/docs/concepts/cluster-administration/logging/](https://kubernetes.io/docs/concepts/cluster-administration/logging/)
+[2] Kubernetes Authors. Logging Architecture [https://kubernetes.io/docs/concepts/cluster-administration/logging/](https://kubernetes.io/docs/concepts/cluster-administration/logging/)
 
 [3] containerd Authors. containerd CRI Plugin — `internal/cri/io/logger.go` Pipe Copy & Line Splitting Implementation (2024) [https://github.com/containerd/containerd/blob/main/internal/cri/io/logger.go](https://github.com/containerd/containerd/blob/main/internal/cri/io/logger.go)
 
-[4] Linux Kernel Authors. Documentation for `/proc/sys/vm/` — Page Cache Writeback Throttling (`dirty_ratio` & `dirty_background_ratio`) (2024) [https://docs.kernel.org/admin-guide/sysctl/vm.html](https://docs.kernel.org/admin-guide/sysctl/vm.html)
+[4] Linux Kernel Authors. Documentation for `/proc/sys/vm/` [https://docs.kernel.org/admin-guide/sysctl/vm.html](https://docs.kernel.org/admin-guide/sysctl/vm.html)
 
-[5] Apache Logging Services. Log4j 2 Asynchronous Loggers for Low-Latency Logging (`AsyncLogger` & `DiscardingAsyncQueueFullPolicy`) (2024) [https://logging.apache.org/log4j/2.x/manual/async.html](https://logging.apache.org/log4j/2.x/manual/async.html)
+[5] Apache Logging Services. Log4j 2 Manual — Asynchronous loggers [https://logging.apache.org/log4j/2.x/manual/async.html](https://logging.apache.org/log4j/2.x/manual/async.html)
 
 [6] Martin Thompson, Dave Farley, Michael Barker, Patricia Gee & Andrew Stewart. LMAX Disruptor: High Performance Alternative to Bounded Queues for Exchanging Data Between Concurrent Threads (2011) [https://lmax-exchange.github.io/disruptor/disruptor.html](https://lmax-exchange.github.io/disruptor/disruptor.html)
 
-[7] Jonathan Amsterdam & Go Team. Structured Logging with `log/slog` (`slog.JSONHandler` & Low-Allocation `slog.Attr`) (2023) [https://go.dev/blog/slog](https://go.dev/blog/slog)
+[7] Jonathan Amsterdam. Structured Logging with slog. The Go Blog (2023-08-22) [https://go.dev/blog/slog](https://go.dev/blog/slog)
 
-[8] Tokio Contributors. `tracing-appender::non_blocking` — Non-Blocking Writer & Bounded Channel Lossy Drop Semantics in Rust (2024) [https://docs.rs/tracing-appender/latest/tracing_appender/non_blocking/index.html](https://docs.rs/tracing-appender/latest/tracing_appender/non_blocking/index.html)
+[8] Tokio Contributors. `tracing_appender::non_blocking` module documentation (tracing-appender 0.2) [https://docs.rs/tracing-appender/latest/tracing_appender/non_blocking/index.html](https://docs.rs/tracing-appender/latest/tracing_appender/non_blocking/index.html)
 
-[9] Michael Kerrisk & Linux man-pages Project. `open(2)` — `O_APPEND` Atomic File Offset Semantics & Sparse Hole Behavior on `truncate(2)` (2024) [https://man7.org/linux/man-pages/man2/open.2.html](https://man7.org/linux/man-pages/man2/open.2.html)
+[9] Michael Kerrisk & Linux man-pages Project. `open(2)` — Linux manual page [https://man7.org/linux/man-pages/man2/open.2.html](https://man7.org/linux/man-pages/man2/open.2.html)
 
-[10] Erik Troan, Preston Brown, Jan Kaluza & logrotate Authors. `logrotate(8)` — `copytruncate` Data-Loss Race Window vs Atomic `create` Rotation (2024) [https://man7.org/linux/man-pages/man8/logrotate.8.html](https://man7.org/linux/man-pages/man8/logrotate.8.html)
+[10] Erik Troan, Preston Brown & Jan Kaluza. `logrotate(8)` — Linux manual page [https://man7.org/linux/man-pages/man8/logrotate.8.html](https://man7.org/linux/man-pages/man8/logrotate.8.html)
 
-[11] Datadog / Vector Authors. Vector `file` Source Reference — Inode Tracking, `fingerprint.strategy` (`256`-Byte Checksum) & Checkpointing (2024) [https://vector.dev/docs/reference/configuration/sources/file/](https://vector.dev/docs/reference/configuration/sources/file/)
+[11] Datadog / Vector Authors. File source — Vector documentation [https://vector.dev/docs/reference/configuration/sources/file/](https://vector.dev/docs/reference/configuration/sources/file/)
 
-[12] Fluent Bit Authors. `tail` Input Plugin — SQLite Offset Database (`DB.locking`), `Rotate_Wait` & `inotify` Event Tracking (2024) [https://docs.fluentbit.io/manual/data-pipeline/inputs/tail](https://docs.fluentbit.io/manual/data-pipeline/inputs/tail)
+[12] Fluent Bit Authors. Tail — Fluent Bit: Official Manual [https://docs.fluentbit.io/manual/data-pipeline/inputs/tail](https://docs.fluentbit.io/manual/data-pipeline/inputs/tail)
 
-[13] OpenTelemetry Collector Contrib Authors. Filelog Receiver (`filelogreceiver`) — Stanza Operators, `file_storage` Checkpointing & `multiline` Reassembly (2024) [https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/receiver/filelogreceiver/README.md](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/receiver/filelogreceiver/README.md)
+[13] OpenTelemetry Collector Contrib Authors. Filelog Receiver (README) [https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/receiver/filelogreceiver/README.md](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/receiver/filelogreceiver/README.md)
 
 [14] Russ Cox. Regular Expression Matching Can Be Simple And Fast (but is slow in Java, Perl, PHP, Python, Ruby, ...) (2007) [https://swtch.com/~rsc/regexp/regexp1.html](https://swtch.com/~rsc/regexp/regexp1.html)
 
-[15] Google RE2 Authors. Why RE2: Principle of Linear-Time `O(n)` Regular Expression Execution Without Catastrophic Backtracking (2024) [https://github.com/google/re2/wiki/WhyRE2](https://github.com/google/re2/wiki/WhyRE2)
+[15] Google RE2 Authors. RE2, a regular expression library — README「Why RE2」 [https://github.com/google/re2#readme](https://github.com/google/re2#readme)
 
-[16] John Graham-Cumming. Details of the Cloudflare Outage on July 2, 2019 — Fleet-Wide CPU Exhaustion from Regular Expression Backtracking (2019) [https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)
+[16] John Graham-Cumming. Details of the Cloudflare outage on July 2, 2019. Cloudflare Blog (2019-07-12) [https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)
 
 [17] Geoff Langdale & Daniel Lemire. Parsing Gigabytes of JSON per Second (`simdjson`). The VLDB Journal, Vol. 28, No. 6, pp. 941–960 (2019) [https://arxiv.org/abs/1902.08318](https://arxiv.org/abs/1902.08318)
 
-[18] OpenTelemetry Authors. OpenTelemetry Logs Data Model Specification v1.3.0 — Severity, Trace Context Correlation & Structured `Body`/`Attributes` (2024) [https://opentelemetry.io/docs/specs/otel/logs/data-model/](https://opentelemetry.io/docs/specs/otel/logs/data-model/)
+[18] OpenTelemetry Authors. Logs Data Model (OpenTelemetry Specification, Status: Stable) [https://opentelemetry.io/docs/specs/otel/logs/data-model/](https://opentelemetry.io/docs/specs/otel/logs/data-model/)
 
-[19] Elastic Authors. Elasticsearch Dynamic Mapping, `mapper_parsing_exception` Type Conflicts & `index.mapping.total_fields.limit` (`1000` Fields Cap) (2024) [https://www.elastic.co/docs/manage-data/data-store/mapping/dynamic-mapping](https://www.elastic.co/docs/manage-data/data-store/mapping/dynamic-mapping)
+[19] Elastic. Dynamic mapping — Elastic Docs [https://www.elastic.co/docs/manage-data/data-store/mapping/dynamic-mapping](https://www.elastic.co/docs/manage-data/data-store/mapping/dynamic-mapping)
 
-[20] OpenTelemetry Authors. OpenTelemetry Semantic Conventions v1.27.0 — HTTP, Error, Exception & Log Attribute Naming Contracts (2024) [https://opentelemetry.io/docs/specs/semconv/](https://opentelemetry.io/docs/specs/semconv/)
+[20] OpenTelemetry Authors. OpenTelemetry semantic conventions（链接为现行版，正文按 v1.27.0 口径） [https://opentelemetry.io/docs/specs/semconv/](https://opentelemetry.io/docs/specs/semconv/)
 
-[21] Pavel Kruglov & ClickHouse Authors. A New Powerful `JSON` Data Type for ClickHouse (`max_dynamic_paths`, `max_dynamic_types` & Subcolumn Storage) (2024) [https://clickhouse.com/blog/a-new-powerful-json-data-type-for-clickhouse](https://clickhouse.com/blog/a-new-powerful-json-data-type-for-clickhouse)
+[21] Pavel Kruglov. How we built a new powerful JSON data type for ClickHouse. ClickHouse Blog (2024-10-22) [https://clickhouse.com/blog/a-new-powerful-json-data-type-for-clickhouse](https://clickhouse.com/blog/a-new-powerful-json-data-type-for-clickhouse)
 
-[22] OWASP Foundation. OWASP Logging Cheat Sheet — Data to Exclude (Credentials, Session Identifiers, JWTs & PII Scrubbing) (2024) [https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html)
+[22] OWASP Foundation. Logging Cheat Sheet — OWASP Cheat Sheet Series [https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html)
 
 [23] PCI Security Standards Council. PCI DSS v4.0 — Requirement 3.3 & 3.4: Primary Account Number (`PAN` 13–19 Digits) Masking and Sensitive Authentication Data Rules (2024) [https://www.pcisecuritystandards.org/document_library/](https://www.pcisecuritystandards.org/document_library/)
 
 [24] Yann Collet & Murray Kucherawy. RFC 8878: Zstandard Compression and the `application/zstd` Media Type. IETF (2021) [https://datatracker.ietf.org/doc/html/rfc8878](https://datatracker.ietf.org/doc/html/rfc8878)
+
+[25] Elastic. Mapping limit settings — Elasticsearch Reference [https://www.elastic.co/docs/reference/elasticsearch/index-settings/mapping-limit](https://www.elastic.co/docs/reference/elasticsearch/index-settings/mapping-limit)
 
 ---
 

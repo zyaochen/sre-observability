@@ -26,8 +26,8 @@
     {
       "title": "containerd-shim",
       "lines": [
-        "单协程搬运字节流",
-        "封装 CRI 时间戳"
+        "shim 转写到 FIFO",
+        "containerd 加时间戳落盘"
       ],
       "tone": "base"
     },

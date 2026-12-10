@@ -2,7 +2,7 @@
   "type": "bars",
   "title": "多行栈合并叠 PCRE 回溯吞噬采集器逾 40% CPU",
   "subtitle": "单节点 50,000 lines/s (均值 512 B/行) 吞吐下，五种日志格式与解析路径占 DaemonSet 1 核 CPU 配额比例",
-  "source": "来源：OTel Collector filelog 与 Vector VRL 文本解析基准算例",
+  "source": "来源：本书示意算例（非实测）；机制见 Russ Cox 正则文章、RE2 与 simdjson 论文",
   "unit": "%",
   "ref": {
     "value": 40,

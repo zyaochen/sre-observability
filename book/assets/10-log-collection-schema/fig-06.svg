@@ -42,8 +42,8 @@
 <text x="199.5" y="320.9" font-size="14" fill="#1F2329">"user_9812":</text>
 <text x="199.5" y="342.9" font-size="14" fill="#1F2329">"vip"</text>
 <text x="379.5" y="331.9" font-size="14" fill="#1F2329">百万级唯一键名膨胀</text>
-<text x="576.9" y="320.9" font-size="14" fill="#1F2329">突破 1000 字段上限触发全索引</text>
-<text x="576.9" y="342.9" font-size="14" fill="#1F2329">断写</text>
+<text x="576.9" y="320.9" font-size="14" fill="#1F2329">超 1000 字段上限后带新字段的文</text>
+<text x="576.9" y="342.9" font-size="14" fill="#1F2329">档被拒</text>
 <text x="885.7" y="320.9" font-size="14" fill="#1F2329">动态键值统一收敛至</text>
 <text x="885.7" y="342.9" font-size="14" fill="#1F2329">attributes Map</text>
 <text x="58" y="382.9" font-size="14" fill="#1F2329">布尔 vs 计数</text>

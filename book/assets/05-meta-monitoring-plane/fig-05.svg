@@ -1,47 +1,46 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 510" width="1200" height="510">
 <rect x="0" y="0" width="1200" height="510" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">三可用区 Gossip 阶梯等待消解并发重复寻呼</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Prometheus 双副本同时向 3 个可用区 Alertmanager 推告警，靠 9094 端口 SWIM 广播与 5 s 阶梯延迟去重</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Prometheus 双副本同时向 3 个可用区 Alertmanager 推告警，靠 9094 端口 SWIM 广播与 15 s 阶梯延迟（peer-timeout 默认值）去重</text>
 <rect x="40" y="129" width="14" height="14" rx="3" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5"/>
 <text x="62" y="141" font-size="13" fill="#646A73">主外发链路</text>
 <rect x="162.9" y="129" width="14" height="14" rx="3" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5"/>
 <text x="184.9" y="141" font-size="13" fill="#646A73">Gossip 状态复制</text>
 <rect x="318" y="129" width="14" height="14" rx="3" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" stroke-dasharray="6 4"/>
 <text x="340" y="141" font-size="13" fill="#646A73">阶梯等待兜底</text>
-<line x1="253.6" y1="186" x2="253.6" y2="410" stroke="#3370FF" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="253.6" y="180" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">首节点外发</text>
-<line x1="479.6" y1="186" x2="479.6" y2="410" stroke="#34C724" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="479.6" y="180" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">5 s 去重核验</text>
-<line x1="1044.8" y1="186" x2="1044.8" y2="410" stroke="#FF8800" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="1044.8" y="180" font-size="12" fill="#D46B08" font-weight="bold" text-anchor="middle">15 s 失联超时</text>
+<line x1="226.2" y1="186" x2="226.2" y2="410" stroke="#3370FF" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="226.2" y="180" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">首节点外发</text>
+<line x1="634.6" y1="186" x2="634.6" y2="410" stroke="#34C724" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="634.6" y="180" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">15 s 去重核验</text>
+<line x1="1072.1" y1="186" x2="1072.1" y2="410" stroke="#FF8800" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="1072.1" y="180" font-size="12" fill="#D46B08" font-weight="bold" text-anchor="middle">30 s 末位兜底</text>
 <text x="183.1" y="214" font-size="14" fill="#1F2329" text-anchor="end">Prometheus 双活</text>
-<rect x="198.1" y="192" width="54.5" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<rect x="198.1" y="192" width="27.2" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
 <text x="183.1" y="258" font-size="14" fill="#1F2329" text-anchor="end">am-az1 (序号 k=0)</text>
-<rect x="198.1" y="236" width="54.5" height="34" rx="6" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="span"/>
+<rect x="198.1" y="236" width="27.2" height="34" rx="6" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="span"/>
 <text x="183.1" y="302" font-size="14" fill="#1F2329" text-anchor="end">SWIM Gossip 9094</text>
-<rect x="254.6" y="280" width="54.5" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<rect x="227.2" y="280" width="27.2" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="261.4" y="301.5" font-size="12" fill="#646A73">200 ms 周期扩散 nflog（60 s 全量同步）</text>
 <text x="183.1" y="346" font-size="14" fill="#1F2329" text-anchor="end">am-az2 (序号 k=1)</text>
-<rect x="198.1" y="324" width="280.6" height="34" rx="6" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
-<text x="338.4" y="345.5" font-size="13" fill="#646A73" text-anchor="middle">wait=5 s 到期命中 nflog → 静默抑制</text>
+<rect x="198.1" y="324" width="435.5" height="34" rx="6" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
+<text x="415.8" y="345.5" font-size="13" fill="#646A73" text-anchor="middle">wait=15 s 到期命中 nflog → 静默抑制</text>
 <text x="183.1" y="390" font-size="14" fill="#1F2329" text-anchor="end">am-az3 (序号 k=2)</text>
-<rect x="198.1" y="368" width="563.1" height="34" rx="6" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
-<text x="479.6" y="389.5" font-size="13" fill="#D46B08" text-anchor="middle">wait=10 s 兜底；前两区失联 15 s 后接管</text>
+<rect x="198.1" y="368" width="873" height="34" rx="6" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
+<text x="634.6" y="389.5" font-size="13" fill="#D46B08" text-anchor="middle">wait=30 s 兜底；查 nflog 无记录即补发</text>
 <polyline points="197.1,420 1119.3,420" fill="none" stroke="#8F959E" stroke-width="1.5"/>
 <polygon points="1119.3,414 1129.3,420 1119.3,426" fill="#8F959E"/>
 <line x1="197.1" y1="416" x2="197.1" y2="420" stroke="#8F959E" stroke-width="1.5"/>
 <text x="197.1" y="440" font-size="12" fill="#646A73" text-anchor="middle">0</text>
-<line x1="253.6" y1="416" x2="253.6" y2="420" stroke="#8F959E" stroke-width="1.5"/>
-<text x="253.6" y="440" font-size="12" fill="#646A73" text-anchor="middle">1</text>
-<line x1="310.1" y1="416" x2="310.1" y2="420" stroke="#8F959E" stroke-width="1.5"/>
-<text x="310.1" y="440" font-size="12" fill="#646A73" text-anchor="middle">2</text>
-<line x1="479.6" y1="416" x2="479.6" y2="420" stroke="#8F959E" stroke-width="1.5"/>
-<text x="479.6" y="440" font-size="12" fill="#646A73" text-anchor="middle">5</text>
-<line x1="762.2" y1="416" x2="762.2" y2="420" stroke="#8F959E" stroke-width="1.5"/>
-<text x="762.2" y="440" font-size="12" fill="#646A73" text-anchor="middle">10</text>
-<line x1="1044.8" y1="416" x2="1044.8" y2="420" stroke="#8F959E" stroke-width="1.5"/>
-<text x="1044.8" y="440" font-size="12" fill="#646A73" text-anchor="middle">15</text>
+<line x1="226.2" y1="416" x2="226.2" y2="420" stroke="#8F959E" stroke-width="1.5"/>
+<text x="226.2" y="440" font-size="12" fill="#646A73" text-anchor="middle">1</text>
+<line x1="255.4" y1="416" x2="255.4" y2="420" stroke="#8F959E" stroke-width="1.5"/>
+<text x="255.4" y="440" font-size="12" fill="#646A73" text-anchor="middle">2</text>
+<line x1="634.6" y1="416" x2="634.6" y2="420" stroke="#8F959E" stroke-width="1.5"/>
+<text x="634.6" y="440" font-size="12" fill="#646A73" text-anchor="middle">15</text>
+<line x1="1072.1" y1="416" x2="1072.1" y2="420" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1072.1" y="440" font-size="12" fill="#646A73" text-anchor="middle">30</text>
 <line x1="1101.3" y1="416" x2="1101.3" y2="420" stroke="#8F959E" stroke-width="1.5"/>
-<text x="1101.3" y="440" font-size="12" fill="#646A73" text-anchor="middle">16</text>
+<text x="1101.3" y="440" font-size="12" fill="#646A73" text-anchor="middle">31</text>
 <text x="1137.3" y="424.5" font-size="12" fill="#646A73">s</text>
 <text x="40" y="486" font-size="12" fill="#646A73" data-role="source">来源：Prometheus Alertmanager v0.27 cluster/nflog 源码默认参数</text>
 </svg>

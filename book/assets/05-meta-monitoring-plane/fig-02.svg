@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
 <rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">共因耦合使条件失明率从 0.10% 飙升至 85.02%</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">设独立监控年故障率 p_ind=0.10%，按 IEC 61508 β 因子模型计算生产故障发生时的条件监控失明率</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">设监控独立不可用概率 p_ind=0.10%、β 取本文示意值，借 β 因子模型思路计算生产故障发生时的条件监控失明率</text>
 <text x="269.4" y="165.3" font-size="14" fill="#1F2329" text-anchor="end">同 K8s 共享 CNI/SSO (β=0.85)</text>
 <rect x="283.4" y="146.4" width="876.6" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
 <rect x="283.4" y="146.4" width="651.5" height="28" rx="4" fill="#F54A45" data-role="bar"/>

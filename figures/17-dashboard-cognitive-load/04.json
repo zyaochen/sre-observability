@@ -2,7 +2,7 @@
   "type": "table",
   "title": "L0–L2 三层战情看板的受众、面板预算、查询口径与预聚合契约",
   "subtitle": "上层看板强制绑定 Recording Rule 预聚合序列，禁止首屏直接扫描原始高基数时间线",
-  "source": "来源：Prometheus Recording Rule 分层最佳实践与 Perses 看板治理规范",
+  "source": "来源：本文第 2.3 节契约（预聚合命名参考 Prometheus Recording Rule 规范），延迟目标为本文建议值",
   "highlight_col": 2,
   "columns": ["看板层级", "核心回答问题", "面板数上限", "数据源与步长口径", "首屏渲染目标"],
   "rows": [

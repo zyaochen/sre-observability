@@ -2,15 +2,15 @@
 
 > **一句话**：凌晨 `3:00` 排障常见的减速带是塞满 `80` 张红绿折线图的「圣诞树大盘」超出值班员仅 `4±1` 个组块的工作记忆，或被宽窗口 `rate([1h])` 将 `5 min` 的 `100%` 全量断服抹平为 `8.3%` 的小鼓包；以 `L0 (≤6 张)` → `L1 (≤12 张)` → `L2 (≤18 张)` 三跳下钻约束认知负荷，配合零基线红线、色盲安全双通道编码与 `Grafonnet / Perses CUE` 代码化治理，才能把战情首跳定界控制在 `15 s` 以内。
 >
-> 🎯 **这篇文档解决什么问题**：打通 Exemplar、持续剖析与 `5 s` 变更定界（见 [OBS-14](./14-continuous-profiling-ebpf.md)、[OBS-15](./15-exemplars-signal-correlation.md)、[OBS-16](./16-change-aware-triage.md)）后，指挥界面仍常造成排障受阻：① 内核软中断、JVM GC 与支付下单成功率混排在单张 `80` 面板长卷上，首跳检索耗时达 `195 s`，并在 `24 h` 窗口触发百亿样本扫描拖慢 TSDB；② 非零自动缩放 Y 轴把 `99.91%`～`99.92%` 的 `0.01%` 噪声放大成断崖，而 `rate([1h])` 与堆叠面积图又掩盖真实断服与单可用区跌落；③ 纯红绿状态墙导致约 `8%` 的男性红绿色觉异常工程师难以分辨异常格，手工改盘更堆积大量僵尸视图。本篇建立可静态校验的战情看板工程标准。
+> 🎯 **这篇文档解决什么问题**：打通 Exemplar、持续剖析与 `5 s` 变更定界（见 [OBS-14](./14-continuous-profiling-ebpf.md)、[OBS-15](./15-exemplars-signal-correlation.md)、[OBS-16](./16-change-aware-triage.md)）后，指挥界面仍常造成排障受阻：① 内核软中断、JVM GC 与支付下单成功率混排在单张 `80` 面板长卷上，按第 1 章示意模型算得首跳检索约 `200 s`，并在 `24 h` 窗口触发百亿样本扫描拖慢 TSDB；② 非零自动缩放 Y 轴把 `99.91%`～`99.92%` 的 `0.01%` 噪声放大成断崖，而 `rate([1h])` 与堆叠面积图又掩盖真实断服与单可用区跌落；③ 纯红绿状态墙导致约 `8%` 的男性红绿色觉异常工程师难以分辨异常格，手工改盘更堆积大量僵尸视图。本篇建立可静态校验的战情看板工程标准。
 >
 > 使用方式：第 1 章推导数据过载、Hick-Hyman 耗时与扇出算术；第 2 章落地 `L0–L2` 下钻契约、URL 变量透传与预聚合绑定；第 3 章拆解非零轴、窗口平滑、堆叠面积与双 Y 轴失真；第 4–5 章给出 Okabe-Ito 双通道编码、`Perses CUE / Grafonnet` 治理及公开事故复盘；第 6 章提供 12 条量化 Runbook。公开数据核对于 2026 年 12 月。
 
 ## 导读 · 先给结论
 
-- **战情首屏受限于人类工作记忆上限（`4±1` 个组块），`L0` 指挥视图应控制在 `≤ 6` 张面板并在 `15 s` 内回答「是否真故障、谁受损」** [[1]](https://doi.org/10.1201/9781420038194) [[4]](https://doi.org/10.1017/S0140525X01003922) [[7]](https://sre.google/workbook/alerting-on-slos/)。单页平铺 `80` 张面板会把首跳定界拉长至 `195 s`；收敛为 `L0 (≤ 6 张)` → `L1 (≤ 12 张)` → `L2 (≤ 18 张)` 并通过 URL 变量透传 `region`、`cell` 与时间窗 `[from, to]` 后，首跳压至 `11 s`，`3` 跳（`90 s` 内）直达阻塞源。
+- **人的短时记忆容量约 `4` 个组块（Cowan 给出 `3～5`），本文据此建议 `L0` 指挥视图控制在 `≤ 6` 张面板并在 `15 s` 内回答「是否真故障、谁受损」** [[1]](https://doi.org/10.1201/9781420038194) [[4]](https://doi.org/10.1017/S0140525X01003922) [[7]](https://sre.google/workbook/alerting-on-slos/)。按第 1 章示意模型，单页平铺 `80` 张面板会把首跳定界拉长至约 `200 s`；收敛为 `L0 (≤ 6 张)` → `L1 (≤ 12 张)` → `L2 (≤ 18 张)` 并通过 URL 变量透传 `region`、`cell` 与时间窗 `[from, to]` 后，首跳压至 `11 s`，`3` 跳（`90 s` 内）直达阻塞源。
 - **窗口平滑与坐标失真是隐蔽的「假绿灯 / 假红灯」制造机** [[13]](https://www.edwardtufte.com/book/the-visual-display-of-quantitative-information/) [[15]](https://grafana.com/docs/grafana/latest/datasources/prometheus/query-editor/) [[16]](https://prometheus.io/docs/prometheus/latest/querying/basics/)。持续 `5 min` 的 `100.0%` 全量报错在 `rate([1h])` 或低像素 `maxDataPoints` 下会被稀释为 `8.3%`（约 `8%`）并拖尾 `60 min`；非零自动缩放轴则将 `0.01%` 微噪撑满 `100%` 画布。吞吐与饱和度面板应锁定 `min = 0` 并常驻容量红线，禁用延迟堆叠图与双 Y 轴。
-- **视觉编码须遵循色盲安全双通道冗余，生产看板全部纳入 `Dashboards-as-Code` 只读同步与 `90` 天僵尸清退** [[18]](https://jfly.uni-koeln.de/color/) [[20]](https://perses.dev/docs/perses/latest/dac/cue/) [[21]](https://grafana.github.io/grafonnet/index.html)。用 Okabe-Ito 蓝（`#0072B2`）橙（`#D55E00`）色板叠加阈值虚线与符号前缀，消除 `8%` 男性红绿色觉异常误读；每张图默认注入发布与开关竖线标注（见 [OBS-16](./16-change-aware-triage.md)）。
+- **视觉编码须遵循色盲安全双通道冗余，生产看板全部纳入 `Dashboards-as-Code` 只读同步与 `90` 天僵尸清退** [[18]](https://jfly.uni-koeln.de/color/) [[20]](https://perses.dev/docs/perses/latest/dac/cue/) [[21]](https://grafana.github.io/grafonnet/index.html)。用 Okabe-Ito 蓝（`#0072B2`）橙（`#D55E00`）色板叠加阈值虚线与符号前缀，减少红绿色觉异常（白种人男性约 `8%`、亚裔男性约 `5%`）值班员的误读；每张图默认注入发布与开关竖线标注（见 [OBS-16](./16-change-aware-triage.md)）。
 
 本文紧扣四个维度：信噪比与单位成本靠 `≤ 6` 张 `L0` 首屏、`3` 跳下钻与 `90` 天僵尸盘清退压缩排障与评估开销；信号保真与口径靠 `$__rate_interval`、零基线与分位数折线消除平滑与几何失真；高基数与存储引擎靠 `L0/L1` 绑定 `slo:*` / `job:red:*` 预聚合获得 `2,000.0x` 扫描加速；采集背压与隔离确保指挥视图带外可达且不拖垮告警评估池。
 
@@ -32,22 +32,22 @@
 
 ### 1.1 认知系统工程诊断：数据过载、工作记忆 `4±1` 与 Hick-Hyman 检索惩罚
 
-认知系统工程（CSE）奠基人 Woods 与 Hollnagel 指出：控制室事故中的「数据过载」源于「杂波失焦」（Clutter）与「工作负载瓶颈」在最高时间压力时刻同步出现 [[1]](https://doi.org/10.1201/9781420038194) [[2]](https://doi.org/10.1007/s101110200002)。当底层存储锁抖动时，未分层大盘上的网关 504、连接池排队、Goroutine 上升与软中断同时飘红，真根因与次生症状以同等视觉权重争夺注意力，形成「圣诞树效应」。
+认知系统工程（CSE）研究者 Woods、Patterson 与 Roth 比较过「数据过载」的三种刻画——屏幕杂乱（Clutter）、工作负载瓶颈与难以找出要紧数据，并指出它难解的根源是语境敏感：数据的意义取决于它与当下关注点和预期的关系 [[1]](https://doi.org/10.1201/9781420038194) [[2]](https://doi.org/10.1007/s101110200002)。当底层存储锁抖动时，未分层大盘上的网关 504、连接池排队、Goroutine 上升与软中断同时飘红，真根因与次生症状以同等视觉权重争夺注意力，形成「圣诞树效应」。
 
 人类视觉工作记忆与反应时间受两道生理边界约束：
 
-1. **工作记忆组块极限**：Miller（1956）提出短时记忆跨度约为 $`7 \pm 2`$ 项 [[5]](https://doi.org/10.1037/h0043158)，Cowan（2001）证实剥离复述策略后并发推理的纯工作记忆容量严格收敛在 `4±1` 个组块 [[4]](https://doi.org/10.1017/S0140525X01003922)，睡眠惯性（Sleep Inertia）更会进一步压缩该上限。要在脑中同步对齐流量、预算燃烧、可用区偏斜与近期变更，首屏最多只能容纳 `≤ 6` 张语义正交视图；摆出 `18`、`42` 乃至 `80` 张面板会导致跨屏滚动时前屏相位被不断擦除。
+1. **工作记忆组块极限**：Miller（1956）提出短时记忆跨度约为 $`7 \pm 2`$ 项 [[5]](https://doi.org/10.1037/h0043158)，Cowan（2001）汇总多类实验后指出，在阻断复述与组块重编码的条件下，短时记忆容量约为 `3～5` 个组块、均值约 `4` [[4]](https://doi.org/10.1017/S0140525X01003922)，睡眠惯性（Sleep Inertia）更会进一步压缩该上限。要在脑中同步对齐流量、预算燃烧、可用区偏斜与近期变更，本文据此建议首屏不超过 `6` 张语义正交视图；摆出 `18`、`42` 乃至 `80` 张面板会导致跨屏滚动时前屏相位被不断擦除。
 2. **Hick-Hyman 视觉检索与滚动重读惩罚**：按 Hick-Hyman 定律 [[3]](https://doi.org/10.1080/17470215208416600)，在 $`N`$ 个候选信号中识别刺激的基础反应时间随 $`\log_2(N + 1)`$ 增长，叠加逐框读轴项 $`N \cdot \tau_{\text{scan}}`$ 与跨屏往返重读损耗 $`\gamma_{\text{scroll}}`$：
 
 $$T_{\text{triage}}(N) = T_0 + b \log_2(N + 1) + N \cdot \tau_{\text{scan}} \cdot (1 + \gamma_{\text{scroll}}(N))$$
 
-取唤醒渲染开销 $`T_0 = 2.0\text{ s}`$、斜率 $`b = 1.2\text{ s/bit}`$：`6` 面板 `L0` 首屏（$`\gamma_{\text{scroll}} = 0`$，单图单阈值 $`\tau_{\text{scan}} \approx 0.9\text{ s}`$）完成「确认真故障 + 锁定受损区」仅需 `11 s`，守住 `≤ 15 s` 首跳目标；而 `18` 面板混合盘、`42` 面板平铺盘与 `80` 面板圣诞树大盘（$`\tau_{\text{scan}} \approx 1.8\text{ s}`$，$`\gamma_{\text{scroll}} \approx 0.32`$）的首跳耗时依次恶化至 `36 s`、`88 s` 与 `195 s`——从 `6` 张膨胀至 `80` 张，首跳耗时恶化 `17.7x`（超 `10` 倍）：
+取唤醒渲染开销 $`T_0 = 2.0\text{ s}`$、斜率 $`b = 1.2\text{ s/bit}`$：`6` 面板 `L0` 首屏（$`\gamma_{\text{scroll}} = 0`$，单图单阈值 $`\tau_{\text{scan}} \approx 0.9\text{ s}`$）完成「确认真故障 + 锁定受损区」仅需 `11 s`，守住 `≤ 15 s` 首跳目标；而 `18` 面板混合盘、`42` 面板平铺盘与 `80` 面板圣诞树大盘（$`\tau_{\text{scan}} \approx 1.8\text{ s}`$，$`\gamma_{\text{scroll}} \approx 0.32`$）的首跳耗时按上式依次约为 `50 s`、`108 s` 与 `200 s`——从 `6` 张膨胀至 `80` 张，首跳耗时恶化约 `18.5x`（超 `10` 倍）；以上参数均为示意取值，不是实测：
 
 ![面板数从 6 张膨胀到 80 张，告警首跳定位耗时恶化超 10 倍](assets/17-dashboard-cognitive-load/fig-02.svg)
 
 ### 1.2 浏览器并发排队与 TSDB 百亿样本扇出风暴
 
-`80` 面板大盘还会在战情群十余人同时点开链接瞬间拖垮后端分布式 TSDB（见 [OBS-08](./08-distributed-tsdb-ha.md)）。每面板含 `2` 条查询时，单次打开即发射 `160` 个 Range Query，迅速打满浏览器并发槽与租户 `max_concurrent`（默认 `20`）。考虑拥有 `200,000` 条活跃 `_bucket` 序列（采集间隔 `15 s`）的集群，切到 `24 h` 窗口对比预聚合序列（`400` 条 `slo:*` 序列，步长 `60 s`）[[12]](https://prometheus.io/docs/practices/rules/)：
+`80` 面板大盘还会在战情群十余人同时点开链接瞬间拖垮后端分布式 TSDB（见 [OBS-08](./08-distributed-tsdb-ha.md)）。每面板含 `2` 条查询时，单次打开即发射 `160` 个 Range Query，迅速打满浏览器并发槽与查询并发上限（Prometheus `--query.max-concurrency` 默认 `20`；Mimir 每个 querier 的 `-querier.max-concurrent` 当前默认 `8`）。考虑拥有 `200,000` 条活跃 `_bucket` 序列（采集间隔 `15 s`）的集群，切到 `24 h` 窗口对比预聚合序列（`400` 条 `slo:*` 序列，步长 `60 s`）[[12]](https://prometheus.io/docs/practices/rules/)：
 
 ```bash
 $ python3 tools/arith.py recording_speedup 200000 400 24 15 60
@@ -82,7 +82,7 @@ Google SRE 强调排障应先看症状（What's broken?）再查原因（Why?）
    - **使命**：定位「具体哪个分片、网卡队列、互斥锁或函数耗尽了物理容量？」
    - **方法论（Gregg USE + Exemplar / eBPF 关联）** [[8]](https://www.brendangregg.com/usemethod.html)：按 CPU（CFS 限流）、内存（Reclaim / GC STW）、网络（RingBuffer 丢包 / 单核 `softirq`）、存储与连接池（`await` / 队列深度）逐项排列使用率 U、饱和度 S 与错误 E。峰值处开启 Exemplar 散点（见 [OBS-15](./15-exemplars-signal-correlation.md)），一跳进入慢 Trace 与 `99 Hz` eBPF 火焰图（见 [OBS-14](./14-continuous-profiling-ebpf.md)）。
 
-### 2.2 `90 s` 三跳确定性下钻走查与 URL 上下文无损透传
+### 2.2 【示意】`90 s` 三跳确定性下钻走查与 URL 上下文无损透传
 
 手工新开标签页找下层面板往往导致时间窗重置为 `Last 1 hour`、`$region` 重置回默认区，白耗 `40`～`60 s` 且易选错机房。合格下钻需在每次点击时通过 URL 参数自动执行四元组无损透传：`var-region`、`var-cell`、`var-service` 与精确锁定窗 `${__url_time_range}` [[11]](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/configure-data-links/)。下图 `fig-03` 展示了单次支付下单延迟告警在 `90 s`（`90 秒`）内经 `3` 跳收敛到阻塞锁的全链路（示意场景）：
 
@@ -159,7 +159,7 @@ groups:
 
 护栏：凡度量吞吐量、错误率与资源利用率的面板必须显式锁死 `min = 0`，并常驻 `80%` 预警线与 `95%` 容量红线（或 SLO 目标线）。
 
-### 3.2 窗口平滑与 `maxDataPoints` 降采样陷阱：`5 min` `100%` 断服缩水成 `8.3%`
+### 3.2 【示意】窗口平滑与 `maxDataPoints` 降采样陷阱：`5 min` `100%` 断服缩水成 `8.3%`
 
 客服在 `14:00`～`14:05` 收到海量无法下单投诉，事后拉大盘回看 `24 h` 趋势，错误率却只有峰值 `8.3%`（约 `8%`）的小鼓包，连 `20%`（`20.0%`）视觉警戒线都未触及。根源在于 PromQL 宽窗口 `rate([W])` 与 `maxDataPoints` 像素降采样的均值稀释 [[15]](https://grafana.com/docs/grafana/latest/datasources/prometheus/query-editor/) [[16]](https://prometheus.io/docs/prometheus/latest/querying/basics/)。恒定吞吐下，时长 $`\Delta t`$、真实错误率 $`E_{\text{true}}`$ 的矩形断服脉冲经宽度 $`W`$ 窗口平滑后，显示峰值服从：
 
@@ -169,7 +169,7 @@ $$\hat{E}_{\text{peak}}(W) = E_{\text{true}} \cdot \min\!\left(1,\; \frac{\Delta
 
 ![宽窗口 1h 速率平滑把 5 分钟 100% 彻底断服抹平为 8.3% 小鼓包](assets/17-dashboard-cognitive-load/fig-05.svg)
 
-此外，宽度 `900 px` 的面板默认 `maxDataPoints ≈ 900`，切到 `30 d` 时自动步长膨胀至 $`2,592,000 / 900 = 2,880\text{ s} = 48\text{ min}`$，同样造成近十倍稀释。三条保真准则：① `1 h`～`6 h` 战情盘禁用手写宽窗，统一用 `$__rate_interval`（求值为 $`\max(4 \times \text{scrape\_interval},\; \text{step})`$，保底 `4x` 抓取周期即 `1m`）[[15]](https://grafana.com/docs/grafana/latest/datasources/prometheus/query-editor/)；② `7 d`～`30 d` 复盘盘用 `max_over_time(cell_service:http_server_errors:ratio_rate1m[$__interval])` 包裹 `1m` 预聚合序列，无论缩放到 `30 d` 还是 `90 d` 均原样保留 `100.0%` 峰值；③ 禁止对 P99 分位数套 `avg_over_time`。
+此外，宽度 `900 px` 的面板默认 `maxDataPoints ≈ 900`，切到 `30 d` 时自动步长膨胀至 $`2,592,000 / 900 = 2,880\text{ s} = 48\text{ min}`$，同样造成近十倍稀释。三条保真准则：① `1 h`～`6 h` 战情盘禁用手写宽窗，统一用 `$__rate_interval`（求值为 `max($__interval + scrape_interval, 4 × scrape_interval)`，保底 `4` 个抓取周期，抓取周期为 `15 s` 时即 `1m`）[[15]](https://grafana.com/docs/grafana/latest/datasources/prometheus/query-editor/) [[25]](https://grafana.com/docs/grafana/latest/datasources/prometheus/template-variables/)；② `7 d`～`30 d` 复盘盘用 `max_over_time(cell_service:http_server_errors:ratio_rate1m[$__interval])` 包裹 `1m` 预聚合序列，无论缩放到 `30 d` 还是 `90 d` 均原样保留 `100.0%` 峰值；③ 禁止对 P99 分位数套 `avg_over_time`。
 
 ### 3.3 堆叠面积图错觉与双 Y 轴伪相关
 
@@ -178,7 +178,7 @@ $$\hat{E}_{\text{peak}}(W) = E_{\text{true}} \cdot \min\!\left(1,\; \frac{\Delta
 ![零基线叠加容量红线与独立折线，根除自动缩放与堆叠面积视错觉](assets/17-dashboard-cognitive-load/fig-06.svg)
 
 1. **堆叠面积图掩盖单区跌落**：Cleveland 与 McGill 证实人眼对弯曲斜坡上垂直厚度的判读误差远大于共基线位置 [[14]](https://doi.org/10.1080/01621459.1984.10478080)。将 `3` 个可用区流量堆叠时，若底层 `az1` 涨 `+40%` 而中间层 `az2` 死锁跌 `40%`，顶层总高度看似平稳，且底层毛刺会把上层健康曲线顶成锯齿；把并行服务 P99 延迟堆叠更是量纲错误。多区对比一律改用非堆叠折线或共享统一轴的分面小多图（Small Multiples） [[13]](https://www.edwardtufte.com/book/the-visual-display-of-quantitative-information/)。
-2. **双 Y 轴伪造斜率相关**：Isenberg 等人实证指出双比例尺图极易诱发误判 [[17]](https://doi.org/10.1109/TVCG.2011.160)——左右独立 `auto` 轴会把任意两条无关爬升曲线拉伸成斜率重合、交叉吻合的伪相关假象。战情盘全面禁用双 Y 轴，改为上下紧邻、共享十字准星的独立单轴面板。
+2. **双 Y 轴伪造斜率相关**：Stephen Few 指出，双刻度轴图里两条线是否相交、在哪里相交完全取决于两侧刻度怎么取，交点本身没有意义 [[17]](https://www.perceptualedge.com/articles/visual_business_intelligence/dual-scaled_axes.pdf)——左右独立 `auto` 轴会把任意两条无关爬升曲线拉伸成斜率重合、交叉吻合的伪相关假象。战情盘全面禁用双 Y 轴，改为上下紧邻、共享十字准星的独立单轴面板。
 
 ---
 
@@ -188,7 +188,7 @@ $$\hat{E}_{\text{peak}}(W) = E_{\text{true}} \cdot \min\!\left(1,\; \frac{\Delta
 
 ### 4.1 为什么纯红绿状态墙会让 `8%` 的男性工程师失去定位锚点
 
-传统监控大盘常把 `60` 个微服务或单元画成纯绿（`#00FF00`）配纯红（`#FF0000`）的色块墙，却忽视了人类生理统计：约 `8%` 的男性具有先天性红绿色觉异常（Deuteranopia / Protanopia） [[18]](https://jfly.uni-koeln.de/color/)。在缺少中长波视锥细胞的视觉空间中，`#FF0000` 与 `#00FF00` 色相坍缩为同一种暗黄褐，且相对亮度对比度仅约 `1.2:1`，远低于 W3C WCAG 2.1 第 `1.4.11` 条非文本图形至少 `3:1` 的底线 [[19]](https://www.w3.org/TR/WCAG21/)。一旦 `60` 格纯红绿墙中有 `2` 格变红且无符号辅助，色觉异常值班员将难以辨识定位锚点。
+传统监控大盘常把 `60` 个微服务或单元画成纯绿（`#00FF00`）配纯红（`#FF0000`）的色块墙，却忽视了人类生理统计：白种人男性约 `8%`（亚裔男性约 `5%`、非洲裔约 `4%`）是所谓「红绿」色觉异常（Protanope / Deuteranope） [[18]](https://jfly.uni-koeln.de/color/)。在缺少中长波视锥细胞的视觉空间中，`#FF0000` 与 `#00FF00` 色相坍缩为同一种暗黄褐，且两者按 WCAG 公式算的相对亮度对比度只有约 `2.9:1`，低于 W3C WCAG 2.1 第 `1.4.11` 条非文本图形至少 `3:1` 的底线 [[19]](https://www.w3.org/TR/WCAG21/)。一旦 `60` 格纯红绿墙中有 `2` 格变红且无符号辅助，色觉异常值班员将难以辨识定位锚点。
 
 ### 4.2 Okabe-Ito 蓝橙色板与「色彩 + 几何/符号」双通道冗余编码
 
@@ -196,14 +196,12 @@ $$\hat{E}_{\text{peak}}(W) = E_{\text{true}} \cdot \min\!\left(1,\; \frac{\Delta
 
 ![Okabe-Ito 蓝橙色板配合形状线型双编码，消除 8% 男性红绿色盲误读](assets/17-dashboard-cognitive-load/fig-07.svg)
 
-四条落地规范：① 锁定「蓝-琥珀-朱橙」语义色板——健康态用 Okabe-Ito 蓝（`#0072B2`）或低饱和灰，预警用琥珀（`#E69F00`），故障用高饱和朱橙（`#D55E00`），同比基线用蓝绿（`#009E73`），在全类色盲与暗室投屏下均保持显著明度差；② 折线叠加线型与阈值虚线——单图限 `4`～`5` 条聚合线，实时值用实线、同比用点划线、SLO 与 `80%` / `95%` 容量上限用带浅色填充的水平虚线，黑白打印仍可一眼辨识；③ 状态卡拼入符号前缀并按严重度置顶——Value Mapping 注入 `OK`、`▲`（`▲ WARN`）、`[!]` / `✕`（`[!] CRIT`）前缀并按烧钱率降序置顶，终结 `60` 格无序色块扫视；④ 统一时区与量纲——全站固化 `UTC`（或双时区横幅），严格区分二进制内存 `MiB / GiB` 与十进制网络 `MB/s / Gbps`。
+四条落地规范：① 锁定「蓝-琥珀-朱橙」语义色板——健康态用 Okabe-Ito 蓝（`#0072B2`）或低饱和灰，预警用琥珀（`#E69F00`），故障用高饱和朱橙（`#D55E00`），同比基线用蓝绿（`#009E73`），在常见色觉异常下仍能区分色相（但蓝 `#0072B2` 与朱橙 `#D55E00` 按 WCAG 公式算的亮度对比度只有约 `1.3:1`，明度差要靠第 ②③ 条的线型与符号补上）；② 折线叠加线型与阈值虚线——单图限 `4`～`5` 条聚合线，实时值用实线、同比用点划线、SLO 与 `80%` / `95%` 容量上限用带浅色填充的水平虚线，黑白打印仍可一眼辨识；③ 状态卡拼入符号前缀并按严重度置顶——Value Mapping 注入 `OK`、`▲`（`▲ WARN`）、`[!]` / `✕`（`[!] CRIT`）前缀并按烧钱率降序置顶，终结 `60` 格无序色块扫视；④ 统一时区与量纲——全站固化 `UTC`（或双时区横幅），严格区分二进制内存 `MiB / GiB` 与十进制网络 `MB/s / Gbps`。
 
-### 4.3 公开事故复盘：当监控看板自身成为故障放大器
+### 4.3 公开事故复盘：状态页依赖故障域与主从误操作
 
-> 说明：本节两起案例均来自官方公开复盘报告（AWS 与 GitLab）；第 2 章 `checkout-svc` / `redis-cart` 三跳下钻为按机制构造的示意走查。
-
-1. **AWS S3 `us-east-1` 2017-02-28 绿灯悖论事故（历时 `4 h 17 min`）** [[23]](https://aws.amazon.com/message/41926/)：参数误输摘除核心索引池致 S3 中断期间，Service Health Dashboard 长期维持「全绿对勾」——因为控制台各服务红绿状态标记的静态图片恰好存放在已故障的 `us-east-1` S3 桶内无法更新。这警示 `L0` 视图既要解耦同域存储依赖（见 [OBS-05](./05-meta-monitoring-plane.md)），又应置顶外部独立 `3/5` POP 拨测与纯文本符号状态。
-2. **GitLab.com 2017-01-31 数据库误删与监控失焦事故（丢数 `6 h`，停机约 `18 h`）** [[24]](https://about.gitlab.com/blog/postmortem-of-database-outage-of-january-31/)：复制延迟面板缺失清晰阈值且散落多页，深夜高认知负荷下工程师原想清理从库 `db2.cluster`，却在主库 `db1.cluster` 终端执行 `rm -rf` 误删约 `300 GB` 生产数据（约 `310 GB` 库仅余 `4.5 GB`）——印证了面板与终端置顶固化环境及 `PRIMARY / REPLICA` 角色横幅的必要性。
+1. **【公开事故】AWS S3 `us-east-1` 2017-02-28 中断与状态页无法更新（历时 `4 h 17 min`）** [[23]](https://aws.amazon.com/message/41926/)：一条运维命令的参数输错、摘掉了比预期更多的服务器（含索引与 placement 子系统），致 S3 中断；从事件开始到 11:37 AM PST，AWS 无法在 Service Health Dashboard（SHD）上更新各服务状态，因为 SHD 的管理控制台依赖 S3，期间只能改用 @AWSCloud Twitter 与 SHD 横幅文字通报，事后把管理控制台改为跨多个区域运行。这警示 `L0` 视图既要解耦同域存储依赖（见 [OBS-05](./05-meta-monitoring-plane.md)），又应置顶外部独立 `3/5` POP 拨测与纯文本符号状态。
+2. **【公开事故】GitLab.com 2017-01-31 数据库误删事故（丢数约 `6 h`，停机约 `18 h`）** [[24]](https://about.gitlab.com/blog/postmortem-of-database-outage-of-january-31/)：当晚数据库负载突增导致从库复制中断，只能手工清空从库数据目录后重建；排障中工程师以为自己在从库 `db2.cluster` 上清空数据目录，实际却在主库 `db1.cluster` 上执行，一两秒后终止时已删掉约 `300 GB` 数据（当晚公开的现场记录写约 `300 GB` 仅剩约 `4.5 GB`）。复盘整改项包括更新所有主机的 PS1 提示符、更清楚地区分主机与环境——印证了终端与面板置顶固化环境及 `PRIMARY / REPLICA` 角色标识的必要性。
 
 ---
 
@@ -213,7 +211,7 @@ $$\hat{E}_{\text{peak}}(W) = E_{\text{true}} \cdot \min\!\left(1,\; \frac{\Delta
 
 ### 5.1 用 `Perses CUE` 与 `Grafonnet` 编译强约束看板并锁死只读 UI
 
-CNCF 孵化的云原生可观测看板标准 Perses 原生采用强类型配置语言 CUE 定义数据模型与校验契约 [[20]](https://perses.dev/docs/perses/latest/dac/cue/)，而 Grafana 生态则提供 Grafonnet（`grafonnet-lib` v11） 与 Grafana Foundation SDK [[21]](https://grafana.github.io/grafonnet/index.html)。两者的核心工程思想完全一致：收缴单兵手搓面板 JSON 的自由度，由 SRE 平台组封装符合 `L0–L2` 规范的高阶组件函数。下图 `fig-08` 展示了从代码定义、静态门禁、只读同步、变更标注挂载到 `90` 天僵尸清退的五步治理闭环：
+处于 CNCF 沙箱（Sandbox）阶段的云原生可观测看板项目 Perses 原生采用强类型配置语言 CUE 定义数据模型与校验契约 [[20]](https://perses.dev/docs/perses/latest/dac/cue/)，而 Grafana 生态则提供 Grafonnet（`grafonnet-lib` 的后继，由 Grafana Foundation SDK 的 schema 生成，提供 `grafonnet-v11.x` 等按 Grafana 版本划分的生成包） 与 Grafana Foundation SDK [[21]](https://grafana.github.io/grafonnet/index.html)。两者的核心工程思想完全一致：收缴单兵手搓面板 JSON 的自由度，由 SRE 平台组封装符合 `L0–L2` 规范的高阶组件函数。下图 `fig-08` 展示了从代码定义、静态门禁、只读同步、变更标注挂载到 `90` 天僵尸清退的五步治理闭环：
 
 ![Dashboards-as-Code 闭环消除手工改盘漂移，清退零查询僵尸面板](assets/17-dashboard-cognitive-load/fig-08.svg)
 
@@ -320,7 +318,7 @@ sre.l1ServiceDashboard(
 - [ ] **3. 压测首屏渲染延迟并隔离原始高基数扫描**：通过合成监控定时打开 `L0/L1` 看板测量全部面板返回耗时 [[12]](https://prometheus.io/docs/practices/rules/)。判据：`L0` 首屏 `P99 < 300 ms`、`L1` `P99 < 500 ms`、`L2` `P99 < 1500 ms`；单条 `L0/L1` 查询扫描原始时间线数严格 `≤ 10,000`（违规一律改绑 `slo:*` / `cell_service:*` Recording Rule）。
 - [ ] **4. 拦截宽窗口 `rate([1h])` 与像素降采样平滑失真**：用 PromQL AST 工具扫描全部看板 `targets[].expr` [[15]](https://grafana.com/docs/grafana/latest/datasources/prometheus/query-editor/) [[16]](https://prometheus.io/docs/prometheus/latest/querying/basics/)。判据：`1 h`～`6 h` 战情盘禁用手写 `≥ 15m` 的 `rate()` 窗口，强制采用 `$__rate_interval`（保底 `4x` 抓取周期，如 `1m`）；`7 d`～`30 d` 复盘盘必须使用 `max_over_time(rule_rate1m[$__interval])`，确保 `5 min` `100%` 断服峰值显示 `= 100.0%` 而非被稀释为 `8.3%`。
 - [ ] **5. 锁死吞吐、错误率与饱和度面板的零基线（`min = 0`）**：扫描面板 `fieldConfig.defaults.min` [[13]](https://www.edwardtufte.com/book/the-visual-display-of-quantitative-information/)。判据：QPS、错误率、连接池与磁盘利用率面板 `100%` 显式配置 `min: 0` 并常驻 `80%` / `95%` 容量红线或 SLO 虚线，根除 `0.01%` 噪声撑满画布的假断崖。
-- [ ] **6. 清零延迟堆叠面积图与双 Y 轴面板**：检查 `stacking.mode` 与右侧副坐标轴 `axisPlacement: "right"` 配置 [[14]](https://doi.org/10.1080/01621459.1984.10478080) [[17]](https://doi.org/10.1109/TVCG.2011.160)。判据：分位数时延面板堆叠开启率为 `0%`，多 AZ 流量对比统一拆为非堆叠折线或同轴小多图；全站战情盘双 Y 轴检出数为 `0`（一律改为上下对齐共享十字准星的独立单轴图）。
+- [ ] **6. 清零延迟堆叠面积图与双 Y 轴面板**：检查 `stacking.mode` 与右侧副坐标轴 `axisPlacement: "right"` 配置 [[14]](https://doi.org/10.1080/01621459.1984.10478080) [[17]](https://www.perceptualedge.com/articles/visual_business_intelligence/dual-scaled_axes.pdf)。判据：分位数时延面板堆叠开启率为 `0%`，多 AZ 流量对比统一拆为非堆叠折线或同轴小多图；全站战情盘双 Y 轴检出数为 `0`（一律改为上下对齐共享十字准星的独立单轴图）。
 - [ ] **7. 强制执行 Okabe-Ito 蓝橙色板与 WCAG 对比度门禁**：使用色盲模拟算法校验语义色值 [[18]](https://jfly.uni-koeln.de/color/) [[19]](https://www.w3.org/TR/WCAG21/)。判据：淘汰纯红 `#FF0000` 配纯绿 `#00FF00` 状态墙，统一采用正常蓝 `#0072B2`、预警琥珀 `#E69F00`、故障朱橙 `#D55E00`，图形与背景对比度 `≥ 3:1`。
 - [ ] **8. 验证非颜色第二通道（线型 + 阈值线 + 字符前缀）完整度**：以纯灰度模式导出 `L0/L1` 截图验收 [[19]](https://www.w3.org/TR/WCAG21/)。判据：无色彩辅助下仍可在 `5 s` 内靠 `[!] CRIT` / `▲ WARN` 前缀、按严重度降序排列及水平虚线准确挑出全部异常单元。
 - [ ] **9. 默认在全量时序面板注入 `CloudEvents` 变更竖线标注**：检查 `annotations.list` 默认启用状态 [[22]](https://grafana.com/docs/grafana/latest/developer-resources/api-reference/http-api/api-legacy/annotations/)。判据：`100%` 的 `L0/L1/L2` 看板默认开启 `enable: true` 的变更竖线层，拉取 `[-30 min, +2 min]` 发布、配置与开关事件耗时 `< 100 ms`。
@@ -331,7 +329,7 @@ sre.l1ServiceDashboard(
 ## 延伸阅读
 
 - 📎 [OBS-01｜信号与采集｜遥测数学底座：Counter 外推陷阱、均值失真、线性分桶误差与 Native Histogram / DDSketch 算术](./01-telemetry-math-histograms.md)：为什么 `L1` 看板严禁对各实例客户端计算的 P99 再求算术平均，以及指数直方图怎样保证跨维度合并精度。
-- 📎 [OBS-05｜信号与采集｜观测系统自身的独立故障域：Dead Man's Switch 心跳、带外控制面解耦、断网逃生通道与公开监控失明复盘](./05-meta-monitoring-plane.md)：深入拆解 AWS S3 绿灯悖论背后的同域耦合陷阱，构建生产彻底断网时仍可打开的轻量带外战情状态页。
+- 📎 [OBS-05｜信号与采集｜观测系统自身的独立故障域：Dead Man's Switch 心跳、带外控制面解耦、断网逃生通道与公开监控失明复盘](./05-meta-monitoring-plane.md)：深入拆解 AWS S3 事故中状态页管理控制台依赖 S3 的同域耦合陷阱，构建生产彻底断网时仍可打开的轻量带外战情状态页。
 - 📎 [OBS-08｜时序与高基数｜分布式时序底座架构：Thanos/Mimir/VictoriaMetrics 读写分片、对象存储块去重、查询扇出保护与预聚合](./08-distributed-tsdb-ha.md)：当多人并发刷新大跨度看板时，Querier 查询前端（Query Frontend）怎样通过分片缓存、步长对齐与扇出熔断保护存储节点。
 - 📎 [OBS-09｜时序与高基数｜时序查询算术与慢查询治理：rate/increase 窗口盲区、子查询扫描放大、Recording Rule 分层与规则评估延迟](./09-promql-recording-burnrate.md)：完整推导 `14.4x / 6x` 多窗口烧钱率参数、`rate()` 外推边界与 `2,000.0x` Recording Rule 分层加速算术。
 - 📎 [OBS-13｜日志与链路｜黑盒拨测与真实用户体验（RUM）：服务端绿灯而用户白屏、全球探测多数派判据、DNS/TLS 分段计时与前端归因](./13-synthetic-rum-blackbox.md)：`L0` 战情首屏必备的全球 `3/5` POP 多数派拨测判据与前端真实白屏率采集架构。
@@ -340,7 +338,7 @@ sre.l1ServiceDashboard(
 
 ## 参考文献
 
-[1] David D. Woods & Erik Hollnagel. Joint Cognitive Systems: Foundations of Cognitive Systems Engineering (CRC Press, 2005) [https://doi.org/10.1201/9781420038194](https://doi.org/10.1201/9781420038194)
+[1] Erik Hollnagel & David D. Woods. Joint Cognitive Systems: Foundations of Cognitive Systems Engineering (CRC Press, 2005) [https://doi.org/10.1201/9781420038194](https://doi.org/10.1201/9781420038194)
 
 [2] David D. Woods, Emily S. Patterson & Emilie M. Roth. Can We Ever Escape from Data Overload? A Cognitive Systems Diagnosis. Cognition, Technology & Work, Vol. 4, No. 1 (2002) [https://doi.org/10.1007/s101110200002](https://doi.org/10.1007/s101110200002)
 
@@ -356,7 +354,7 @@ sre.l1ServiceDashboard(
 
 [8] Brendan Gregg. The Utilization Saturation and Errors (USE) Method (2013) [https://www.brendangregg.com/usemethod.html](https://www.brendangregg.com/usemethod.html)
 
-[9] Tom Wilkie. The RED Method: How to Instrument Your Services (Grafana Labs / Weaveworks, 2018) [https://grafana.com/blog/the-red-method-how-to-instrument-your-services/](https://grafana.com/blog/the-red-method-how-to-instrument-your-services/)
+[9] Julie Dam (summarizing Tom Wilkie's GrafanaCon EU 2018 talk). The RED Method: How to Instrument Your Services (Grafana Labs blog, 2018-08-03) [https://grafana.com/blog/the-red-method-how-to-instrument-your-services/](https://grafana.com/blog/the-red-method-how-to-instrument-your-services/)
 
 [10] Grafana Labs. Grafana Documentation — Best Practices for Creating Dashboards & Reducing Cognitive Load (2024) [https://grafana.com/docs/grafana/latest/visualizations/dashboards/build-dashboards/best-practices/](https://grafana.com/docs/grafana/latest/visualizations/dashboards/build-dashboards/best-practices/)
 
@@ -372,7 +370,7 @@ sre.l1ServiceDashboard(
 
 [16] Prometheus Authors. Querying Prometheus — Range Vectors, `rate()`, and Subquery Resolution Pitfalls (2024) [https://prometheus.io/docs/prometheus/latest/querying/basics/](https://prometheus.io/docs/prometheus/latest/querying/basics/)
 
-[17] Petra Isenberg, Anastasia Bezerianos, Pierre Dragicevic & Jean-Daniel Fekete. A Study on Dual-Scale Data Charts. IEEE Transactions on Visualization and Computer Graphics, Vol. 17, No. 12 (2011) [https://doi.org/10.1109/TVCG.2011.160](https://doi.org/10.1109/TVCG.2011.160)
+[17] Stephen Few. Dual-Scaled Axes in Graphs: Are They Ever the Best Solution? Visual Business Intelligence Newsletter, Perceptual Edge (March 2008) [https://www.perceptualedge.com/articles/visual_business_intelligence/dual-scaled_axes.pdf](https://www.perceptualedge.com/articles/visual_business_intelligence/dual-scaled_axes.pdf)
 
 [18] Masataka Okabe & Kei Ito. Color Universal Design (CUD) — How to Make Figures and Presentations That Are Friendly to Colorblind People (2008) [https://jfly.uni-koeln.de/color/](https://jfly.uni-koeln.de/color/)
 
@@ -380,13 +378,15 @@ sre.l1ServiceDashboard(
 
 [20] CNCF Perses Authors. Perses Documentation — Dashboards-as-Code with CUE Schemas & CLI Validation (`percli`) (2024) [https://perses.dev/docs/perses/latest/dac/cue/](https://perses.dev/docs/perses/latest/dac/cue/)
 
-[21] Grafana Labs. Grafonnet (`grafonnet-lib` v11) & Grafana Foundation SDK Documentation (2024) [https://grafana.github.io/grafonnet/index.html](https://grafana.github.io/grafonnet/index.html)
+[21] Grafana Labs. Grafonnet — Jsonnet library for generating Grafana dashboards (accessed 2026-12) [https://grafana.github.io/grafonnet/index.html](https://grafana.github.io/grafonnet/index.html)
 
 [22] Grafana Labs. Grafana HTTP API — Annotations API & Provisioning Dashboards via GitOps (2024) [https://grafana.com/docs/grafana/latest/developer-resources/api-reference/http-api/api-legacy/annotations/](https://grafana.com/docs/grafana/latest/developer-resources/api-reference/http-api/api-legacy/annotations/)
 
 [23] Amazon Web Services. Summary of the Amazon S3 Service Disruption in the Northern Virginia (US-EAST-1) Region (2017) [https://aws.amazon.com/message/41926/](https://aws.amazon.com/message/41926/)
 
 [24] GitLab Inc. Postmortem of Database Outage of January 31 (2017) [https://about.gitlab.com/blog/postmortem-of-database-outage-of-january-31/](https://about.gitlab.com/blog/postmortem-of-database-outage-of-january-31/)
+
+[25] Grafana Labs. Prometheus template variables — Use `$__rate_interval` (accessed 2026-12) [https://grafana.com/docs/grafana/latest/datasources/prometheus/template-variables/](https://grafana.com/docs/grafana/latest/datasources/prometheus/template-variables/)
 
 ---
 

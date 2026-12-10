@@ -52,5 +52,5 @@
 <text x="1047.6" y="319" font-size="14" fill="#1F2329" text-anchor="middle">URL 变量无损传递上下文</text>
 <rect x="951.2" y="346" width="192.8" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
 <text x="1047.6" y="373" font-size="14" fill="#1F2329" text-anchor="middle">面板扇出预聚合 ＜ 500 ms</text>
-<text x="40" y="488" font-size="12" fill="#646A73" data-role="source">来源：Google SRE Workbook 监控分层原则与认知系统工程（CSE）实践</text>
+<text x="40" y="488" font-size="12" fill="#646A73" data-role="source">来源：本文第 2 章分层设计（参考 Grafana 看板最佳实践的分层下钻、RED 与 USE 方法）</text>
 </svg>

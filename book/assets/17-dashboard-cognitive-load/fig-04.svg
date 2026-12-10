@@ -39,5 +39,5 @@
 <text x="475.5" y="330.3" font-size="14" fill="#2EA121" font-weight="bold">不设固定盘</text>
 <text x="606.9" y="330.3" font-size="14" fill="#1F2329">按需查 ClickHouse / Pyroscope</text>
 <text x="999.9" y="330.3" font-size="14" fill="#1F2329">P99 ＜ 3000 ms</text>
-<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Prometheus Recording Rule 分层最佳实践与 Perses 看板治理规范</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：本文第 2.3 节契约（预聚合命名参考 Prometheus Recording Rule 规范），延迟目标为本文建议值</text>
 </svg>

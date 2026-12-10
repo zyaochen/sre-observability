@@ -17,7 +17,7 @@
 <circle cx="702" cy="243" r="3" fill="#34C724"/>
 <text x="714" y="247.9" font-size="14" fill="#1F2329">叠加 SLO 虚线与 [!] 文本前缀</text>
 <circle cx="702" cy="265" r="3" fill="#34C724"/>
-<text x="714" y="269.9" font-size="14" fill="#1F2329">8% 色觉异常与暗室投屏零误读</text>
+<text x="714" y="269.9" font-size="14" fill="#1F2329">色觉异常者靠形状与前缀也能识别</text>
 <rect x="184" y="314" width="482" height="150" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="quadrant"/>
 <text x="204" y="354.3" font-size="18" fill="#D83931" font-weight="bold">红绿圣诞树高危盲区</text>
 <circle cx="208" cy="383" r="3" fill="#F54A45"/>
@@ -42,7 +42,7 @@
 <polyline points="184,484 1150,484" fill="none" stroke="#8F959E" stroke-width="1.5"/>
 <polygon points="1150,478 1160,484 1150,490" fill="#8F959E"/>
 <text x="184" y="506" font-size="13" fill="#646A73">纯红绿 (明度相近)</text>
-<text x="1160" y="506" font-size="13" fill="#646A73" text-anchor="end">蓝橙色板 (明度拉开)</text>
+<text x="1160" y="506" font-size="13" fill="#646A73" text-anchor="end">蓝橙色板 (色相可辨)</text>
 <text x="672" y="506" font-size="13" fill="#1F2329" font-weight="bold" text-anchor="middle">色彩通道无障碍度 (色相与明度对比)</text>
 <text x="40" y="552" font-size="12" fill="#646A73" data-role="source">来源：Okabe &amp; Ito (2008) 无障碍配色规范与 WCAG 2.1 非文本对比度准则</text>
 </svg>

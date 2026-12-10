@@ -47,5 +47,5 @@
 <line x1="632" y1="375" x2="1140" y2="375" stroke="#EFF0F1" stroke-width="1"/>
 <text x="632" y="399" font-size="14" fill="#646A73">任意标签聚合</text>
 <text x="1140" y="399" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">亚秒级算亿行 GROUP BY 与分位数</text>
-<text x="40" y="469" font-size="12" fill="#646A73" data-role="source">来源：Grafana Tempo v2.6 Parquet 架构文档与 ClickHouse OTel Schema 基准</text>
+<text x="40" y="469" font-size="12" fill="#646A73" data-role="source">来源：Grafana Tempo 架构与 Parquet schema 文档、ClickHouse OTel 集成文档；单 Span 体积为本文估算</text>
 </svg>

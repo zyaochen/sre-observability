@@ -1,7 +1,7 @@
 {
   "type": "graph",
   "title": "双层网关按 TraceID 一致性哈希将同链 Span 聚齐单实例",
-  "subtitle": "Tier-1 无状态路由层经 Headless DNS 发现全体 Tier-2 Pod，用 100 虚拟节点哈希环保证全树同宿",
+  "subtitle": "Tier-1 无状态路由层经 Headless DNS 发现全体 Tier-2 Pod，用每后端 200 虚拟节点的哈希环保证全树同宿",
   "source": "来源：OTel loadbalancingexporter 与 tailsamplingprocessor 双层参考架构",
   "stages": [
     {
@@ -33,7 +33,7 @@
         {
           "id": "lb2",
           "title": "Router #2",
-          "sub": "100 虚拟节点同靶",
+          "sub": "200 虚拟节点同靶",
           "tone": "main"
         }
       ]

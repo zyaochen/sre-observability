@@ -109,20 +109,30 @@ def collector_memory_mib(
 
 
 def ebpf_ringbuf_size(
-    burst_events_s, drain_events_s, burst_ms, event_bytes, min_page_bytes=4096
+    burst_events_s,
+    drain_events_s,
+    burst_ms,
+    event_bytes,
+    min_page_bytes=4096,
+    record_header_bytes=8,
 ):
-    """Return (backlog_events, backlog_mib, pow2_ring_mib) for BPF_MAP_TYPE_RINGBUF."""
+    """Return (backlog_events, backlog_mib, pow2_ring_mib) for BPF_MAP_TYPE_RINGBUF.
+
+    Each record costs its payload plus the kernel's 8-byte header, rounded up to 8 bytes.
+    """
     if (
         burst_events_s <= 0
         or drain_events_s < 0
         or burst_ms <= 0
         or event_bytes <= 0
         or min_page_bytes <= 0
+        or record_header_bytes < 0
     ):
         raise ValueError("invalid ringbuf parameters")
     net_rate = max(0.0, burst_events_s - drain_events_s)
     backlog_events = net_rate * (burst_ms / 1000.0)
-    raw_bytes = backlog_events * event_bytes
+    record_bytes = math.ceil((event_bytes + record_header_bytes) / 8) * 8
+    raw_bytes = backlog_events * record_bytes
     target = max(int(min_page_bytes), math.ceil(raw_bytes))
     pow2_bytes = 1 << (target - 1).bit_length()
     mib = 1024.0**2
@@ -463,7 +473,7 @@ def run(cmd, a):
         return f"batch {bm:.1f} MiB, tail buffer {tm:.1f} MiB, limit >= {lim:.1f} MiB"
     if cmd == "ringbuf":
         ev, raw_m, pow2_m = ebpf_ringbuf_size(f[0], f[1], f[2], f[3])
-        return f"backlog {ev:,.0f} events ({raw_m:.2f} MiB), ringbuf power-of-two {pow2_m:.2f} MiB"
+        return f"backlog {ev:,.0f} events ({raw_m:.2f} MiB incl. 8 B record headers), ringbuf power-of-two {pow2_m:.2f} MiB"
     if cmd == "wal_disk":
         cr = f[2] if len(f) > 2 else 1.0
         rm = f[3] if len(f) > 3 else 2.0

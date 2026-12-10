@@ -158,7 +158,7 @@ active series 75,497,472, Head RAM 221184.0 MiB (216.000 GiB)
 
 ![边缘毫秒环存加双轨分流，兼顾 50 ms 保真与 864 MiB 内存](assets/18-gpu-rdma-hardware-telemetry/fig-04.svg)
 
-核算单机环存容量预算：单机 `8` 卡按 `50 ms` 保留 `60 s` 窗口（`1,200` 槽），叠加突发刷盘缓冲（`arith.py ringbuf 200000 50000 200 128` 为 `3.66 MiB`），对齐分配 `4.00 MiB` 静态内存环即可零 GC 运行。对照图 `fig-04` 四层架构：
+核算单机环存容量预算：单机 `8` 卡按 `50 ms` 保留 `60 s` 窗口（`1,200` 槽），叠加突发刷盘缓冲（`arith.py ringbuf 200000 50000 200 128` 计入 `8 B` 记录头为 `3.89 MiB`），对齐分配 `4.00 MiB` 静态内存环即可零 GC 运行。对照图 `fig-04` 四层架构：
 
 1. **硬件寄存器层（`50`–`100 ms`）**：守护进程绑管理核（CPU `< 0.5%`），`100 ms` 读 NVML 功率/频率/GPM，`50 ms` `pread` 读 `mlx5` `hw_counters`，秒级读光模块 CMIS DOM。
 2. **边缘环存层（`60 s` 无锁窗）**：写入 `4.00 MiB` 环存并实时更新 `15 s` 窗口极值保持器（`max_power_instant_w`、`min_sm_clock_mhz`）。

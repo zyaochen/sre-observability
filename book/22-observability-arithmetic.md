@@ -131,7 +131,7 @@ $$
 
 ```bash
 $ python3 tools/arith.py ringbuf 500000 200000 200 256
-backlog 60,000 events (14.65 MiB), ringbuf power-of-two 16.00 MiB
+backlog 60,000 events (15.11 MiB incl. 8 B record headers), ringbuf power-of-two 16.00 MiB
 ```
 
 ### 2.3 本地持久化队列（WAL）断网续航与恢复排空时长（`wal_disk`）

@@ -174,23 +174,23 @@ $$N_{\text{backlog}} = \max\!\left(0,\, R_{\text{burst}} - R_{\text{drain}}\righ
 
 $$M_{\text{ring}} = 2^{\left\lceil \log_2 \max(4096,\, \lceil M_{\text{raw}} \rceil) \right\rceil}$$
 
-取基线 $`R_{\text{drain}} = 200,000`$ 条/s、$`T_{\text{burst}} = 200\text{ ms}`$、定长 $`B_{\text{ev}} = 256\text{ B}`$。代入标准突发 $`R_{\text{burst}} = 500,000`$ 条/s：净积压 $`(500,000 - 200,000) \times 0.2 = 60,000`$ 条，原始体积 $`60,000 \times 256\text{ B} = 15,360,000\text{ B} \approx 14.65\text{ MiB}`$，向上取 `2` 的幂得 `16.00 MiB`（`16,777,216 B`）。调用 `tools/arith.py ringbuf` 复算四档水位，对应图 `fig-04`：
+取基线 $`R_{\text{drain}} = 200,000`$ 条/s、$`T_{\text{burst}} = 200\text{ ms}`$、定长 $`B_{\text{ev}} = 256\text{ B}`$。代入标准突发 $`R_{\text{burst}} = 500,000`$ 条/s：净积压 $`(500,000 - 200,000) \times 0.2 = 60,000`$ 条，计入内核给每条记录加的 `8 B` 头，原始体积 $`60,000 \times 264\text{ B} = 15,840,000\text{ B} \approx 15.11\text{ MiB}`$，向上取 `2` 的幂得 `16.00 MiB`（`16,777,216 B`）。调用 `tools/arith.py ringbuf` 复算四档水位，对应图 `fig-04`：
 
 ```bash
 $ python3 tools/arith.py ringbuf 300000 200000 200 256
-backlog 20,000 events (4.88 MiB), ringbuf power-of-two 8.00 MiB
+backlog 20,000 events (5.04 MiB incl. 8 B record headers), ringbuf power-of-two 8.00 MiB
 $ python3 tools/arith.py ringbuf 500000 200000 200 256
-backlog 60,000 events (14.65 MiB), ringbuf power-of-two 16.00 MiB
+backlog 60,000 events (15.11 MiB incl. 8 B record headers), ringbuf power-of-two 16.00 MiB
 $ python3 tools/arith.py ringbuf 800000 200000 200 256
-backlog 120,000 events (29.30 MiB), ringbuf power-of-two 32.00 MiB
+backlog 120,000 events (30.21 MiB incl. 8 B record headers), ringbuf power-of-two 32.00 MiB
 $ python3 tools/arith.py ringbuf 1500000 200000 200 256
-backlog 260,000 events (63.48 MiB), ringbuf power-of-two 64.00 MiB
+backlog 260,000 events (65.46 MiB incl. 8 B record headers), ringbuf power-of-two 128.00 MiB
 ```
 
 ![净突发积压向上取 2 的幂锁死 RingBuf 零丢包水位](assets/04-ebpf-zero-code-telemetry/fig-04.svg)
 
-- **常规业务节点（峰值 `300,000`～`500,000` 条/s）**：原始积压 `4.88 MiB`（`20,000` 条，对齐 `8.00 MiB`）至 `14.65 MiB`（`60,000` 条，对齐 `16.00 MiB`），默认配 `16.00 MiB`（`16 MiB`）即可抗住 `200 ms` 突发；
-- **高密网关节点（峰值 `800,000`～`1,500,000` 条/s）**：积压升至 `29.30 MiB`（`120,000` 条，对齐 `32.00 MiB`）与 `63.48 MiB`（`260,000` 条，对齐 `64.00 MiB`）；计入内核给每条记录加的 `8 B` 头后，洪峰档实际占用 `65.46 MiB`，已超过 `64 MiB`，须对齐到 `128 MiB`（其余三档加头后仍落在原对齐容量内）。注意公式前提是稳态均值 $`\bar{R}_{\text{prod}} < R_{\text{drain}}`$；若稳态长期超过 `200,000` 条/s 排空上限，扩再大也必满溢出，必须改走内核态直方图聚合或连接抽样。
+- **常规业务节点（峰值 `300,000`～`500,000` 条/s）**：原始积压 `5.04 MiB`（`20,000` 条，对齐 `8.00 MiB`）至 `15.11 MiB`（`60,000` 条，对齐 `16.00 MiB`），默认配 `16.00 MiB`（`16 MiB`）即可抗住 `200 ms` 突发；
+- **高密网关节点（峰值 `800,000`～`1,500,000` 条/s）**：积压升至 `30.21 MiB`（`120,000` 条，对齐 `32.00 MiB`）与 `65.46 MiB`（`260,000` 条）；洪峰档只比 `64 MiB` 多出约 `1.5 MiB`，却因此要对齐到 `128 MiB`，不计 `8 B` 记录头会误配成 `64 MiB` 而丢包。注意公式前提是稳态均值 $`\bar{R}_{\text{prod}} < R_{\text{drain}}`$；若稳态长期超过 `200,000` 条/s 排空上限，扩再大也必满溢出，必须改走内核态直方图聚合或连接抽样。
 
 ---
 

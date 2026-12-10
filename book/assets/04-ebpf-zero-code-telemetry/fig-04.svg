@@ -1,38 +1,38 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 460" width="1200" height="460">
 <rect x="0" y="0" width="1200" height="460" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">净突发积压向上取 2 的幂锁死 RingBuf 零丢包水位</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">后台消费速率 200,000 条/s、微突发持续 200 ms、单事件 256 B（未计每条 8 B 记录头）时的积压体积与内核对齐容量</text>
-<rect x="391.2" y="130" width="12" height="12" rx="3" fill="#FF8800"/>
-<text x="409.2" y="141" font-size="13" fill="#646A73">原始突发积压体积</text>
-<rect x="549.4" y="130" width="12" height="12" rx="3" fill="#3370FF"/>
-<text x="567.4" y="141" font-size="13" fill="#646A73">2 的幂对齐容量</text>
-<text x="377.2" y="186.9" font-size="14" fill="#1F2329" text-anchor="end">轻载突发 (300,000 条/s)</text>
-<rect x="391.2" y="160" width="768.8" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="391.2" y="160" width="50.8" height="20" rx="4" fill="#FF8800" data-role="bar"/>
-<text x="450" y="174.5" font-size="13" fill="#646A73">4.88 MiB</text>
-<rect x="391.2" y="184" width="768.8" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="391.2" y="184" width="83.3" height="20" rx="4" fill="#3370FF" data-role="bar"/>
-<text x="482.4" y="198.5" font-size="13" fill="#646A73">8 MiB</text>
-<text x="377.2" y="250.9" font-size="14" fill="#1F2329" text-anchor="end">标准突发 (500,000 条/s)</text>
-<rect x="391.2" y="224" width="768.8" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="391.2" y="224" width="152.5" height="20" rx="4" fill="#FF8800" data-role="bar"/>
-<text x="551.7" y="238.5" font-size="13" fill="#646A73">14.65 MiB</text>
-<rect x="391.2" y="248" width="768.8" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="391.2" y="248" width="166.5" height="20" rx="4" fill="#3370FF" data-role="bar"/>
-<text x="565.7" y="262.5" font-size="13" fill="#646A73">16 MiB</text>
-<text x="377.2" y="314.9" font-size="14" fill="#1F2329" text-anchor="end">高压突发 (800,000 条/s)</text>
-<rect x="391.2" y="288" width="768.8" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="391.2" y="288" width="305" height="20" rx="4" fill="#FF8800" data-role="bar"/>
-<text x="704.1" y="302.5" font-size="13" fill="#646A73">29.3 MiB</text>
-<rect x="391.2" y="312" width="768.8" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="391.2" y="312" width="333.1" height="20" rx="4" fill="#3370FF" data-role="bar"/>
-<text x="732.2" y="326.5" font-size="13" fill="#646A73">32 MiB</text>
-<text x="377.2" y="378.9" font-size="14" fill="#1F2329" text-anchor="end">洪峰突发 (1,500,000 条/s，计 8 B 头需 128 MiB)</text>
-<rect x="391.2" y="352" width="768.8" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="391.2" y="352" width="660.7" height="20" rx="4" fill="#FF8800" data-role="bar"/>
-<text x="1059.9" y="366.5" font-size="13" fill="#646A73">63.48 MiB</text>
-<rect x="391.2" y="376" width="768.8" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="391.2" y="376" width="666.1" height="20" rx="4" fill="#3370FF" data-role="bar"/>
-<text x="1065.3" y="390.5" font-size="13" fill="#646A73">64 MiB</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">后台消费速率 200,000 条/s、微突发持续 200 ms、单事件 256 B（每条另计 8 B 记录头）时的积压体积与内核对齐容量</text>
+<rect x="239.8" y="130" width="12" height="12" rx="3" fill="#FF8800"/>
+<text x="257.8" y="141" font-size="13" fill="#646A73">原始突发积压体积</text>
+<rect x="398.1" y="130" width="12" height="12" rx="3" fill="#3370FF"/>
+<text x="416.1" y="141" font-size="13" fill="#646A73">2 的幂对齐容量</text>
+<text x="225.8" y="186.9" font-size="14" fill="#1F2329" text-anchor="end">轻载突发 (300,000 条/s)</text>
+<rect x="239.8" y="160" width="920.2" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="239.8" y="160" width="32.2" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="280" y="174.5" font-size="13" fill="#646A73">5.04 MiB</text>
+<rect x="239.8" y="184" width="920.2" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="239.8" y="184" width="51.1" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="298.9" y="198.5" font-size="13" fill="#646A73">8 MiB</text>
+<text x="225.8" y="250.9" font-size="14" fill="#1F2329" text-anchor="end">标准突发 (500,000 条/s)</text>
+<rect x="239.8" y="224" width="920.2" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="239.8" y="224" width="96.5" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="344.3" y="238.5" font-size="13" fill="#646A73">15.11 MiB</text>
+<rect x="239.8" y="248" width="920.2" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="239.8" y="248" width="102.2" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="350" y="262.5" font-size="13" fill="#646A73">16 MiB</text>
+<text x="225.8" y="314.9" font-size="14" fill="#1F2329" text-anchor="end">高压突发 (800,000 条/s)</text>
+<rect x="239.8" y="288" width="920.2" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="239.8" y="288" width="192.9" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="440.8" y="302.5" font-size="13" fill="#646A73">30.21 MiB</text>
+<rect x="239.8" y="312" width="920.2" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="239.8" y="312" width="204.4" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="452.2" y="326.5" font-size="13" fill="#646A73">32 MiB</text>
+<text x="225.8" y="378.9" font-size="14" fill="#1F2329" text-anchor="end">洪峰突发 (1,500,000 条/s)</text>
+<rect x="239.8" y="352" width="920.2" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="239.8" y="352" width="418" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="665.9" y="366.5" font-size="13" fill="#646A73">65.46 MiB</text>
+<rect x="239.8" y="376" width="920.2" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="239.8" y="376" width="817.4" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="1065.3" y="390.5" font-size="13" fill="#646A73">128 MiB</text>
 <text x="40" y="436" font-size="12" fill="#646A73" data-role="source">来源：tools/arith.py ringbuf 公式复算与 Linux BPF 页对齐约束</text>
 </svg>

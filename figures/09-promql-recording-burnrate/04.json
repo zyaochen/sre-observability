@@ -1,13 +1,13 @@
 {
   "type": "bars",
-  "title": "细步长子查询 1h:10s 求值 360 次，扫点量冲破 50M 熔断线",
+  "title": "细步长子查询 1h:10s 求值 360 次，累计计算量是原始点的 30 倍",
   "subtitle": "以 50,000 条活跃序列（15 s 抓取）评估 1 h 峰值吞吐为例（对数坐标，单位：百万样本 M）",
   "source": "来源：Prometheus --query.max-samples=50000000 默认阈值与本文 2.2 节算例",
   "unit": "M",
   "log": true,
   "ref": {
     "value": 50,
-    "label": "max-samples 50M 熔断线"
+    "label": "max-samples 50M（按内存峰值计）"
   },
   "rows": [
     {
@@ -26,13 +26,13 @@
       "label": "粗步长子查询 [1h:1m] (60 次求值)",
       "value": 60.0,
       "tone": "contrast",
-      "note": "60M 样本 · 突破 50M 报错"
+      "note": "累计 60M · 内存峰值约 3.1M 不触熔断"
     },
     {
       "label": "细步长子查询 [1h:10s] (360 次求值)",
       "value": 360.0,
       "tone": "risk",
-      "note": "360M 样本 · 30x 重复解码 OOM"
+      "note": "累计 360M · 内存峰值约 18.5M"
     }
   ],
   "callout": {

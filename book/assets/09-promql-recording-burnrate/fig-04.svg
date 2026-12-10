@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 444" width="1200" height="444">
 <rect x="0" y="0" width="1200" height="444" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">细步长子查询 1h:10s 求值 360 次，扫点量冲破 50M 熔断线</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">细步长子查询 1h:10s 求值 360 次，累计计算量是原始点的 30 倍</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">以 50,000 条活跃序列（15 s 抓取）评估 1 h 峰值吞吐为例（对数坐标，单位：百万样本 M）</text>
 <rect x="40" y="128" width="1120" height="46" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="callout"/>
 <rect x="40" y="128" width="4" height="46" rx="2" fill="#3370FF"/>
@@ -8,26 +8,26 @@
 <text x="148" y="155.9" font-size="14" fill="#1F2329">严禁在战情大盘对原始高基数指标套用 :10s 子查询；先用 Recording Rule 每 60 s 落盘 rate5m，再做 max_over_time</text>
 <text x="296.7" y="216.9" font-size="14" fill="#1F2329" text-anchor="end">预聚合规则直查 (500 条 × 60 点)</text>
 <rect x="310.7" y="198" width="849.3" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="310.7" y="198" width="98.4" height="28" rx="4" fill="#34C724" data-role="bar"/>
-<text x="417.1" y="216.5" font-size="13" fill="#2EA121" font-weight="bold">0.03M</text>
-<text x="474.5" y="216.5" font-size="13" fill="#646A73">· 仅 30,000 点 · 毫秒级返回</text>
+<rect x="310.7" y="198" width="91.3" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="410" y="216.5" font-size="13" fill="#2EA121" font-weight="bold">0.03M</text>
+<text x="467.3" y="216.5" font-size="13" fill="#646A73">· 仅 30,000 点 · 毫秒级返回</text>
 <text x="296.7" y="258.9" font-size="14" fill="#1F2329" text-anchor="end">原始序列 1 h 范围扫描 (50k × 240 点)</text>
 <rect x="310.7" y="240" width="849.3" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="310.7" y="240" width="391.7" height="28" rx="4" fill="#3370FF" data-role="bar"/>
-<text x="710.4" y="258.5" font-size="13" fill="#245BDB" font-weight="bold">12M</text>
-<text x="752.5" y="258.5" font-size="13" fill="#646A73">· 12,000,000 原始样本基准</text>
+<rect x="310.7" y="240" width="363.4" height="28" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="682.1" y="258.5" font-size="13" fill="#245BDB" font-weight="bold">12M</text>
+<text x="724.3" y="258.5" font-size="13" fill="#646A73">· 12,000,000 原始样本基准</text>
 <text x="296.7" y="300.9" font-size="14" fill="#1F2329" text-anchor="end">粗步长子查询 [1h:1m] (60 次求值)</text>
 <rect x="310.7" y="282" width="849.3" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="310.7" y="282" width="470.5" height="28" rx="4" fill="#FF8800" data-role="bar"/>
-<text x="789.2" y="300.5" font-size="13" fill="#D46B08" font-weight="bold">60M</text>
-<text x="831.3" y="300.5" font-size="13" fill="#646A73">· 60M 样本 · 突破 50M 报错</text>
+<rect x="310.7" y="282" width="436.5" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="755.2" y="300.5" font-size="13" fill="#D46B08" font-weight="bold">60M</text>
+<text x="797.3" y="300.5" font-size="13" fill="#646A73">· 累计 60M · 内存峰值约 3.1M 不触熔断</text>
 <text x="296.7" y="342.9" font-size="14" fill="#1F2329" text-anchor="end">细步长子查询 [1h:10s] (360 次求值)</text>
 <rect x="310.7" y="324" width="849.3" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="310.7" y="324" width="558.2" height="28" rx="4" fill="#F54A45" data-role="bar"/>
-<text x="876.9" y="342.5" font-size="13" fill="#D83931" font-weight="bold">360M</text>
-<text x="928.9" y="342.5" font-size="13" fill="#646A73">· 360M 样本 · 30x 重复解码 OOM</text>
-<line x1="772.2" y1="192" x2="772.2" y2="238" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
-<line x1="772.2" y1="270" x2="772.2" y2="358" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="772.2" y="376" font-size="12" fill="#646A73" text-anchor="middle">max-samples 50M 熔断线</text>
+<rect x="310.7" y="324" width="517.9" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="836.6" y="342.5" font-size="13" fill="#D83931" font-weight="bold">360M</text>
+<text x="888.6" y="342.5" font-size="13" fill="#646A73">· 累计 360M · 内存峰值约 18.5M</text>
+<line x1="738.9" y1="192" x2="738.9" y2="238" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="738.9" y1="270" x2="738.9" y2="358" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="738.9" y="376" font-size="12" fill="#646A73" text-anchor="middle">max-samples 50M（按内存峰值计）</text>
 <text x="40" y="420" font-size="12" fill="#646A73" data-role="source">来源：Prometheus --query.max-samples=50000000 默认阈值与本文 2.2 节算例</text>
 </svg>

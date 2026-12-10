@@ -1,6 +1,6 @@
 {
   "type": "compare",
-  "title": "rate、irate 与 xincrease 在毛刺捕获与整数外推上各司其职",
+  "title": "rate、irate 与 anchored 修饰符在毛刺捕获与整数外推上各司其职",
   "subtitle": "同一组 15 s 抓取 Counter 序列上，三类算子对中间毛刺与边界外推系数的处理差异",
   "source": "来源：Prometheus v2.55 PromQL 引擎源码（promql/functions.go）",
   "cards": [
@@ -36,8 +36,8 @@
     {
       "id": "③",
       "icon": "✓",
-      "title": "xincrease(v[1m])",
-      "subtitle": "补前驱点消除小数外推",
+      "title": "increase(v[1m] anchored)",
+      "subtitle": "补前驱点消除小数外推（3.7+ 实验特性）",
       "tone": "base",
       "verdict": "低频精确计数首选",
       "rows": [

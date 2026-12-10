@@ -35,7 +35,7 @@
 <text x="448" y="340.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">并发池 8 路隔离</text>
 <text x="448" y="360.7" font-size="12" fill="#646A73" text-anchor="middle">告警直读预聚合 ＜ 0.2 s</text>
 <rect x="648" y="228" width="208" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
-<text x="752" y="255.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">跳过 2 个评估周期</text>
+<text x="752" y="255.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">每轮跳过 1～2 个周期</text>
 <text x="752" y="275.7" font-size="12" fill="#646A73" text-anchor="middle">iterations_missed 激增</text>
 <rect x="648" y="313" width="208" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
 <text x="752" y="340.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">耗时恒低于周期 50%</text>
@@ -52,5 +52,5 @@
 <text x="291" y="336.5" font-size="12" fill="#646A73" text-anchor="middle">独立协程</text>
 <text x="595" y="336.5" font-size="12" fill="#646A73" text-anchor="middle">零原始扫描</text>
 <text x="899" y="336.5" font-size="12" fill="#646A73" text-anchor="middle">准时投递</text>
-<text x="40" y="418" font-size="12" fill="#646A73" data-role="source">来源：Prometheus rules/manager.go 调度机制与 Mimir Ruler 并发实践</text>
+<text x="40" y="418" font-size="12" fill="#646A73" data-role="source">来源：Prometheus rules/group.go 调度机制与 Mimir Ruler 并发实践</text>
 </svg>

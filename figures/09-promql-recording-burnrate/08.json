@@ -2,7 +2,7 @@
   "type": "graph",
   "title": "同组慢规则串行阻塞致告警漏轮，快慢拆组守住秒级评估",
   "subtitle": "Prometheus 与 Ruler 组内严格串行执行；145 s 重聚合混入 60 s 组会跳过评估轮次并拖慢呼起",
-  "source": "来源：Prometheus rules/manager.go 调度机制与 Mimir Ruler 并发实践",
+  "source": "来源：Prometheus rules/group.go 调度机制与 Mimir Ruler 并发实践",
   "stages": [
     {
       "name": "规则组编排",
@@ -21,7 +21,7 @@
     {
       "name": "引擎可观测信号",
       "nodes": [
-        { "id": "miss", "title": "跳过 2 个评估周期", "sub": "iterations_missed 激增", "tone": "contrast" },
+        { "id": "miss", "title": "每轮跳过 1～2 个周期", "sub": "iterations_missed 激增", "tone": "contrast" },
         { "id": "ontime", "title": "耗时恒低于周期 50%", "sub": "last_duration < 15 s", "tone": "good" }
       ]
     },

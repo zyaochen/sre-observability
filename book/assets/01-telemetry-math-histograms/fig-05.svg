@@ -14,9 +14,9 @@
 <text x="386.7" y="188.5" font-size="13" fill="#646A73">· 缓存回源实测值</text>
 <text x="216.7" y="230.9" font-size="14" fill="#1F2329" text-anchor="end">DDSketch (α=1%) 估值</text>
 <rect x="230.7" y="212" width="929.3" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="230.7" y="212" width="82.3" height="28" rx="4" fill="#3370FF" data-role="bar"/>
-<text x="321.1" y="230.5" font-size="13" fill="#245BDB" font-weight="bold">121 ms</text>
-<text x="387.4" y="230.5" font-size="13" fill="#646A73">· 相对误差 ≤ 1%</text>
+<rect x="230.7" y="212" width="81.9" height="28" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="320.6" y="230.5" font-size="13" fill="#245BDB" font-weight="bold">120.3 ms</text>
+<text x="402.1" y="230.5" font-size="13" fill="#646A73">· 相对误差 ≤ 1%</text>
 <text x="216.7" y="272.9" font-size="14" fill="#1F2329" text-anchor="end">桶内分位中点 (50%) 估值</text>
 <rect x="230.7" y="254" width="929.3" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
 <rect x="230.7" y="254" width="374.3" height="28" rx="4" fill="#FF8800" data-role="bar"/>

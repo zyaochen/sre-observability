@@ -40,5 +40,5 @@
 <rect x="676" y="492" width="468" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
 <text x="910" y="515" font-size="14" fill="#1F2329" text-anchor="middle">BI 转化漏斗过滤</text>
 <text x="910" y="535" font-size="12" fill="#646A73" text-anchor="middle">杜绝虚增 DAU 与扭曲下单转化率</text>
-<text x="40" y="604" font-size="12" fill="#646A73" data-role="source">来源：Google SRE Workbook 生产合成监控规范与 OpenTelemetry Baggage 传播实践</text>
+<text x="40" y="604" font-size="12" fill="#646A73" data-role="source">来源：本书合成流量隔离设计；Baggage 传播格式见 W3C Baggage 规范</text>
 </svg>

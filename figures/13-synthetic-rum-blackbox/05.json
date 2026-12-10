@@ -2,7 +2,7 @@
   "type": "timeline",
   "title": "W3C 分段计时将 1,280 ms 加载拆解为六段互斥窗口",
   "subtitle": "基于 PerformanceNavigationTiming 单调时钟，一跳剥离递归 DNS、跨洋建连、OCSP 阻塞、源站排队与前端执行",
-  "source": "来源：W3C Navigation Timing Level 2 规范与跨洋冷连接实测剖面",
+  "source": "来源：W3C Navigation Timing Level 2 规范；1,280 ms 剖面为构造的跨洋冷连接算例",
   "axis": {
     "min": 0,
     "max": 1280,

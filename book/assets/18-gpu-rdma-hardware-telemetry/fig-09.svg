@@ -1,13 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 672" width="1200" height="672">
-<rect x="0" y="0" width="1200" height="672" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 694" width="1200" height="694">
+<rect x="0" y="0" width="1200" height="694" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">万卡训练吞吐跌落（MFU 骤降或通信超时）自动定界决策树</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">先凭入障偏斜 Δt_enter 剥离计算慢卡与网络慢边，再联查 DCGM 与 mlx5 计数器定位物理故障</text>
-<rect x="80" y="324.8" width="240" height="81" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
-<text x="200" y="349.6" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">单步耗时从 180 涨至</text>
-<text x="200" y="371.6" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">＞220 ms</text>
-<text x="200" y="391.4" font-size="12" fill="#646A73" text-anchor="middle">或触发 NCCL Watchdog 告警</text>
-<polyline points="320,365.2 400,365.2" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
-<polyline points="400,193 400,537.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="80" y="327.5" width="240" height="81" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="200" y="352.4" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">单步耗时从 180 涨至</text>
+<text x="200" y="374.4" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">＞220 ms</text>
+<text x="200" y="394.2" font-size="12" fill="#646A73" text-anchor="middle">或触发 NCCL Watchdog 告警</text>
+<polyline points="320,368 400,368" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="400,193 400,543" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <polyline points="400,193 480,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <rect x="480" y="152.5" width="240" height="81" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="node"/>
 <text x="600" y="177.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">入障极差 Δt_enter ＞ 20</text>
@@ -40,20 +40,21 @@
 <text x="1000" y="387.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">packet_seq_err 伴</text>
 <text x="1000" y="409.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">BER＞1e-5</text>
 <text x="1000" y="429.7" font-size="12" fill="#646A73" text-anchor="middle">隔离脏污/衰耗 800G 光模块</text>
-<polyline points="400,537.5 480,537.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
-<rect x="480" y="508" width="240" height="59" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
-<text x="600" y="532.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">通信完全卡死达 600 s?</text>
-<text x="600" y="552.7" font-size="12" fill="#646A73" text-anchor="middle">解析 Flight Recorder 环存</text>
-<polyline points="720,537.5 800,537.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
-<polyline points="800,496.5 800,578.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="400,543 480,543" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="480" y="513.5" width="240" height="59" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="600" y="538.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">通信完全卡死达 600 s?</text>
+<text x="600" y="558.2" font-size="12" fill="#646A73" text-anchor="middle">解析 Flight Recorder 环存</text>
+<polyline points="720,543 800,543" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="800,496.5 800,589.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <polyline points="800,496.5 880,496.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <rect x="880" y="456" width="240" height="81" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
-<text x="1000" y="480.9" font-size="14" fill="#1F2329" text-anchor="middle">某 Rank 缺失最新</text>
-<text x="1000" y="502.9" font-size="14" fill="#1F2329" text-anchor="middle">seq_num</text>
+<text x="1000" y="480.9" font-size="14" fill="#1F2329" text-anchor="middle">某 Rank 缺最新</text>
+<text x="1000" y="502.9" font-size="14" fill="#1F2329" text-anchor="middle">collective_seq_id</text>
 <text x="1000" y="522.7" font-size="12" fill="#646A73" text-anchor="middle">查 Xid 79/119 掉卡或进程僵死</text>
-<polyline points="800,578.5 880,578.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
-<rect x="880" y="549" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
-<text x="1000" y="573.9" font-size="14" fill="#1F2329" text-anchor="middle">全员已入障卡在 STARTED</text>
-<text x="1000" y="593.7" font-size="12" fill="#646A73" text-anchor="middle">查跨轨交换机断链或 PFC 死锁</text>
-<text x="40" y="648" font-size="12" fill="#646A73" data-role="source">来源：本文第 1–4 章硬件/通信关联模型与第 5 章排障 Runbook</text>
+<polyline points="800,589.5 880,589.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="880" y="549" width="240" height="81" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="1000" y="573.9" font-size="14" fill="#1F2329" text-anchor="middle">全员已入障卡在</text>
+<text x="1000" y="595.9" font-size="14" fill="#1F2329" text-anchor="middle">"started"</text>
+<text x="1000" y="615.7" font-size="12" fill="#646A73" text-anchor="middle">查跨轨交换机断链或 PFC 死锁</text>
+<text x="40" y="670" font-size="12" fill="#646A73" data-role="source">来源：本文第 1–4 章硬件/通信关联模型与第 5 章排障 Runbook</text>
 </svg>

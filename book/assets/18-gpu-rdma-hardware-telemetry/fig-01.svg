@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 580" width="1200" height="580">
 <rect x="0" y="0" width="1200" height="580" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">单 Warp 屏障自旋令 GPU-Util 虚标 100%，Tensor 仅 2.4%</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">H100 SXM5 卡在 ncclAllReduce 同步屏障空转期间，粗粒度指标与硬件剖析计数器的真实读数对比</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">双 Warp 屏障自旋令 GPU-Util 虚标 100%，Tensor 仅 2.4%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">H100 SXM5 卡在 ncclAllReduce 同步屏障空转期间，粗粒度指标与硬件剖析计数器的示意读数对比</text>
 <text x="386" y="146.9" font-size="14" fill="#1F2329" text-anchor="end">DCGM_FI_DEV_GPU_UTIL (任一 SM 非空即判忙)</text>
 <rect x="400" y="128" width="760" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
 <rect x="400" y="128" width="688.7" height="28" rx="4" fill="#F54A45" data-role="bar"/>
@@ -37,5 +37,5 @@
 <text x="420.4" y="478.5" font-size="13" fill="#2EA121" font-weight="bold">1.8%</text>
 <line x1="744.3" y1="122" x2="744.3" y2="494" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
 <text x="744.3" y="512" font-size="12" fill="#646A73" text-anchor="middle">健康训练算力水位线 50%</text>
-<text x="40" y="556" font-size="12" fill="#646A73" data-role="source">来源：NVIDIA DCGM v3.3 Profiling 计数器规范与 H100 屏障等待实测画像</text>
+<text x="40" y="556" font-size="12" fill="#646A73" data-role="source">来源：NVIDIA DCGM Profiling 计数器规范；图中百分比为按每 SM 双 Warp 自旋构造的示意算例，非实测数据</text>
 </svg>

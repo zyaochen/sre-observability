@@ -39,7 +39,7 @@
 <text x="516.7" y="320.9" font-size="14" fill="#1F2329">驻留 Warp 数除以单 SM 上</text>
 <text x="516.7" y="342.9" font-size="14" fill="#1F2329">限 64</text>
 <text x="810.3" y="331.9" font-size="14" fill="#1F2329">35%–65%</text>
-<text x="944.8" y="331.9" font-size="14" fill="#1F2329">单 Warp 轮询跌至 3.1%</text>
+<text x="944.8" y="331.9" font-size="14" fill="#1F2329">双 Warp 轮询跌至 3.1%</text>
 <text x="58" y="382.9" font-size="14" fill="#2EA121" font-weight="bold">PIPE_TENSOR_ACTIVE</text>
 <text x="58" y="404.9" font-size="14" fill="#2EA121" font-weight="bold">(1004)</text>
 <text x="329.6" y="382.9" font-size="14" fill="#2EA121" font-weight="bold">Tensor 管线</text>

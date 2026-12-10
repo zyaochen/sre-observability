@@ -37,7 +37,7 @@
     },
     {
       "name": "五大变更源",
-      "note": "覆盖 >70% 事故",
+      "note": "约 70% 故障源头",
       "tone": "base",
       "items": [
         { "label": "渐进式代码发布", "sub": "Argo Rollouts 金丝雀" },

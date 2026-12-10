@@ -1,10 +1,10 @@
 {
   "type": "table",
   "title": "五类生产变更源统一映射为 CloudEvents 与爆炸半径标签",
-  "subtitle": "任何能改变线上行为的控制面动作都必须归一为标准事件信封，并强制携带拓扑与批次坐标",
+  "subtitle": "任何能改变线上行为的控制面动作都必须归一为标准事件信封，并强制携带拓扑与批次坐标；事件类型列后四类为自定义",
   "source": "来源：CNCF CloudEvents v1.0、CDEvents v0.4 与 OpenFeature 规范",
   "highlight_col": 3,
-  "columns": ["变更类别", "典型控制面源头", "标准事件类型", "必带爆炸半径键", "漏采引发的排障盲区"],
+  "columns": ["变更类别", "典型控制面源头", "事件类型", "必带爆炸半径键", "漏采引发的排障盲区"],
   "rows": [
     ["容器渐进发布", "Argo Rollouts / K8s", "service.deployed.v0.2", "service / cell / canary_weight", "仅见 Pod 重启，漏掉 5% 灰度步进"],
     ["动态配置推送", "Consul / Envoy xDS", "config.pushed.v1", "service / region / config_rev", "容器镜像未变，Git 部署记录全绿"],

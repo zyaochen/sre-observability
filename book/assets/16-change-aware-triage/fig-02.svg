@@ -43,5 +43,5 @@
 <line x1="1085.6" y1="372" x2="1085.6" y2="376" stroke="#8F959E" stroke-width="1.5"/>
 <text x="1085.6" y="396" font-size="12" fill="#646A73" text-anchor="middle">45</text>
 <text x="1121.6" y="380.5" font-size="12" fill="#646A73">min</text>
-<text x="40" y="442" font-size="12" fill="#646A73" data-role="source">来源：Google SRE Workbook 变更故障复盘与本文第 1 章时序算例</text>
+<text x="40" y="442" font-size="12" fill="#646A73" data-role="source">来源：本文第 1 章示意算例（按机制构造，非真实事故）</text>
 </svg>

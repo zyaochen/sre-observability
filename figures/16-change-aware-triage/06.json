@@ -2,7 +2,7 @@
   "type": "matrix",
   "title": "联合 Welch t 显著性与 Cohen d 效应量，根除 0.2 ms 假阳性回滚",
   "subtitle": "横轴衡量统计显著性（受样本量放大），纵轴衡量实质退化幅度（与样本量解耦）",
-  "source": "来源：tools/arith.py cohen_d 三组对照算例与 Kayenta 判定矩阵",
+  "source": "来源：tools/arith.py cohen_d 三组对照算例与本文双门禁设计",
   "x": {
     "label": "统计显著性 |Welch t| (p 值门禁)",
     "low": "不显著 (p ≥ 0.01)",

@@ -2,7 +2,7 @@
   "type": "timeline",
   "title": "传统盲查耗时 42 min，统一变更流在 5 s 内锁定肇事开关",
   "subtitle": "动态开关灰度 10% 流量引发 Burn Rate 14.4x 告警时，人工跨系统翻找与自动关联的恢复耗时对比",
-  "source": "来源：Google SRE Workbook 变更故障复盘与本文第 1 章时序算例",
+  "source": "来源：本文第 1 章示意算例（按机制构造，非真实事故）",
   "axis": {
     "min": 0,
     "max": 45,

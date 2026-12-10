@@ -27,7 +27,7 @@
 <text x="545.7" y="303" font-size="12" fill="#646A73" text-anchor="middle">调全局 Tracer 接口</text>
 <rect x="677.5" y="260" width="239.5" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
 <text x="797.2" y="283" font-size="14" fill="#1F2329" text-anchor="middle">未配即 No-op</text>
-<text x="797.2" y="303" font-size="12" fill="#646A73" text-anchor="middle">0 堆分配 · ＜5 ns</text>
+<text x="797.2" y="303" font-size="12" fill="#646A73" text-anchor="middle">只透传 SpanContext</text>
 <polyline points="486.5,335 486.5,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
 <polygon points="480.5,347 486.5,357 492.5,347" fill="#8F959E"/>
 <rect x="40" y="360" width="893" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
@@ -66,5 +66,5 @@
 <text x="1052.5" y="319" font-size="14" fill="#1F2329" text-anchor="middle">导出异常绝不外抛</text>
 <rect x="961" y="346" width="183" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
 <text x="1052.5" y="373" font-size="14" fill="#1F2329" text-anchor="middle">协议与实现解耦</text>
-<text x="40" y="604" font-size="12" fill="#646A73" data-role="source">来源：OpenTelemetry Specification v1.38（API / SDK 分离规范）</text>
+<text x="40" y="604" font-size="12" fill="#646A73" data-role="source">来源：OpenTelemetry Specification（API / SDK 分离与客户端设计原则）</text>
 </svg>

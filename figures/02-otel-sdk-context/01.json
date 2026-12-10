@@ -2,7 +2,7 @@
   "type": "layers",
   "title": "公共库只绑零开销 API，仅主入口挂载 SDK 导出",
   "subtitle": "从上往下依次是进程装配点、第三方/中间件库、语言上下文槽位与跨进程线缆协议",
-  "source": "来源：OpenTelemetry Specification v1.38（API / SDK 分离规范）",
+  "source": "来源：OpenTelemetry Specification（API / SDK 分离与客户端设计原则）",
   "arrows": true,
   "layers": [
     {
@@ -22,7 +22,7 @@
       "items": [
         { "label": "RPC / HTTP 库", "sub": "零 SDK 传递依赖" },
         { "label": "DB / MQ 客户端", "sub": "调全局 Tracer 接口" },
-        { "label": "未配即 No-op", "sub": "0 堆分配 · <5 ns" }
+        { "label": "未配即 No-op", "sub": "只透传 SpanContext" }
       ]
     },
     {

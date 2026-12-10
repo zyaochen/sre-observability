@@ -2,7 +2,7 @@
   "type": "flow",
   "title": "Exemplar 驻留内存环形缓冲，容量失算将在 8.33 min 内冲掉现场",
   "subtitle": "从 SDK 直方图分桶抽样到 Prometheus 环形数组覆写：200 条/s 写入速率下的容量与留存时间推导",
-  "source": "来源：OpenMetrics 1.0 规范（上限 128 字符）与 Prometheus TSDB exemplar-storage 源码",
+  "source": "来源：OpenMetrics 1.0 规范（上限 128 字符）、Prometheus exemplar-storage 文档（仅含 trace_id 约 100 B/条）与本文 200 B/条估算",
   "direction": "right",
   "numbered": true,
   "steps": [

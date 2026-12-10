@@ -29,12 +29,12 @@
 <text x="470" y="335.6" font-size="13" fill="#1F2329">压实</text>
 <polyline points="460,344 486,344 486,362 474,362" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="474,356 464,362 474,368" fill="#8F959E"/>
-<text x="470" y="402.6" font-size="13" fill="#1F2329">Part 满 3 d 触发 TTL MOVE TO</text>
-<text x="470" y="422.6" font-size="13" fill="#1F2329">VOLUME 'cold_s3' 顺序上传</text>
+<text x="470" y="402.6" font-size="13" fill="#1F2329">Part 满 3 d 触发 TTL TO VOLUME</text>
+<text x="470" y="422.6" font-size="13" fill="#1F2329">'cold' 顺序上传</text>
 <polyline points="460,431 728,431" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="728,425 738,431 728,437" fill="#8F959E"/>
-<text x="750" y="463.6" font-size="13" fill="#1F2329">多副本共享 S3 对象，满 30 d TTL</text>
-<text x="750" y="483.6" font-size="13" fill="#1F2329">DROP 零重写淘汰</text>
+<text x="750" y="463.6" font-size="13" fill="#1F2329">各副本在 S3 各存一份，满 30 d 整块删除</text>
+<text x="750" y="483.6" font-size="13" fill="#1F2329">零重写淘汰</text>
 <polyline points="740,492 766,492 766,510 754,510" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="754,504 744,510 754,516" fill="#8F959E"/>
 <rect x="40" y="534" width="265.4" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
@@ -44,8 +44,8 @@
 <text x="1010" y="604.5" font-size="13" fill="#1F2329" text-anchor="end">缓存，300 ms 返回</text>
 <polyline points="1020,613 472,613" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="472,607 462,613 472,619" fill="#8F959E"/>
-<text x="1010" y="645.5" font-size="13" fill="#1F2329" text-anchor="end">查 30 d 漏带 ServiceName：预估扫 ＞</text>
-<text x="1010" y="665.5" font-size="13" fill="#1F2329" text-anchor="end">50 GiB 触发熔断拒止</text>
+<text x="1010" y="645.5" font-size="13" fill="#1F2329" text-anchor="end">查 30 d 漏带 ServiceName：读取未压缩</text>
+<text x="1010" y="665.5" font-size="13" fill="#1F2329" text-anchor="end">数据超 50 GiB 触发熔断中止</text>
 <polyline points="1020,674 752,674" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="752,668 742,674 752,680" fill="#8F959E"/>
 <text x="750" y="706.5" font-size="13" fill="#1F2329">合规带主键 + TraceId 查询：Range GET</text>

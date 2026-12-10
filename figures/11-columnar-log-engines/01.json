@@ -29,7 +29,7 @@
       "metric": "30 GiB 堆墙",
       "lines": [
         "Compressed OOPs 锁死 < 32 GiB",
-        "每 GiB 堆上限承载 20 个分片"
+        "每节点默认最多 1,000 个分片"
       ],
       "tone": "risk",
       "emph": true

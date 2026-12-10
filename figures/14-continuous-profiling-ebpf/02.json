@@ -40,8 +40,8 @@
       "note": "Ring 0",
       "tone": "base",
       "items": [
-        { "label": "perf_event_open", "sub": "按 CPU cycles 硬件计数溢出" },
-        { "label": "19–99 Hz 质数频", "sub": "错开 100 Hz / 1000 Hz 节拍" },
+        { "label": "perf_event_open", "sub": "硬件周期或软件时钟事件" },
+        { "label": "19 / 99 Hz 互质频", "sub": "错开 100 Hz / 1000 Hz 节拍" },
         { "label": "空闲核零采样", "sub": "hlt 休眠态不触发 PMU 中断" }
       ]
     }

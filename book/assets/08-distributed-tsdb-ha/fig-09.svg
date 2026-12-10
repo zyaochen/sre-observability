@@ -24,7 +24,7 @@
 <polyline points="776.6,299.5 856.6,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <rect x="856.6" y="270" width="219.5" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
 <text x="966.3" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">租户序列触顶</text>
-<text x="966.3" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">超 max_global_series 返 429</text>
+<text x="966.3" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">超 max_global_series 返 400</text>
 <polyline points="416.6,406 496.6,406" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <rect x="496.6" y="376.5" width="200" height="59" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
 <text x="596.6" y="401.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Compactor 停摆</text>
@@ -38,7 +38,7 @@
 <polyline points="776.6,441.5 856.6,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <rect x="856.6" y="412" width="219.5" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
 <text x="966.3" y="436.9" font-size="14" fill="#1F2329" text-anchor="middle">工作盘容量耗尽</text>
-<text x="966.3" y="456.7" font-size="12" fill="#646A73" text-anchor="middle">合并临时空间不足 3x 最大块</text>
+<text x="966.3" y="456.7" font-size="12" fill="#646A73" text-anchor="middle">合并临时空间不足 2x 最大块</text>
 <polyline points="416.6,583.5 496.6,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <rect x="496.6" y="554" width="200" height="59" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
 <text x="596.6" y="578.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">查询扇出与 S3 风暴</text>

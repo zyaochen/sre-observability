@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 658" width="1200" height="658">
 <rect x="0" y="0" width="1200" height="658" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Mimir 三可用区哈希环靠 W=2 与 R=2 法定数容忍单区故障</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">每个 Ingester 注册 512 个虚拟 Token 且跨三可用区复制；AZ-c 整体失联时读写均不中断亦不丢数</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">每个 Ingester 默认注册 128 个虚拟 Token 且跨三可用区复制；AZ-c 整体失联时读写均不中断亦不丢数</text>
 <text x="113.6" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">边缘推流</text>
 <text x="356.8" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">无状态路由</text>
 <text x="600" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">三区 Ingester 环</text>
@@ -37,11 +37,11 @@
 <rect x="526.4" y="208" width="147.2" height="106" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
 <text x="600" y="245.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Ingester</text>
 <text x="600" y="267.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">AZ-a</text>
-<text x="600" y="287.2" font-size="12" fill="#646A73" text-anchor="middle">512 Token · 2 h 块</text>
+<text x="600" y="287.2" font-size="12" fill="#646A73" text-anchor="middle">128 Token · 2 h 块</text>
 <rect x="526.4" y="348" width="147.2" height="106" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
 <text x="600" y="385.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Ingester</text>
 <text x="600" y="407.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">AZ-b</text>
-<text x="600" y="427.2" font-size="12" fill="#646A73" text-anchor="middle">512 Token · 2 h 块</text>
+<text x="600" y="427.2" font-size="12" fill="#646A73" text-anchor="middle">128 Token · 2 h 块</text>
 <rect x="526.4" y="488" width="147.2" height="106" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
 <text x="600" y="525.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Ingester</text>
 <text x="600" y="547.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">AZ-c</text>

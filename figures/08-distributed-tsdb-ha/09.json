@@ -15,7 +15,7 @@
         "children": [
           { "label": "心跳超时摘除", "sub": "UNHEALTHY > 1 破 W=2 法定数", "tone": "risk", "emph": true },
           { "label": "WAL 回放卡死", "sub": "滚动间隔 < 回放耗时致连环死", "tone": "contrast" },
-          { "label": "租户序列触顶", "sub": "超 max_global_series 返 429", "tone": "base" }
+          { "label": "租户序列触顶", "sub": "超 max_global_series 返 400", "tone": "base" }
         ]
       },
       {
@@ -24,7 +24,7 @@
         "tone": "contrast",
         "children": [
           { "label": "多实例双写锁冲突", "sub": "halted=1 防破坏重叠块", "tone": "risk", "emph": true },
-          { "label": "工作盘容量耗尽", "sub": "合并临时空间不足 3x 最大块", "tone": "base" }
+          { "label": "工作盘容量耗尽", "sub": "合并临时空间不足 2x 最大块", "tone": "base" }
         ]
       },
       {

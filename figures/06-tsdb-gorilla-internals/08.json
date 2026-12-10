@@ -17,7 +17,7 @@
     { "from": "采集网关", "to": "Head 校验器", "text": "推送 t=10:15:15 顺序样本 (Δt=+15 s)" },
     { "from": "Head 校验器", "to": "Head 校验器", "text": "写常规 WAL 并追加至 XOR 尾块" },
     { "from": "采集网关", "to": "Head 校验器", "text": "补推 t=09:30:00 断网旧点 (迟到 45 min)" },
-    { "from": "Head 校验器", "to": "采集网关", "text": "超 30m 窗口拒收 · 计入 out_of_bounds", "reply": true },
+    { "from": "Head 校验器", "to": "采集网关", "text": "超 30m 窗口拒收 · 计入 too_old", "reply": true },
     { "from": "采集网关", "to": "Head 校验器", "text": "补推 t=10:02:00 跨区延迟点 (迟到 13 min)" },
     { "from": "Head 校验器", "to": "WBL 乱序日志", "text": "落入 30m 窗口 · 顺序写独立 wbl/ 日志" },
     { "from": "WBL 乱序日志", "to": "OOO Head 与归并", "text": "插入内存 OOOChunk 切片 (满 32 点切割转 XOR)" },

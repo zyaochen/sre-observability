@@ -1,44 +1,46 @@
-<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
-<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 464" width="1200" height="464">
+<rect x="0" y="0" width="1200" height="464" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">双重增量与 XOR 位打包把 16 B 样本压至 1.366 B</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">利用监控抓取周期恒定与相邻数值高局部性，将 128 bit 原始元组压至平均 10.93 bit</text>
 <rect x="40" y="128" width="1120" height="46" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="callout"/>
 <rect x="40" y="128" width="4" height="46" rx="2" fill="#3370FF"/>
 <text x="60" y="155.9" font-size="14" fill="#245BDB" font-weight="bold">核心前提：</text>
 <text x="148" y="155.9" font-size="14" fill="#1F2329">15 s 固定间隔拉取令二阶时间差 D 恒近 0；IEEE-754 相邻浮点异或产生大量前导零与尾随零</text>
-<rect x="40" y="198" width="238" height="158" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<rect x="40" y="198" width="238" height="202" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
 <circle cx="254" cy="224" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
 <text x="254" y="228.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">1</text>
 <text x="60" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">原始样本元组</text>
 <text x="60" y="275.1" font-size="26" fill="#646A73" font-weight="bold">16.000 B</text>
 <text x="60" y="307.9" font-size="14" fill="#646A73">int64 时间戳 (64 bit)</text>
 <text x="60" y="329.9" font-size="14" fill="#646A73">float64 数值 (64 bit)</text>
-<rect x="334" y="198" width="238" height="158" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="step"/>
+<rect x="334" y="198" width="238" height="202" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="step"/>
 <circle cx="548" cy="224" r="13" fill="#E1EAFF" stroke="#3370FF" stroke-width="2"/>
 <text x="548" y="228.5" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">2</text>
 <text x="354" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">二阶时间差分</text>
 <text x="354" y="275.1" font-size="26" fill="#245BDB" font-weight="bold">1.32 bit</text>
 <text x="354" y="307.9" font-size="14" fill="#646A73">96% 样本 D=0 写 1 bit</text>
 <text x="354" y="329.9" font-size="14" fill="#646A73">4% 微漂移占 9 bit</text>
-<rect x="628" y="198" width="238" height="158" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="step"/>
+<rect x="628" y="198" width="238" height="202" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="step"/>
 <circle cx="842" cy="224" r="13" fill="#E1EAFF" stroke="#3370FF" stroke-width="2"/>
 <text x="842" y="228.5" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">3</text>
 <text x="648" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">浮点 XOR 编码</text>
 <text x="648" y="275.1" font-size="26" fill="#245BDB" font-weight="bold">9.61 bit</text>
-<text x="648" y="307.9" font-size="14" fill="#646A73">59% 值不变写 1 bit 0</text>
-<text x="648" y="329.9" font-size="14" fill="#646A73">41% 变化值均摊 22 bit</text>
-<rect x="922" y="198" width="238" height="158" rx="12" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="step"/>
+<text x="648" y="307.9" font-size="14" fill="#646A73">59% 值不变写 1 bit 0（拟合</text>
+<text x="648" y="329.9" font-size="14" fill="#646A73">参数，论文约 51%）</text>
+<text x="648" y="351.9" font-size="14" fill="#646A73">41% 变化值均摊 22 bit（拟</text>
+<text x="648" y="373.9" font-size="14" fill="#646A73">合参数）</text>
+<rect x="922" y="198" width="238" height="202" rx="12" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="step"/>
 <circle cx="1136" cy="224" r="13" fill="#E4FAE1" stroke="#34C724" stroke-width="2"/>
 <text x="1136" y="228.5" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">4</text>
 <text x="942" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">120 点封块</text>
 <text x="942" y="275.1" font-size="26" fill="#2EA121" font-weight="bold">1.366 B</text>
 <text x="942" y="307.9" font-size="14" fill="#646A73">合计 10.93 bit (11.71x)</text>
 <text x="942" y="329.9" font-size="14" fill="#646A73">千万序列日增 78.70 GB</text>
-<polyline points="284,277 318,277" fill="none" stroke="#8F959E" stroke-width="2"/>
-<polygon points="318,271 328,277 318,283" fill="#8F959E"/>
-<polyline points="578,277 612,277" fill="none" stroke="#8F959E" stroke-width="2"/>
-<polygon points="612,271 622,277 612,283" fill="#8F959E"/>
-<polyline points="872,277 906,277" fill="none" stroke="#8F959E" stroke-width="2"/>
-<polygon points="906,271 916,277 906,283" fill="#8F959E"/>
-<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Pelkonen et al. Gorilla (VLDB 2015) 与 tools/arith.py gorilla</text>
+<polyline points="284,299 318,299" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="318,293 328,299 318,305" fill="#8F959E"/>
+<polyline points="578,299 612,299" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="612,293 622,299 612,305" fill="#8F959E"/>
+<polyline points="872,299 906,299" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="906,293 916,299 906,305" fill="#8F959E"/>
+<text x="40" y="440" font-size="12" fill="#646A73" data-role="source">来源：Pelkonen et al. Gorilla (VLDB 2015) 与 tools/arith.py gorilla</text>
 </svg>

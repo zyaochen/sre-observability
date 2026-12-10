@@ -63,5 +63,5 @@
 <text x="822.7" y="393" font-size="14" fill="#646A73">查询延迟</text>
 <text x="1140" y="393" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">14.2 s</text>
 <text x="822.7" y="430.7" font-size="12" fill="#646A73">挤爆页缓存并阻塞正常追加写</text>
-<text x="40" y="492" font-size="12" fill="#646A73" data-role="source">来源：Prometheus PostingsForMatchers 执行路径与页缓存压测算例</text>
+<text x="40" y="492" font-size="12" fill="#646A73" data-role="source">来源：Prometheus PostingsForMatchers 执行路径；延迟与缺页数为示意算例</text>
 </svg>

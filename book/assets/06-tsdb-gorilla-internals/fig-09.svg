@@ -20,7 +20,7 @@
 <text x="618.9" y="155" font-size="14" fill="#1F2329" font-weight="bold">内核根因</text>
 <text x="877" y="155" font-size="14" fill="#1F2329" font-weight="bold">工程根治动作</text>
 <text x="58" y="207.9" font-size="14" fill="#1F2329">压缩率崩塌</text>
-<text x="182.4" y="207.9" font-size="14" fill="#1F2329">单块平均样本跌至 ＜ 40</text>
+<text x="182.4" y="207.9" font-size="14" fill="#1F2329">单样本字节数升至 ＞ 3.5 B</text>
 <text x="438.6" y="196.9" font-size="14" fill="#D83931" font-weight="bold">9.125 B/点</text>
 <text x="438.6" y="218.9" font-size="14" fill="#D83931" font-weight="bold">(6.68x)</text>
 <text x="618.9" y="207.9" font-size="14" fill="#1F2329">抖动时间戳 + 高熵浮点破功</text>

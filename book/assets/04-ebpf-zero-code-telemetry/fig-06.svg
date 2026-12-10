@@ -5,7 +5,7 @@
 <rect x="40" y="128" width="1120" height="46" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="callout"/>
 <rect x="40" y="128" width="4" height="46" rx="2" fill="#BBBFC4"/>
 <text x="60" y="155.9" font-size="14" fill="#646A73" font-weight="bold">结论：</text>
-<text x="114.4" y="155.9" font-size="14" fill="#1F2329">Go 协程初始栈仅 2 KiB 且动态倍增搬迁，探针须扫描函数内全部 RET 指令偏移挂载 uprobe 替代 uretprobe</text>
+<text x="114.4" y="155.9" font-size="14" fill="#1F2329">Go 协程栈按需扩缩并整体搬迁（初始栈默认 2 KiB，Go 1.19 起按历史均值分配），探针须扫描函数内全部 RET 指令偏移挂载 uprobe 替代 uretprobe</text>
 <rect x="40" y="198" width="179.2" height="162" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
 <circle cx="195.2" cy="224" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
 <text x="195.2" y="228.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">1</text>

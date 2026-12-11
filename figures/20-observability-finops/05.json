@@ -2,7 +2,7 @@
   "type": "matrix",
   "title": "联查 90 天查询审计日志揪出吞噬预算的 60%–85% 僵尸暗数据",
   "subtitle": "将全量入库指标与日志流按月度基数成本（横轴）与 90 d 看板/告警/排障查询命中频次（纵轴）交叉分象限",
-  "source": "来源：Grafana Mimir Mimirtool 指标效用审计与 CNCF 云原生可观测性成本调研",
+  "source": "来源：本文示意分档（60%–85% 为假设区间）；审计工具见 Grafana mimirtool analyze 与 Adaptive Metrics 文档",
   "x": {
     "label": "月度写入吞吐与活跃时间线基数成本",
     "low": "低基数 (< 1% 账单)",

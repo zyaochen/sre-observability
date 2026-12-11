@@ -2,7 +2,7 @@
   "type": "layers",
   "title": "跨区传输与高基数热内存合计吞噬超 65% 可观测月度账单",
   "subtitle": "月度云底座 $1,200,000、观测总账单 $180,000（15.00% 观测税）的全链路五层单价拆解",
-  "source": "来源：FinOps Foundation 云原生遥测成本模型与 Coinbase $65M 公开账单复盘",
+  "source": "来源：本文示意算例（五层占比为假设值）；Coinbase $65M 见 Pragmatic Engineer 2023 年报道",
   "arrows": true,
   "layers": [
     {

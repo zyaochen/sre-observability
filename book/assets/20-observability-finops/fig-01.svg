@@ -80,5 +80,5 @@
 <text x="1049.9" y="319" font-size="14" fill="#1F2329" text-anchor="middle">裸跨区费超存储 3x–5x</text>
 <rect x="955.9" y="346" width="188.1" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
 <text x="1049.9" y="373" font-size="14" fill="#1F2329" text-anchor="middle">僵尸暗数据占 60%–85%</text>
-<text x="40" y="720" font-size="12" fill="#646A73" data-role="source">来源：FinOps Foundation 云原生遥测成本模型与 Coinbase $65M 公开账单复盘</text>
+<text x="40" y="720" font-size="12" fill="#646A73" data-role="source">来源：本文示意算例（五层占比为假设值）；Coinbase $65M 见 Pragmatic Engineer 2023 年报道</text>
 </svg>

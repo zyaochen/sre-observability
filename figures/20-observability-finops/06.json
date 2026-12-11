@@ -21,7 +21,7 @@
       "name": "标签收敛层",
       "nodes": [
         { "id": "drop", "title": "边缘 Relabel 丢弃", "sub": "action: drop 拦截原始实例流", "tone": "contrast" },
-        { "id": "keep", "title": "聚合序列 2,000 条", "sub": "仅保留 service / route / az", "tone": "good", "emph": true }
+        { "id": "keep", "title": "聚合序列 2,000 条", "sub": "仅保留 route / status / le 维度", "tone": "good", "emph": true }
       ]
     },
     {

@@ -44,5 +44,5 @@
 <text x="283.6" y="506" font-size="13" fill="#646A73">低基数 (＜ 1% 账单)</text>
 <text x="1160" y="506" font-size="13" fill="#646A73" text-anchor="end">高基数 (＞ 20% 账单)</text>
 <text x="721.8" y="506" font-size="13" fill="#1F2329" font-weight="bold" text-anchor="middle">月度写入吞吐与活跃时间线基数成本</text>
-<text x="40" y="552" font-size="12" fill="#646A73" data-role="source">来源：Grafana Mimir Mimirtool 指标效用审计与 CNCF 云原生可观测性成本调研</text>
+<text x="40" y="552" font-size="12" fill="#646A73" data-role="source">来源：本文示意分档（60%–85% 为假设区间）；审计工具见 Grafana mimirtool analyze 与 Adaptive Metrics 文档</text>
 </svg>

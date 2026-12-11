@@ -9,16 +9,16 @@
       "title": "开关盲区与绿灯死点",
       "lines": [
         "Knight 45 min 亏损超 $4.6 亿",
-        "AWS S3 绿灯图标存于故障 S3"
+        "AWS S3 状态页管理台约 2 h 失更"
       ],
       "tone": "base"
     },
     {
       "when": "2018-2020",
-      "title": "高基数与回放内存墙",
+      "title": "高基数 OOM 与正则回溯",
       "lines": [
         "TSDB 高基数与子查询 OOM",
-        "Cortex/Mimir WAL 2.5x 峰值"
+        "Cloudflare 2019 正则回溯 27 min"
       ],
       "tone": "contrast"
     },
@@ -27,16 +27,16 @@
       "title": "丢包扩缩与带内自锁",
       "lines": [
         "Slack 丢包盲扩 1200 台节点",
-        "Meta BGP 撤回锁死 NOC 门禁"
+        "Meta 骨干全断，带外网同时失联"
       ],
       "tone": "risk"
     },
     {
       "when": "2020-11~2021-12",
-      "title": "同网拥塞与正则回溯",
+      "title": "同网拥塞与状态页失更",
       "lines": [
-        "AWS Kinesis/us-east-1 致盲",
-        "Cloudflare 2019 PCRE 回溯"
+        "AWS Kinesis 2020-11 监控缺数",
+        "AWS us-east-1 2021-12 拥塞约 7 h"
       ],
       "tone": "risk"
     },

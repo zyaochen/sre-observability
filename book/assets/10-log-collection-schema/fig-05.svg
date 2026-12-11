@@ -30,5 +30,5 @@
 <line x1="793.1" y1="123.6" x2="793.1" y2="169.6" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
 <line x1="793.1" y1="201.6" x2="793.1" y2="331.6" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
 <text x="793.1" y="349.6" font-size="12" fill="#646A73" text-anchor="middle">40% CPU 警戒线</text>
-<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：OTel Collector filelog 与 Vector VRL 文本解析基准算例</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：本书示意算例（非实测）；机制见 Russ Cox 正则文章、RE2 与 simdjson 论文</text>
 </svg>

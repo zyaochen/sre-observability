@@ -1,7 +1,7 @@
 {
   "type": "line",
   "title": "KV 缓存越过 85% 拐点后，抢占重算引爆 TPOT 飙升",
-  "subtitle": "横轴为 vLLM gpu_cache_usage_perc 显存块占用率，纵轴为 Decode TPOT P99 (ms，示意实测曲线)",
+  "subtitle": "横轴为 vLLM gpu_cache_usage_perc 显存块占用率，纵轴为 Decode TPOT P99 (ms，示意曲线)",
   "x": {
     "labels": ["40%", "55%", "70%", "80%", "85%", "90%", "95%", "99%"],
     "title": "KV Cache 物理块占用率 (gpu_cache_usage_perc)"

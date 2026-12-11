@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 525" width="1200" height="525">
 <rect x="0" y="0" width="1200" height="525" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">单环共享 RingBuf 消除跨核内存乘积与跨核事件乱序</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Linux 5.8 引入的 BPF_MAP_TYPE_RINGBUF 替代每核独立 PERF_EVENT_ARRAY，成为高吞吐遥测唯一推荐通道</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Linux 5.8 引入的 BPF_MAP_TYPE_RINGBUF 以全机共享单环替代每核独立 PERF_EVENT_ARRAY，省内存并跨核保序</text>
 <rect x="40" y="128" width="548" height="333" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
 <circle cx="71" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
 <text x="71" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">①</text>
@@ -43,7 +43,7 @@
 <text x="1140" y="355" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">reserve 原地零额外拷贝写入</text>
 <line x1="632" y1="369" x2="1140" y2="369" stroke="#EFF0F1" stroke-width="1"/>
 <text x="632" y="393" font-size="14" fill="#646A73">事件顺序</text>
-<text x="1140" y="393" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">原子递增偏移保证全局严格定序</text>
+<text x="1140" y="393" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">自旋锁串行预留，按预留顺序交付</text>
 <line x1="632" y1="407" x2="1140" y2="407" stroke="#EFF0F1" stroke-width="1"/>
 <text x="632" y="431" font-size="14" fill="#646A73">唤醒开销</text>
 <text x="1140" y="431" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">自适应惰性通知抑制中断风暴</text>

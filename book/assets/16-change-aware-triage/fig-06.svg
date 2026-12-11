@@ -44,5 +44,5 @@
 <text x="201.7" y="506" font-size="13" fill="#646A73">不显著 (p ≥ 0.01)</text>
 <text x="1160" y="506" font-size="13" fill="#646A73" text-anchor="end">极显著 (p ＜ 0.01)</text>
 <text x="680.9" y="506" font-size="13" fill="#1F2329" font-weight="bold" text-anchor="middle">统计显著性 |Welch t| (p 值门禁)</text>
-<text x="40" y="552" font-size="12" fill="#646A73" data-role="source">来源：tools/arith.py cohen_d 三组对照算例与 Kayenta 判定矩阵</text>
+<text x="40" y="552" font-size="12" fill="#646A73" data-role="source">来源：tools/arith.py cohen_d 三组对照算例与本文双门禁设计</text>
 </svg>

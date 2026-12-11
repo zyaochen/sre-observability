@@ -34,8 +34,8 @@
 <text x="448" y="320.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">np_cnp_sent</text>
 <text x="448" y="340.7" font-size="12" fill="#646A73" text-anchor="middle">检出 CE 标记回发 CNP</text>
 <rect x="344" y="378" width="208" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
-<text x="448" y="405.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">rx_prio_pause</text>
-<text x="448" y="425.7" font-size="12" fill="#646A73" text-anchor="middle">主机 PCIe 拥塞发 PFC 帧</text>
+<text x="448" y="405.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">tx_prio_pause</text>
+<text x="448" y="425.7" font-size="12" fill="#646A73" text-anchor="middle">主机拥塞向外发 PFC 帧</text>
 <rect x="344" y="463" width="208" height="65" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="node"/>
 <text x="448" y="490.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">out_of_buffer</text>
 <text x="448" y="510.7" font-size="12" fill="#646A73" text-anchor="middle">WQ 耗尽丢包触发重传</text>
@@ -43,7 +43,7 @@
 <text x="752" y="320.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">rp_cnp_handled</text>
 <text x="752" y="340.7" font-size="12" fill="#646A73" text-anchor="middle">DCQCN 乘法削减发送速率</text>
 <rect x="648" y="378" width="208" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
-<text x="752" y="405.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">tx_prio_pause</text>
+<text x="752" y="405.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">rx_prio_pause</text>
 <text x="752" y="425.7" font-size="12" fill="#646A73" text-anchor="middle">收到 XOFF 暂停队列发包</text>
 <rect x="648" y="463" width="208" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
 <text x="752" y="490.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">packet_seq_err</text>
@@ -51,5 +51,5 @@
 <rect x="952" y="378" width="208" height="65" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="node"/>
 <text x="1056" y="405.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">NCCL AllReduce</text>
 <text x="1056" y="425.7" font-size="12" fill="#646A73" text-anchor="middle">带宽 45.0 跌至 6.2 GB/s</text>
-<text x="40" y="606" font-size="12" fill="#646A73" data-role="source">来源：NVIDIA Mellanox mlx5 计数器手册、IEEE 802.1Qbb PFC 与 DCQCN 协议规范</text>
+<text x="40" y="606" font-size="12" fill="#646A73" data-role="source">来源：Linux 内核 mlx5 计数器定义、IEEE 802.1Qbb PFC 与 DCQCN 协议；图中光功率、水位与带宽数字为本文示例</text>
 </svg>

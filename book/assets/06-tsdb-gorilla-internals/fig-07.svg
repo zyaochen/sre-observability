@@ -58,5 +58,5 @@
 <text x="958.1" y="359" font-size="13" fill="#245BDB" font-weight="bold">停机内存快照恢复</text>
 <text x="958.1" y="375" font-size="12" fill="#245BDB">64GiB</text>
 <text x="958.1" y="396.5" font-size="13" fill="#D46B08" font-weight="bold">稳态基线 (64 GiB)</text>
-<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：Prometheus WAL Checkpoint + Memory Snapshot on Shutdown 压测模型</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：Prometheus WAL Checkpoint 与 memory-snapshot-on-shutdown 机制；曲线数值为示意算例</text>
 </svg>

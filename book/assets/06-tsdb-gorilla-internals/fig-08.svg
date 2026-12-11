@@ -30,7 +30,7 @@
 <text x="190" y="362.6" font-size="13" fill="#1F2329">补推 t=09:30:00 断网旧点 (迟到 45 min)</text>
 <polyline points="180,371 448,371" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="448,365 458,371 448,377" fill="#8F959E"/>
-<text x="450" y="403.6" font-size="13" fill="#1F2329" text-anchor="end">超 30m 窗口拒收 · 计入 out_of_bounds</text>
+<text x="450" y="403.6" font-size="13" fill="#1F2329" text-anchor="end">超 30m 窗口拒收 · 计入 too_old</text>
 <polyline points="460,412 192,412" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
 <polygon points="192,406 182,412 192,418" fill="#8F959E"/>
 <rect x="40" y="428" width="230" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>

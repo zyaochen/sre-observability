@@ -1,7 +1,7 @@
 {
   "type": "graph",
   "title": "Mimir 三可用区哈希环靠 W=2 与 R=2 法定数容忍单区故障",
-  "subtitle": "每个 Ingester 注册 512 个虚拟 Token 且跨三可用区复制；AZ-c 整体失联时读写均不中断亦不丢数",
+  "subtitle": "每个 Ingester 默认注册 128 个虚拟 Token 且跨三可用区复制；AZ-c 整体失联时读写均不中断亦不丢数",
   "source": "来源：Grafana Mimir 哈希环复制协议与 Split-and-Merge Compactor 设计文档",
   "stages": [
     {
@@ -19,8 +19,8 @@
     {
       "name": "三区 Ingester 环",
       "nodes": [
-        { "id": "az1", "title": "Ingester AZ-a", "sub": "512 Token · 2 h 块", "tone": "good" },
-        { "id": "az2", "title": "Ingester AZ-b", "sub": "512 Token · 2 h 块", "tone": "good" },
+        { "id": "az1", "title": "Ingester AZ-a", "sub": "128 Token · 2 h 块", "tone": "good" },
+        { "id": "az2", "title": "Ingester AZ-b", "sub": "128 Token · 2 h 块", "tone": "good" },
         { "id": "az3", "title": "Ingester AZ-c", "sub": "整区断网 · 自动绕行", "tone": "risk" }
       ]
     },

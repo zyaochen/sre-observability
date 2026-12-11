@@ -2,7 +2,7 @@
   "type": "layers",
   "title": "L0–L2 三层下钻架构把战情首屏控制在 6 张图内，3 跳锁定饱和源",
   "subtitle": "从上往下按排障问题分流：L0 判影响面、L1 分清本服务与下游依赖、L2 定位单实例与内核瓶颈",
-  "source": "来源：Google SRE Workbook 监控分层原则与认知系统工程（CSE）实践",
+  "source": "来源：本文第 2 章分层设计（参考 Grafana 看板最佳实践的分层下钻、RED 与 USE 方法）",
   "arrows": true,
   "layers": [
     {

@@ -4,7 +4,7 @@
   "subtitle": "横轴为真实 P99 所在时延点，纵轴为分位数估算最坏相对误差上界（%）；十倍宽桶在桶下界附近严重失真",
   "source": "来源：tools/arith.py linear_hist / ddsketch 与 OTel Exponential Histogram scale=7 规格",
   "x": {
-    "labels": ["10 ms", "25 ms", "105 ms", "250 ms", "500 ms", "1000 ms"],
+    "labels": ["10 ms", "25 ms", "100⁺ ms", "250 ms", "500 ms", "1000 ms"],
     "title": "真实 P99 所处时延位置"
   },
   "y": {

@@ -29,7 +29,7 @@
         {"label": "OBS-14 持续剖析", "sub": "99 Hz · < 1.0%"},
         {"label": "OBS-15 一跳闭环", "sub": "Exemplar · 45 s"},
         {"label": "OBS-16 变更定界", "sub": "Cohen d ≥ 0.20"},
-        {"label": "OBS-17 认知负荷", "sub": "L0-L2 · ≤ 7 图"}
+        {"label": "OBS-17 认知负荷", "sub": "L0-L2 · ≤ 6 图"}
       ]
     },
     {

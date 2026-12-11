@@ -52,7 +52,7 @@
 <polyline points="420,583.5 500,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <rect x="500" y="554" width="200" height="59" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="node"/>
 <text x="600" y="578.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">错误率虚高</text>
-<text x="600" y="598.7" font-size="12" fill="#646A73" text-anchor="middle">面板报 60.5%</text>
+<text x="600" y="598.7" font-size="12" fill="#646A73" text-anchor="middle">面板报 60.4%</text>
 <polyline points="700,583.5 780,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <polyline points="780,583.5 860,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <rect x="860" y="554" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>

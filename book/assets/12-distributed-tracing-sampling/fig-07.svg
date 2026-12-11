@@ -5,7 +5,7 @@
 <rect x="40" y="128" width="1120" height="46" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="callout"/>
 <rect x="40" y="128" width="4" height="46" rx="2" fill="#BBBFC4"/>
 <text x="60" y="155.9" font-size="14" fill="#646A73" font-weight="bold">结论：</text>
-<text x="114.4" y="155.9" font-size="14" fill="#1F2329">顺序红线：若在尾采之后统计 RED 指标，因 98.5% 健康请求被砍剩 1.0%，面板错误率会从真实 1.50% 失真暴涨至 60.5%</text>
+<text x="114.4" y="155.9" font-size="14" fill="#1F2329">顺序红线：若在尾采之后统计 RED 指标，因 98.5% 健康请求被砍剩 1.0%，面板错误率会从真实 1.50% 失真暴涨至 60.4%</text>
 <rect x="40" y="198" width="179.2" height="190" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
 <circle cx="195.2" cy="224" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
 <text x="195.2" y="228.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">1</text>

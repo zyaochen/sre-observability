@@ -25,8 +25,9 @@
 <text x="665.6" y="228.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">3</text>
 <text x="530.4" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">containe</text>
 <text x="530.4" y="266.3" font-size="18" fill="#1F2329" font-weight="bold">rd-shim</text>
-<text x="530.4" y="295.9" font-size="14" fill="#646A73">单协程搬运字节流</text>
-<text x="530.4" y="317.9" font-size="14" fill="#646A73">封装 CRI 时间戳</text>
+<text x="530.4" y="295.9" font-size="14" fill="#646A73">shim 转写到 FIFO</text>
+<text x="530.4" y="317.9" font-size="14" fill="#646A73">containerd 加时间</text>
+<text x="530.4" y="339.9" font-size="14" fill="#646A73">戳落盘</text>
 <rect x="745.6" y="198" width="179.2" height="168" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
 <circle cx="900.8" cy="224" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
 <text x="900.8" y="228.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">4</text>

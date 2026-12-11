@@ -49,5 +49,5 @@
 <text x="724.4" y="393.9" font-size="14" fill="#2EA121" font-weight="bold">AsyncResource.bind(cb)</text>
 <text x="991" y="382.9" font-size="14" fill="#1F2329">30–80 ns 钩子</text>
 <text x="991" y="404.9" font-size="14" fill="#1F2329">切换</text>
-<text x="40" y="460" font-size="12" fill="#646A73" data-role="source">来源：OpenTelemetry Java / Go / Python / JS SDK 官方文档与基准实测</text>
+<text x="40" y="460" font-size="12" fill="#646A73" data-role="source">来源：OpenTelemetry Java / Go / Python / JS 文档与 PEP 567；开销列为本文量级估计，未经实测</text>
 </svg>

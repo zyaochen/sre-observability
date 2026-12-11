@@ -1,16 +1,16 @@
 {
   "type": "bars",
   "title": "未设护栏时单点配置失误可将遥测负载与误差瞬时放大百倍",
-  "subtitle": "横轴采用 log10 对数刻度（倍数 x），汇总公开故障与实测中的六类放大效应",
+  "subtitle": "横轴采用 log10 对数刻度（倍数 x），汇总本书算例与示意场景中的六类放大效应",
   "source": "来源：Prometheus / ClickHouse / OpenTelemetry 公开基准与本文算例复算",
   "unit": "x",
   "log": true,
   "rows": [
-    {"label": "TSDB 启动回放 WAL 内存峰值", "value": 2.5, "tone": "base", "note": "未设 80% GOMEMLIMIT 易死锁"},
+    {"label": "TSDB 启动回放 WAL 内存峰值", "value": 1.84, "tone": "base", "note": "未设 80% GOMEMLIMIT 易死锁"},
     {"label": "经典宽桶 (100,1000]ms 线性插值", "value": 9.55, "tone": "contrast", "note": "较真实下界最大过冲 855.0%"},
     {"label": "5 min 短命任务 Series Churn", "value": 25, "tone": "contrast", "note": "2 h Head 块驻留 24 批死序列"},
     {"label": "跨 64 分片无裁剪慢尾命中放大", "value": 47.4, "tone": "main", "note": "单分片 1% 慢尾令根超时达 47.44%"},
-    {"label": "原始序列 [1h:10s] 细步长子查询", "value": 360, "tone": "risk", "note": "较 60 s 预聚合重复求值百倍"},
+    {"label": "原始序列 [1h:10s] 细步长子查询", "value": 360, "tone": "risk", "note": "1 h 内 360 次求值，同批点重复计算 30x"},
     {"label": "动态 URL 拼接 UID 笛卡尔爆炸", "value": 1200, "tone": "risk", "note": "单次发版把万级序列冲破千万级"}
   ]
 }

@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 487" width="1200" height="487">
-<rect x="0" y="0" width="1200" height="487" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">rate、irate 与 xincrease 在毛刺捕获与整数外推上各司其职</text>
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 518" width="1200" height="518">
+<rect x="0" y="0" width="1200" height="518" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">rate、irate 与 anchored 修饰符在毛刺捕获与整数外推上各司其职</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">同一组 15 s 抓取 Counter 序列上，三类算子对中间毛刺与边界外推系数的处理差异</text>
-<rect x="40" y="128" width="357.3" height="295" rx="12" fill="#F0F4FF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="40" y="128" width="357.3" height="326" rx="12" fill="#F0F4FF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
 <rect x="52" y="127" width="333.3" height="3" rx="1.5" fill="#3370FF" data-role="colorline"/>
 <circle cx="71" cy="157" r="11" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="card-id"/>
 <text x="71" y="162" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">①</text>
@@ -10,55 +10,56 @@
 <rect x="90" y="181" width="113.7" height="24" rx="12" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1" data-role="pill"/>
 <text x="146.8" y="197.2" font-size="12" fill="#245BDB" text-anchor="middle" data-role="pill">SLO 与告警首选</text>
 <text x="90" y="223.6" font-size="13" fill="#646A73">首尾均值 + 边界外推</text>
-<line x1="60" y1="245" x2="377.3" y2="245" stroke="#EFF0F1" stroke-width="1"/>
-<text x="60" y="279" font-size="14" fill="#646A73">取点范围</text>
-<text x="377.3" y="279" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">窗口内全部样本首尾差</text>
-<line x1="60" y1="293" x2="377.3" y2="293" stroke="#EFF0F1" stroke-width="1"/>
-<text x="60" y="317" font-size="14" fill="#646A73">毛刺捕获</text>
-<text x="377.3" y="317" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">跨周期尖峰计入总增量</text>
-<line x1="60" y1="331" x2="377.3" y2="331" stroke="#EFF0F1" stroke-width="1"/>
-<text x="60" y="355" font-size="14" fill="#646A73">边界外推</text>
-<text x="377.3" y="355" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">乘外推比 (如 1.333x)</text>
-<line x1="60" y1="369" x2="377.3" y2="369" stroke="#EFF0F1" stroke-width="1"/>
-<text x="60" y="393" font-size="14" fill="#646A73">适用场景</text>
-<text x="377.3" y="393" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">燃烧率告警与吞吐趋势</text>
-<rect x="421.3" y="128" width="357.3" height="295" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<line x1="60" y1="276" x2="377.3" y2="276" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="310" font-size="14" fill="#646A73">取点范围</text>
+<text x="377.3" y="310" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">窗口内全部样本首尾差</text>
+<line x1="60" y1="324" x2="377.3" y2="324" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="348" font-size="14" fill="#646A73">毛刺捕获</text>
+<text x="377.3" y="348" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">跨周期尖峰计入总增量</text>
+<line x1="60" y1="362" x2="377.3" y2="362" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="386" font-size="14" fill="#646A73">边界外推</text>
+<text x="377.3" y="386" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">乘外推比 (如 1.333x)</text>
+<line x1="60" y1="400" x2="377.3" y2="400" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="424" font-size="14" fill="#646A73">适用场景</text>
+<text x="377.3" y="424" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">燃烧率告警与吞吐趋势</text>
+<rect x="421.3" y="128" width="357.3" height="326" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
 <circle cx="452.3" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
 <text x="452.3" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">②</text>
 <text x="471.3" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">✗ irate(v[5m])</text>
 <rect x="471.3" y="181" width="111" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
 <text x="526.9" y="197.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">漏检跨周期尖峰</text>
 <text x="471.3" y="223.6" font-size="13" fill="#646A73">仅取末尾 2 个样本</text>
-<line x1="441.3" y1="245" x2="758.7" y2="245" stroke="#EFF0F1" stroke-width="1"/>
-<text x="441.3" y="279" font-size="14" fill="#646A73">取点范围</text>
-<text x="758.7" y="279" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">无视 5 m 仅取末 2 点</text>
-<line x1="441.3" y1="293" x2="758.7" y2="293" stroke="#EFF0F1" stroke-width="1"/>
-<text x="441.3" y="317" font-size="14" fill="#646A73">毛刺捕获</text>
-<text x="758.7" y="317" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">前序尖峰下次抓取归零</text>
-<line x1="441.3" y1="331" x2="758.7" y2="331" stroke="#EFF0F1" stroke-width="1"/>
-<text x="441.3" y="355" font-size="14" fill="#646A73">边界外推</text>
-<text x="758.7" y="355" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">无外推，除末两点间隔</text>
-<line x1="441.3" y1="369" x2="758.7" y2="369" stroke="#EFF0F1" stroke-width="1"/>
-<text x="441.3" y="393" font-size="14" fill="#646A73">适用场景</text>
-<text x="758.7" y="393" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">秒级高频细节排障面板</text>
-<rect x="802.7" y="128" width="357.3" height="295" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<line x1="441.3" y1="276" x2="758.7" y2="276" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="310" font-size="14" fill="#646A73">取点范围</text>
+<text x="758.7" y="310" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">无视 5 m 仅取末 2 点</text>
+<line x1="441.3" y1="324" x2="758.7" y2="324" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="348" font-size="14" fill="#646A73">毛刺捕获</text>
+<text x="758.7" y="348" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">前序尖峰下次抓取归零</text>
+<line x1="441.3" y1="362" x2="758.7" y2="362" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="386" font-size="14" fill="#646A73">边界外推</text>
+<text x="758.7" y="386" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">无外推，除末两点间隔</text>
+<line x1="441.3" y1="400" x2="758.7" y2="400" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="424" font-size="14" fill="#646A73">适用场景</text>
+<text x="758.7" y="424" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">秒级高频细节排障面板</text>
+<rect x="802.7" y="128" width="357.3" height="326" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
 <circle cx="833.7" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
 <text x="833.7" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">③</text>
-<text x="852.7" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">✓ xincrease(v[1m])</text>
-<rect x="852.7" y="181" width="123.8" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
-<text x="914.5" y="197.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">低频精确计数首选</text>
-<text x="852.7" y="223.6" font-size="13" fill="#646A73">补前驱点消除小数外推</text>
-<line x1="822.7" y1="245" x2="1140" y2="245" stroke="#EFF0F1" stroke-width="1"/>
-<text x="822.7" y="279" font-size="14" fill="#646A73">取点范围</text>
-<text x="1140" y="279" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">向前补齐窗口外前驱点</text>
-<line x1="822.7" y1="293" x2="1140" y2="293" stroke="#EFF0F1" stroke-width="1"/>
-<text x="822.7" y="317" font-size="14" fill="#646A73">毛刺捕获</text>
-<text x="1140" y="317" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">低频 +1 事件完整保留</text>
-<line x1="822.7" y1="331" x2="1140" y2="331" stroke="#EFF0F1" stroke-width="1"/>
-<text x="822.7" y="355" font-size="14" fill="#646A73">边界外推</text>
-<text x="1140" y="355" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">免除 1.333 小数得 1</text>
-<line x1="822.7" y1="369" x2="1140" y2="369" stroke="#EFF0F1" stroke-width="1"/>
-<text x="822.7" y="393" font-size="14" fill="#646A73">适用场景</text>
-<text x="1140" y="393" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">低频重启与失败次数</text>
-<text x="40" y="463" font-size="12" fill="#646A73" data-role="source">来源：Prometheus v2.55 PromQL 引擎源码（promql/functions.go）</text>
+<text x="852.7" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">✓ increase(v[1m]</text>
+<text x="852.7" y="199.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">anchored)</text>
+<rect x="852.7" y="212" width="123.8" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="914.5" y="228.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">低频精确计数首选</text>
+<text x="852.7" y="254.6" font-size="13" fill="#646A73">补前驱点消除小数外推（3.7+ 实验特性）</text>
+<line x1="822.7" y1="276" x2="1140" y2="276" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="310" font-size="14" fill="#646A73">取点范围</text>
+<text x="1140" y="310" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">向前补齐窗口外前驱点</text>
+<line x1="822.7" y1="324" x2="1140" y2="324" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="348" font-size="14" fill="#646A73">毛刺捕获</text>
+<text x="1140" y="348" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">低频 +1 事件完整保留</text>
+<line x1="822.7" y1="362" x2="1140" y2="362" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="386" font-size="14" fill="#646A73">边界外推</text>
+<text x="1140" y="386" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">免除 1.333 小数得 1</text>
+<line x1="822.7" y1="400" x2="1140" y2="400" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="424" font-size="14" fill="#646A73">适用场景</text>
+<text x="1140" y="424" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">低频重启与失败次数</text>
+<text x="40" y="494" font-size="12" fill="#646A73" data-role="source">来源：Prometheus v2.55 PromQL 引擎源码（promql/functions.go）</text>
 </svg>

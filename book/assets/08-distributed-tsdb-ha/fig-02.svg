@@ -65,7 +65,7 @@
 <text x="1140" y="355" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">vmstorage 本地块持久化为主</text>
 <line x1="822.7" y1="369" x2="1140" y2="369" stroke="#EFF0F1" stroke-width="1"/>
 <text x="822.7" y="393" font-size="14" fill="#646A73">索引驻留</text>
-<text x="1140" y="393" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">按天旋转旋转式 indexdb</text>
+<text x="1140" y="393" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">indexdb 内 per-day 索引条目</text>
 <line x1="822.7" y1="407" x2="1140" y2="407" stroke="#EFF0F1" stroke-width="1"/>
 <text x="822.7" y="431" font-size="14" fill="#646A73">典型软肋</text>
 <text x="1140" y="431" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">扩容新节点不自动迁移旧块</text>

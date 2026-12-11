@@ -15,7 +15,7 @@
       "name": "服务发现与路由",
       "nodes": [
         { "id": "vip", "title": "ClusterIP 虚 IP", "sub": "反例：L4 建连一次钉死", "tone": "risk" },
-        { "id": "ring", "title": "Headless 哈希环", "sub": "DNS 轮询 · 100 虚拟节点", "tone": "main", "emph": true }
+        { "id": "ring", "title": "Headless 哈希环", "sub": "DNS 轮询 · 每后端 200 点", "tone": "main", "emph": true }
       ]
     },
     {

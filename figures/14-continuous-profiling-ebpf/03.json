@@ -1,8 +1,8 @@
 {
   "type": "flow",
-  "title": "质数采样频率打破与 100 Hz 定时器的锁步共振假象",
+  "title": "互质采样频率打破与 100 Hz 定时器的锁步共振假象",
   "subtitle": "整数采样周期与内核或业务定时任务同频锁相会严重放大局部占比，改用互质频率加微抖动恢复无偏估计",
-  "source": "来源：Linux perf_event 采样机制与 Google-Wide Profiling 随机化周期设计",
+  "source": "来源：Brendan Gregg《Linux perf Examples》对 99 Hz 避免锁步采样的说明；5% 与 990 个样本为示意算例",
   "direction": "right",
   "numbered": true,
   "steps": [

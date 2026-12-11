@@ -39,7 +39,7 @@ class ArithTest(unittest.TestCase):
 
         ev, raw_m, pow2_m = arith.ebpf_ringbuf_size(500000, 200000, 200.0, 256)
         self.assertAlmostEqual(ev, 60000.0)
-        self.assertAlmostEqual(raw_m, 14.6484375)
+        self.assertAlmostEqual(raw_m, 60000 * 264 / 1048576)
         self.assertAlmostEqual(pow2_m, 16.0)
 
         wm, bh, dh = arith.wal_disk_outage(50.0, 20.0, 4.0, 2.5)

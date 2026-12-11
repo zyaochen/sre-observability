@@ -16,10 +16,10 @@
   "messages": [
     { "from": "OTel 采集网关", "to": "Hot 层 (NVMe)", "text": "批量写入 10,000–100,000 行/批 (规避小 Part 碎片风暴)" },
     { "from": "Hot 层 (NVMe)", "to": "Hot 层 (NVMe)", "text": "NVMe 高速完成后台排序归并与 ZSTD 列压实" },
-    { "from": "Hot 层 (NVMe)", "to": "Cold 层 (S3)", "text": "Part 满 3 d 触发 TTL MOVE TO VOLUME 'cold_s3' 顺序上传" },
-    { "from": "Cold 层 (S3)", "to": "Cold 层 (S3)", "text": "多副本共享 S3 对象，满 30 d TTL DROP 零重写淘汰" },
+    { "from": "Hot 层 (NVMe)", "to": "Cold 层 (S3)", "text": "Part 满 3 d 触发 TTL TO VOLUME 'cold' 顺序上传" },
+    { "from": "Cold 层 (S3)", "to": "Cold 层 (S3)", "text": "各副本在 S3 各存一份，满 30 d 整块删除零重写淘汰" },
     { "from": "查询与熔断器", "to": "Hot 层 (NVMe)", "text": "查近 15 min 线上故障：命中 NVMe 与页缓存，300 ms 返回" },
-    { "from": "查询与熔断器", "to": "Cold 层 (S3)", "text": "查 30 d 漏带 ServiceName：预估扫 > 50 GiB 触发熔断拒止" },
+    { "from": "查询与熔断器", "to": "Cold 层 (S3)", "text": "查 30 d 漏带 ServiceName：读取未压缩数据超 50 GiB 触发熔断中止" },
     { "from": "Cold 层 (S3)", "to": "查询与熔断器", "text": "合规带主键 + TraceId 查询：Range GET 拉稀疏块入 SSD 缓存", "reply": true }
   ]
 }

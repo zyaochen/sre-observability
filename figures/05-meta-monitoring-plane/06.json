@@ -30,7 +30,7 @@
       "note": "本机黑匣子",
       "tone": "base",
       "items": [
-        { "label": "50 GiB 本地 WAL", "sub": "4:1 压缩撑 2.84 h" },
+        { "label": "50 GiB 本地 WAL", "sub": "不压缩只撑 0.71 h" },
         { "label": "本机 :9100 直抓", "sub": "curl/promtool 诊断" },
         { "label": "回放 2.5x 限速", "sub": "1.90 h 平滑排空积压" }
       ]

@@ -1,8 +1,8 @@
 {
   "type": "bars",
-  "title": "单 Warp 屏障自旋令 GPU-Util 虚标 100%，Tensor 仅 2.4%",
-  "subtitle": "H100 SXM5 卡在 ncclAllReduce 同步屏障空转期间，粗粒度指标与硬件剖析计数器的真实读数对比",
-  "source": "来源：NVIDIA DCGM v3.3 Profiling 计数器规范与 H100 屏障等待实测画像",
+  "title": "双 Warp 屏障自旋令 GPU-Util 虚标 100%，Tensor 仅 2.4%",
+  "subtitle": "H100 SXM5 卡在 ncclAllReduce 同步屏障空转期间，粗粒度指标与硬件剖析计数器的示意读数对比",
+  "source": "来源：NVIDIA DCGM Profiling 计数器规范；图中百分比为按每 SM 双 Warp 自旋构造的示意算例，非实测数据",
   "unit": "%",
   "ref": { "value": 50, "label": "健康训练算力水位线 50%" },
   "rows": [

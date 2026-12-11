@@ -1,36 +1,36 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 430" width="1200" height="430">
 <rect x="0" y="0" width="1200" height="430" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">未设护栏时单点配置失误可将遥测负载与误差瞬时放大百倍</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">横轴采用 log10 对数刻度（倍数 x），汇总公开故障与实测中的六类放大效应</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">横轴采用 log10 对数刻度（倍数 x），汇总本书算例与示意场景中的六类放大效应</text>
 <text x="271.1" y="146.9" font-size="14" fill="#1F2329" text-anchor="end">TSDB 启动回放 WAL 内存峰值</text>
 <rect x="285.1" y="128" width="874.9" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="285.1" y="128" width="111.9" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
-<text x="404.9" y="146.5" font-size="13" fill="#646A73">2.5x</text>
-<text x="438" y="146.5" font-size="13" fill="#646A73">· 未设 80% GOMEMLIMIT 易死锁</text>
+<rect x="285.1" y="128" width="85.1" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="378.1" y="146.5" font-size="13" fill="#646A73">1.84x</text>
+<text x="419" y="146.5" font-size="13" fill="#646A73">· 未设 80% GOMEMLIMIT 易死锁</text>
 <text x="271.1" y="188.9" font-size="14" fill="#1F2329" text-anchor="end">经典宽桶 (100,1000]ms 线性插值</text>
 <rect x="285.1" y="170" width="874.9" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="285.1" y="170" width="209.7" height="28" rx="4" fill="#FF8800" data-role="bar"/>
-<text x="502.8" y="188.5" font-size="13" fill="#D46B08" font-weight="bold">9.55x</text>
-<text x="553" y="188.5" font-size="13" fill="#646A73">· 较真实下界最大过冲 855.0%</text>
+<rect x="285.1" y="170" width="199.3" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="492.4" y="188.5" font-size="13" fill="#D46B08" font-weight="bold">9.55x</text>
+<text x="542.6" y="188.5" font-size="13" fill="#646A73">· 较真实下界最大过冲 855.0%</text>
 <text x="271.1" y="230.9" font-size="14" fill="#1F2329" text-anchor="end">5 min 短命任务 Series Churn</text>
 <rect x="285.1" y="212" width="874.9" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="285.1" y="212" width="280" height="28" rx="4" fill="#FF8800" data-role="bar"/>
-<text x="573" y="230.5" font-size="13" fill="#D46B08" font-weight="bold">25x</text>
-<text x="608.1" y="230.5" font-size="13" fill="#646A73">· 2 h Head 块驻留 24 批死序列</text>
+<rect x="285.1" y="212" width="266.1" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="559.2" y="230.5" font-size="13" fill="#D46B08" font-weight="bold">25x</text>
+<text x="594.2" y="230.5" font-size="13" fill="#646A73">· 2 h Head 块驻留 24 批死序列</text>
 <text x="271.1" y="272.9" font-size="14" fill="#1F2329" text-anchor="end">跨 64 分片无裁剪慢尾命中放大</text>
 <rect x="285.1" y="254" width="874.9" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="285.1" y="254" width="326.7" height="28" rx="4" fill="#3370FF" data-role="bar"/>
-<text x="619.7" y="272.5" font-size="13" fill="#245BDB" font-weight="bold">47.4x</text>
-<text x="670" y="272.5" font-size="13" fill="#646A73">· 单分片 1% 慢尾令根超时达 47.44%</text>
+<rect x="285.1" y="254" width="310.5" height="28" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="603.6" y="272.5" font-size="13" fill="#245BDB" font-weight="bold">47.4x</text>
+<text x="653.8" y="272.5" font-size="13" fill="#646A73">· 单分片 1% 慢尾令根超时达 47.44%</text>
 <text x="271.1" y="314.9" font-size="14" fill="#1F2329" text-anchor="end">原始序列 [1h:10s] 细步长子查询</text>
 <rect x="285.1" y="296" width="874.9" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="285.1" y="296" width="474.6" height="28" rx="4" fill="#F54A45" data-role="bar"/>
-<text x="767.7" y="314.5" font-size="13" fill="#D83931" font-weight="bold">360x</text>
-<text x="812.7" y="314.5" font-size="13" fill="#646A73">· 较 60 s 预聚合重复求值百倍</text>
+<rect x="285.1" y="296" width="451.2" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="744.2" y="314.5" font-size="13" fill="#D83931" font-weight="bold">360x</text>
+<text x="789.2" y="314.5" font-size="13" fill="#646A73">· 1 h 内 360 次求值，同批点重复计算 30x</text>
 <text x="271.1" y="356.9" font-size="14" fill="#1F2329" text-anchor="end">动态 URL 拼接 UID 笛卡尔爆炸</text>
 <rect x="285.1" y="338" width="874.9" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
-<rect x="285.1" y="338" width="562.5" height="28" rx="4" fill="#F54A45" data-role="bar"/>
-<text x="855.6" y="356.5" font-size="13" fill="#D83931" font-weight="bold">1,200x</text>
-<text x="915.7" y="356.5" font-size="13" fill="#646A73">· 单次发版把万级序列冲破千万级</text>
+<rect x="285.1" y="338" width="534.7" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="827.8" y="356.5" font-size="13" fill="#D83931" font-weight="bold">1,200x</text>
+<text x="887.9" y="356.5" font-size="13" fill="#646A73">· 单次发版把万级序列冲破千万级</text>
 <text x="40" y="406" font-size="12" fill="#646A73" data-role="source">来源：Prometheus / ClickHouse / OpenTelemetry 公开基准与本文算例复算</text>
 </svg>

@@ -61,5 +61,5 @@
 <polygon points="729.6,248 739.6,254 729.6,260" fill="#8F959E"/>
 <polyline points="930.8,254 964.8,254" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="964.8,248 974.8,254 964.8,260" fill="#8F959E"/>
-<text x="40" y="420" font-size="12" fill="#646A73" data-role="source">来源：OpenMetrics 1.0 规范（上限 128 字符）与 Prometheus TSDB exemplar-storage 源码</text>
+<text x="40" y="420" font-size="12" fill="#646A73" data-role="source">来源：OpenMetrics 1.0 规范（上限 128 字符）、Prometheus exemplar-storage 文档（仅含 trace_id 约 100 B/条）与本文 200 B/条估算</text>
 </svg>

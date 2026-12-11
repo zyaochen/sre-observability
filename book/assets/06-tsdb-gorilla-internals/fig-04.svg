@@ -46,5 +46,5 @@
 <line x1="1101.3" y1="330" x2="1101.3" y2="334" stroke="#8F959E" stroke-width="1.5"/>
 <text x="1101.3" y="354" font-size="12" fill="#646A73" text-anchor="middle">18</text>
 <text x="1137.3" y="338.5" font-size="12" fill="#646A73">h</text>
-<text x="40" y="400" font-size="12" fill="#646A73" data-role="source">来源：Prometheus TSDB Exponential Block Ranges ([2h, 6h, 18h, 54h]) 默认策略</text>
+<text x="40" y="400" font-size="12" fill="#646A73" data-role="source">来源：Prometheus TSDB 默认块范围（2h 起按 3 倍递增，块长上限取保留期 10% 与 31 d 的较小值）</text>
 </svg>

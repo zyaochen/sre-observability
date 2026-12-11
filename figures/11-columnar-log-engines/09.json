@@ -16,8 +16,8 @@
     ],
     [
       "高频小批同步写入",
-      "报 Too many parts (300)",
-      { "text": "单分区活跃 Part > 300", "tone": "risk", "bold": true },
+      "报 Too many parts",
+      { "text": "活跃 Part 超 parts_to_throw_insert（早期 300，23.8 起 3,000）", "tone": "risk", "bold": true },
       "逐条 INSERT 每秒产数百小目录",
       "网关攒满 1–5 s 或开 async_insert=1"
     ],
@@ -38,7 +38,7 @@
     [
       "无界全扫穿透 S3 冷层",
       "S3 GET 飙升且查询节点 OOM",
-      { "text": "单查预估扫 > 50 GiB", "tone": "contrast", "bold": true },
+      { "text": "单查读取未压缩数据 > 50 GiB", "tone": "contrast", "bold": true },
       "漏带时间窗或服务名拉 30 d 冷块",
       "锁 max_bytes_to_read=50GiB 熔断"
     ]

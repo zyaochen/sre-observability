@@ -2,7 +2,7 @@
   "type": "graph",
   "title": "RoCEv2 拥塞与物理误码沿四层传导，拖垮集体通信吞吐",
   "subtitle": "从光模块误码与交换机微突发，到接收端 CNP/PFC 反压，最终令发送端限速并卡住 AllReduce",
-  "source": "来源：NVIDIA Mellanox mlx5 计数器手册、IEEE 802.1Qbb PFC 与 DCQCN 协议规范",
+  "source": "来源：Linux 内核 mlx5 计数器定义、IEEE 802.1Qbb PFC 与 DCQCN 协议；图中光功率、水位与带宽数字为本文示例",
   "stages": [
     {
       "name": "物理与交换层",
@@ -15,7 +15,7 @@
       "name": "接收端网卡 (NP)",
       "nodes": [
         { "id": "cnp", "title": "np_cnp_sent", "sub": "检出 CE 标记回发 CNP", "tone": "main" },
-        { "id": "rxp", "title": "rx_prio_pause", "sub": "主机 PCIe 拥塞发 PFC 帧", "tone": "contrast" },
+        { "id": "rxp", "title": "tx_prio_pause", "sub": "主机拥塞向外发 PFC 帧", "tone": "contrast" },
         { "id": "oob", "title": "out_of_buffer", "sub": "WQ 耗尽丢包触发重传", "tone": "risk", "emph": true }
       ]
     },
@@ -23,7 +23,7 @@
       "name": "发送端网卡 (RP)",
       "nodes": [
         { "id": "rpcnp", "title": "rp_cnp_handled", "sub": "DCQCN 乘法削减发送速率", "tone": "main" },
-        { "id": "txp", "title": "tx_prio_pause", "sub": "收到 XOFF 暂停队列发包", "tone": "contrast" },
+        { "id": "txp", "title": "rx_prio_pause", "sub": "收到 XOFF 暂停队列发包", "tone": "contrast" },
         { "id": "seq", "title": "packet_seq_err", "sub": "乱序或丢包致 Go-Back-N", "tone": "risk" }
       ]
     },

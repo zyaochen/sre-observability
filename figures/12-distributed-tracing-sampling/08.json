@@ -2,7 +2,7 @@
   "type": "compare",
   "title": "Tempo 无索引对象块与 ClickHouse 列式表按查询模式分工",
   "subtitle": "对比两类主流开源 PB 级链路存储底座的写入开销、索引形态与多维聚合能力",
-  "source": "来源：Grafana Tempo v2.6 Parquet 架构文档与 ClickHouse OTel Schema 基准",
+  "source": "来源：Grafana Tempo 架构与 Parquet schema 文档、ClickHouse OTel 集成文档；单 Span 体积为本文估算",
   "cards": [
     {
       "id": "①",

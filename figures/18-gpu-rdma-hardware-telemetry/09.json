@@ -31,8 +31,8 @@
         "sub": "解析 Flight Recorder 环存",
         "tone": "contrast",
         "children": [
-          { "label": "某 Rank 缺失最新 seq_num", "sub": "查 Xid 79/119 掉卡或进程僵死", "tone": "risk" },
-          { "label": "全员已入障卡在 STARTED", "sub": "查跨轨交换机断链或 PFC 死锁", "tone": "main" }
+          { "label": "某 Rank 缺最新 collective_seq_id", "sub": "查 Xid 79/119 掉卡或进程僵死", "tone": "risk" },
+          { "label": "全员已入障卡在 \"started\"", "sub": "查跨轨交换机断链或 PFC 死锁", "tone": "main" }
         ]
       }
     ]

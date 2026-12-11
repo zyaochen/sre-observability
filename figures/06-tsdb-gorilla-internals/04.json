@@ -2,7 +2,7 @@
   "type": "timeline",
   "title": "两小时窗口截断与三级指数块合并消除磁盘碎片",
   "subtitle": "Head 积满 3 h（1.5 × 2 h）切出前 2 h 持久化块；后台 Compactor 按 3 倍步长流式归并索引与数据块",
-  "source": "来源：Prometheus TSDB Exponential Block Ranges ([2h, 6h, 18h, 54h]) 默认策略",
+  "source": "来源：Prometheus TSDB 默认块范围（2h 起按 3 倍递增，块长上限取保留期 10% 与 31 d 的较小值）",
   "axis": {
     "min": 0,
     "max": 18,

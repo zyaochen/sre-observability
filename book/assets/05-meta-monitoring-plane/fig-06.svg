@@ -35,7 +35,7 @@
 <text x="60" y="422.2" font-size="12" fill="#646A73">本机黑匣子</text>
 <rect x="172" y="376" width="249.1" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
 <text x="296.6" y="399" font-size="14" fill="#1F2329" text-anchor="middle">50 GiB 本地 WAL</text>
-<text x="296.6" y="419" font-size="12" fill="#646A73" text-anchor="middle">4:1 压缩撑 2.84 h</text>
+<text x="296.6" y="419" font-size="12" fill="#646A73" text-anchor="middle">不压缩只撑 0.71 h</text>
 <rect x="433.1" y="376" width="249.1" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
 <text x="557.7" y="399" font-size="14" fill="#1F2329" text-anchor="middle">本机 :9100 直抓</text>
 <text x="557.7" y="419" font-size="12" fill="#646A73" text-anchor="middle">curl/promtool 诊断</text>

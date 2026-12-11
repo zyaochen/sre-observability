@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
 <rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">双层网关按 TraceID 一致性哈希将同链 Span 聚齐单实例</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Tier-1 无状态路由层经 Headless DNS 发现全体 Tier-2 Pod，用 100 虚拟节点哈希环保证全树同宿</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Tier-1 无状态路由层经 Headless DNS 发现全体 Tier-2 Pod，用每后端 200 虚拟节点的哈希环保证全树同宿</text>
 <text x="144" y="153.7" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">多机业务源</text>
 <text x="448" y="153.7" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">Tier-1 无状态层</text>
 <text x="752" y="153.7" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">Tier-2 有状态池</text>
@@ -31,7 +31,7 @@
 <text x="448" y="216.4" font-size="12" fill="#646A73" text-anchor="middle">hash(TraceID)→#0</text>
 <rect x="344" y="253.7" width="208" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
 <text x="448" y="281.6" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Router #2</text>
-<text x="448" y="301.4" font-size="12" fill="#646A73" text-anchor="middle">100 虚拟节点同靶</text>
+<text x="448" y="301.4" font-size="12" fill="#646A73" text-anchor="middle">200 虚拟节点同靶</text>
 <rect x="648" y="189.9" width="208" height="65" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
 <text x="752" y="217.8" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">Sampler-0</text>
 <text x="752" y="237.6" font-size="12" fill="#646A73" text-anchor="middle">收齐 #1..#7 等 15 s</text>

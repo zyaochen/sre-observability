@@ -34,6 +34,6 @@
     }
   ],
   "notes": [
-    { "series": 1, "index": 2, "text": "80k RPS 越过 2.0% 门禁" }
+    { "series": 1, "index": 2, "text": "100k RPS 达 2.50%，临界点 80k RPS" }
   ]
 }

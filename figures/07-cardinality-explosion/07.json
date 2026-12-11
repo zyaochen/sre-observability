@@ -1,12 +1,12 @@
 {
   "type": "table",
   "title": "多租户 TSDB 用四级硬配额隔离流氓微服务爆炸半径",
-  "subtitle": "在 Distributor / vminsert 写入入口按租户与单指标双层设限，把无界标签事故锁死在单一业务线内",
+  "subtitle": "Mimir 的序列上限由 Ingester 执行，VictoriaMetrics 的序列上限由各 vmstorage 节点执行，按租户与单指标双层设限，把无界标签事故锁死在单一业务线内",
   "source": "来源：Grafana Mimir v2.14 limits 配置与 VictoriaMetrics v1.106 启动参数手册",
   "highlight_col": 3,
   "columns": ["防护维度", "Grafana Mimir 参数", "VictoriaMetrics 参数", "推荐生产阈值", "越界降级行为"],
   "rows": [
-    ["租户活跃总序列", "max_global_series_per_user", "vminsert 租户级限流策略", "1,500,000 条", "返回 429 仅拒该租户新序列"],
+    ["租户活跃总序列", "max_global_series_per_user", "vminsert 租户级限流策略", "1,500,000 条", "返回 400 仅拒该租户新序列"],
     ["单指标活跃序列", "max_global_series_per_metric", "流式聚合或指标级限额", "50,000 条", "仅冻结失控指标，同租户其余正常"],
     ["单序列标签个数", "max_label_names_per_series", "-maxLabelsPerTimeseries", "30 个", "丢弃超宽畸形样本并累加弃数指标"],
     ["每小时新增序列", "ingestion_rate + 活跃上限", "-storage.maxHourlySeries", "600,000 条/h", "阻断 5 min 短命容器轮转冲垮索引"]

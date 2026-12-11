@@ -37,7 +37,7 @@
 <text x="566.6" y="387" font-size="12" fill="#646A73" text-anchor="middle">spike_limit_mib 缓冲带</text>
 <rect x="691.8" y="344" width="226.5" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
 <text x="805.1" y="367" font-size="14" fill="#1F2329" text-anchor="middle">软限 2458 MiB</text>
-<text x="805.1" y="387" font-size="12" fill="#646A73" text-anchor="middle">回 HTTP 429 / gRPC 14</text>
+<text x="805.1" y="387" font-size="12" fill="#646A73" text-anchor="middle">回 HTTP 503 / gRPC 14</text>
 <rect x="40" y="428" width="894.3" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
 <text x="60" y="468.8" font-size="18" fill="#2EA121" font-weight="bold">稳态驻留层</text>
 <text x="60" y="490.2" font-size="12" fill="#646A73">≤53% 运行基线</text>

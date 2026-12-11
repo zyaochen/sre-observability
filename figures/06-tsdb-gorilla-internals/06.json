@@ -2,7 +2,7 @@
   "type": "compare",
   "title": "精确与前缀走倒排交集，未锚定正则引爆缺页风暴",
   "subtitle": "10,000,000 条序列、8.5 GiB 磁盘 index 文件（含 2,400,000 个 pod 值）下三类匹配器执行代价",
-  "source": "来源：Prometheus PostingsForMatchers 执行路径与页缓存压测算例",
+  "source": "来源：Prometheus PostingsForMatchers 执行路径；延迟与缺页数为示意算例",
   "cards": [
     {
       "id": "①",

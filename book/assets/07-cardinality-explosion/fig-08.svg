@@ -21,16 +21,16 @@
 <text x="811.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">网关配额</text>
 <text x="1056" y="474" font-size="12" fill="#646A73" text-anchor="middle">自适应聚合</text>
 <text x="567.8" y="498" font-size="12" fill="#646A73" text-anchor="middle">治理防线演进阶段</text>
-<polyline points="79.6,225.4 323.7,307.8 567.8,349 811.9,391.7 1056,409.2" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<polyline points="79.6,225.4 323.7,307.8 567.8,349 811.9,362.8 1056,388.6" fill="none" stroke="#F54A45" stroke-width="2.5"/>
 <circle cx="79.6" cy="225.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
 <text x="87.6" y="215.4" font-size="12" fill="#D83931" font-weight="bold">75.53GiB</text>
 <circle cx="323.7" cy="307.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
 <text x="323.7" y="329.8" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">48.07GiB</text>
 <circle cx="567.8" cy="349" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
 <text x="567.8" y="337" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">34.33GiB</text>
-<circle cx="811.9" cy="391.7" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
-<text x="811.9" y="379.7" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">20.09GiB</text>
-<circle cx="1056" cy="409.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="811.9" cy="362.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="811.9" y="350.8" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">29.75GiB</text>
+<circle cx="1056" cy="388.6" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
 <polyline points="79.6,338.7 323.7,379.9 567.8,400.5 811.9,407.4 1056,420.3" fill="none" stroke="#3370FF" stroke-width="2.5"/>
 <circle cx="79.6" cy="338.7" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
 <text x="87.6" y="328.7" font-size="12" fill="#245BDB" font-weight="bold">37.77GiB</text>
@@ -39,12 +39,12 @@
 <circle cx="567.8" cy="400.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
 <text x="567.8" y="388.5" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">17.17GiB</text>
 <circle cx="811.9" cy="407.4" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
-<text x="811.9" y="429.4" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">14.88GiB</text>
+<text x="811.9" y="395.4" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">14.88GiB</text>
 <circle cx="1056" cy="420.3" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
-<text x="1068" y="410.2" font-size="13" fill="#D83931" font-weight="bold">发布期峰值</text>
-<text x="1068" y="426.2" font-size="12" fill="#D83931">14.28GiB</text>
-<text x="1068" y="444.2" font-size="13" fill="#245BDB" font-weight="bold">稳态常驻</text>
-<text x="1068" y="460.2" font-size="12" fill="#245BDB">10.57GiB</text>
+<text x="1068" y="389.6" font-size="13" fill="#D83931" font-weight="bold">发布期峰值</text>
+<text x="1068" y="405.6" font-size="12" fill="#D83931">21.15GiB</text>
+<text x="1068" y="423.6" font-size="13" fill="#245BDB" font-weight="bold">稳态常驻</text>
+<text x="1068" y="439.6" font-size="12" fill="#245BDB">10.57GiB</text>
 <text x="1048" y="440.3" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="end">削减 72% 至 369.6 万条</text>
-<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：Grafana Adaptive Metrics 公开基准与 tools/arith.py 算例（3072 B/序列）</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：tools/arith.py 算例（3072 B/序列，发布期按 50%/h 轮转、2h Head 窗口）；各阶段序列数为本书假设</text>
 </svg>

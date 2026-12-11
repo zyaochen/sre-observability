@@ -9,8 +9,8 @@
 前十二篇的白盒遥测体系暗含一个隐式前提：数据包已穿过公网路由、递归 DNS、CDN 边缘与浏览器 JS 引擎抵达源站网卡。一旦故障卡在机房门外，仅盯源站便会落入口径失真。核心结论有五条：
 
 1. **服务端成功率是以“请求抵达网关”为条件的概率估计，前置断流会让源站维持 `100.00%` 假绿灯**：`1 - (5xx / total)` 仅统计幸存流量；2021 年 Meta 权威 DNS 随 BGP 撤销下线 [[4]](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/)、边缘证书过期或前端抛 `SyntaxError` 时，API 调用跌至 `0 次`，`0 个错误请求` 令错误率恒为 `0.00%` [[1]](https://sre.google/sre-book/monitoring-distributed-systems/) [[2]](https://sre.google/workbook/implementing-slos/)。
-2. **多点拨测须脱离同云与同 ASN，用 `5` 取 `3` 多数派兼顾 `0.0078%` 低误报与 `< 60 s` 检出**：单点偶发抖动 $`p = 2\%`$、真故障检出率 $`d = 85\%`$ 下，`1-of-5` 单轮误报 `9.6079%`（双轮仍年误报 `19,408 次`），`5-of-5` 漏掉 `55.63%` 真实故障；取 `3-of-5` 配 `15 s` 双轮确认，年误报仅 `0.01 次`，叠区域 `3` 取 `2` 可在 `< 60 s` 捕获局部黑洞 [[3]](https://sre.google/workbook/alerting-on-slos/) [[10]](https://github.com/prometheus/blackbox_exporter)。
-3. **协议探针与无头浏览器分层编排，写流量经四层沙箱硬隔离**：`blackbox_exporter` 单次仅 `2 MiB` RAM、`< 2 ms` CPU，跑 `15 s` 高频协议扫描 [[10]](https://github.com/prometheus/blackbox_exporter)；Playwright 单实例占 `350 MiB` RAM（`175 倍`）与 `1.2 s` CPU [[12]](https://playwright.dev/docs/intro)，按 `60 s` 跑核心事务，凭 HMAC 签名的 `X-Synthetic-Probe` 与 `tenant_id=0` 阻断扣款、发货与数仓污染。
+2. **多点拨测须脱离同云与同 ASN，用 `5` 取 `3` 多数派兼顾 `0.0078%` 低误报与 `< 60 s` 检出**：单点偶发抖动 $`p = 2\%`$、真故障检出率 $`d = 85\%`$ 下，`1-of-5` 单轮误报 `9.6079%`（双轮仍年误报 `19,408 次`），`5-of-5` 漏掉 `55.63%` 真实故障；取 `3-of-5` 配 `15 s` 双轮确认，年误报仅 `0.01 次`，叠区域 `3` 取 `2` 可在约 `1 min` 内捕获局部黑洞 [[3]](https://sre.google/workbook/alerting-on-slos/) [[10]](https://github.com/prometheus/blackbox_exporter)。
+3. **协议探针与无头浏览器分层编排，写流量经四层沙箱硬隔离**：`blackbox_exporter` 单次探测按量级示意约 `2 MiB` RAM、`< 2 ms` CPU（未经实测，以自测为准），跑 `15 s` 高频协议扫描 [[10]](https://github.com/prometheus/blackbox_exporter)；Playwright 单实例按量级示意约占 `350 MiB` RAM（`175 倍`）与 `1.2 s` CPU [[12]](https://playwright.dev/docs/intro)，按 `60 s` 跑核心事务，凭 HMAC 签名的 `X-Synthetic-Probe` 与 `tenant_id=0` 阻断扣款、发货与数仓污染。
 4. **跨域 `traceparent` 贯通须先放行 CORS 预检与 `Timing-Allow-Origin`**：跨域 `fetch` 塞入 `traceparent` 会触发 `OPTIONS` 预检 [[17]](https://www.w3.org/TR/trace-context/) [[19]](https://fetch.spec.whatwg.org/#http-cors-protocol)，网关漏配 `Access-Control-Allow-Headers: traceparent` 会直接阻断下单请求；CDN 漏配 `Timing-Allow-Origin` 则会将跨域 DNS/TLS/TTFB 明细全数抹零 [[14]](https://www.w3.org/TR/resource-timing/)。
 5. **黑盒管凌晨兜底，RUM 管真机长尾，区域黑洞靠周同比流量跌落 `40%` 封口**：合成探针测不出低端机主线程卡顿（`INP > 200 ms`）[[20]](https://web.dev/articles/vitals) [[21]](https://w3c.github.io/long-animation-frames/)；而省级路由黑洞吞没 RUM 信标时，唯有网关按 GeoIP + ASN 的周同比流量显著下降（如跌 `40%`）能及时报警 [[1]](https://sre.google/sre-book/monitoring-distributed-systems/) [[3]](https://sre.google/workbook/alerting-on-slos/)。
 
@@ -42,9 +42,9 @@ $$
 
 按协议与加载次序自下而上，图 1 的五道屏障对应五类典型事故：
 
-1. **BGP 劫持、路由撤销与省级黑洞（抵达源站 `0%`）**：域间路由靠 BGP-4 交换前缀可达性 [[6]](https://www.rfc-editor.org/info/rfc4271/)。上游泄露更长掩码或光缆中断引发省际黑洞时，`TCP SYN` 半途静默丢弃，源站无任何日志。2021 年 10 月 4 日 Meta 断网约 `6 小时` 期间，维护指令误撤外部 BGP 通告，全球连入流量归零，而机房内微服务并未抛 `500` [[4]](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/)。
+1. **BGP 劫持、路由撤销与省级黑洞（抵达源站 `0%`）**：域间路由靠 BGP-4 交换前缀可达性 [[6]](https://www.rfc-editor.org/info/rfc4271/)。上游泄露更长掩码或光缆中断引发省际黑洞时，`TCP SYN` 半途静默丢弃，源站无任何日志。2021 年 10 月 4 日 Meta 断网时，一条用于评估全球骨干网容量的维护命令意外断开了全部骨干连接（审计工具的缺陷没能拦下），边缘机房的权威 DNS 服务器随即判定自身不健康并撤回 BGP 通告，外部网络再也找不到 Meta 的服务器，全球连入流量归零 [[4]](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/)。
 2. **权威 DNS 委派断裂、DNSSEC 过期或 `SERVFAIL`（解析失败 `100%`）**：客户端首跳须向本地递归器查域名 [[7]](https://www.rfc-editor.org/info/rfc1035/)。若 TLD 胶水记录错位、DNSSEC `RRSIG` 失效或权威 NS 不可达，缓存过期后统一返回 `SERVFAIL`，终端止步域名寻址，连入源站比例为 `0%` [[4]](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/) [[7]](https://www.rfc-editor.org/info/rfc1035/)。
-3. **Anycast CDN 边缘 TLS 过期、OCSP 失效或边缘故障**：流量由边缘节点终结 TLS 1.3 握手 [[8]](https://www.rfc-editor.org/info/rfc8446/)。若边缘漏刷证书、漏拼中间 CA 或 `Must-Staple` 的 OCSP 装订过期 [[9]](https://www.rfc-editor.org/info/rfc6066/)，`ClientHello` 在边缘即断连。2021 年 6 月 8 日 Fastly 边缘软件缺陷致全球 `85%` 请求在 CDN 直接返 `503`，源站负载反而“下降” [[5]](https://www.fastly.com/blog/summary-of-june-8-outage)。
+3. **Anycast CDN 边缘 TLS 过期、OCSP 失效或边缘故障**：流量由边缘节点终结 TLS 1.3 握手 [[8]](https://www.rfc-editor.org/info/rfc8446/)。若边缘漏刷证书、漏拼中间 CA 或 `Must-Staple` 的 OCSP 装订过期 [[9]](https://www.rfc-editor.org/info/rfc6066/)，`ClientHello` 在边缘即断连。2021 年 6 月 8 日 Fastly 一处 5 月 12 日随部署引入的边缘软件缺陷被一次合法的客户配置变更触发，其 `85%` 的网络返回错误，`49` 分钟内 `95%` 的网络恢复正常 [[5]](https://www.fastly.com/blog/summary-of-june-8-outage)。
 4. **入口 HTML 返 `200`，前端 JS 破损致渲染白屏（API 调用 `0 次`）**：SPA 入口 `index.html` 返 `200`，但若发布错位令 `app.8f3c1a.js` 返 `404`，或未转译语法在旧 WebKit 抛 `SyntaxError`，根组件挂载前即退出。用户面对白屏，后端 API 调用为 `0 次`，网关 `200` 率 `100.00%`、`5xx` 率 `0.00%`。
 5. **WAF 误封或 CORS 预检拦截（`403` / 预检失败）**：WAF 误封移动 NAT 段返 `403`，或网关漏配跨域头令浏览器在 `OPTIONS` 阶段阻断 `POST` [[19]](https://fetch.spec.whatwg.org/#http-cors-protocol)，微服务 RED 面板毫无感知。
 
@@ -86,7 +86,7 @@ $$
 P_{\text{MD}}(k, n, d) = \sum_{i=0}^{k-1} \binom{n}{i} d^i (1 - d)^{n - i}
 $$
 
-取全球标准五点布局 $`n = 5`$、单点偶发假阳性率 $`p = 2\%`$、真故障单点检出率 $`d = 85\%`$，并用 `15 s` 探测周期（全年共 $`365 \times 86,400 / 15 = 2,102,400`$ 轮）叠加连续 `2` 轮失败确认（PromQL `for: 30s`，加上抓取对齐总检出时间 `< 60 s`，双轮独立误报概率为 $`P_{\text{FA}}^2`$）逐档复算：
+取全球标准五点布局 $`n = 5`$、单点偶发假阳性率 $`p = 2\%`$、真故障单点检出率 $`d = 85\%`$，并用 `15 s` 探测周期（全年共 $`365 \times 86,400 / 15 = 2,102,400`$ 轮）叠加连续 `2` 轮失败确认（PromQL `for: 15s`：规则组每 `15 s` 评估一次，条件首次成立记为 pending，第 `2` 次评估仍成立即触发；加上抓取对齐总检出时间 `< 60 s`，双轮独立误报概率为 $`P_{\text{FA}}^2`$）逐档复算：
 
 ```bash
 # 使用本书算术脚本精确复算 k=1..5 五档法定人数下的单轮误报率与真故障漏报率
@@ -108,9 +108,9 @@ done
 
 1. **`1-of-5`（`k=1`）易引发告警疲劳**：单点 `2%` 抖动并联后单轮误报放大至 $`1 - 0.98^5 = \mathbf{9.6079\%}`$（漏报 `0.01%`）。即便加连续 `2` 轮确认（$`0.096079^2 \approx 0.9231\%`$），`15 s` 周期下全年仍会产生 `19,408 次/年` 假寻呼（日均 `53` 次）。`2-of-5`（`k=2`）单轮误报 `0.3842%`、漏报 `0.22%`，双轮确认年误报 `31.0 次/年`，仅宜作低优工单预警（Warning）。
 2. **`5-of-5`（`k=5`）与 `4-of-5`（`k=4`）漏掉真实故障**：全挂才报（`k=5`）单轮误报虽为 `0.0000%`（年误报 `0.00 次/年`），但任一 POP 命中残余缓存返 `200` 即压制告警，单轮漏报高达 $`1 - 0.85^5 = \mathbf{55.63\%}`$；`4-of-5`（`k=4`，误报 `0.0001%`、年误报 `0.00 次/年`）漏报亦达 `16.48%`。
-3. **推荐配置 `3-of-5`（`k=3` 简单多数派）**：单轮误报压低三个数量级至 `0.0078%`，真故障漏报仅 `2.66%`；叠连续 `2` 轮（`30 s`）确认后双轮误报 $`6.0 \times 10^{-8}`$，年误报仅 `0.01 次/年`，端到端检出耗时控制在 `< 60 s`（探测 `5 s` + 抓取 `15 s` + 窗口 `30 s` + 评估 `10 s`）。
+3. **推荐配置 `3-of-5`（`k=3` 简单多数派）**：单轮误报压低三个数量级至 `0.0078%`，真故障漏报仅 `2.66%`；叠连续 `2` 轮（`for: 15s`）确认后双轮误报 $`6.0 \times 10^{-9}`$，年误报仅 `0.01 次/年`，端到端检出耗时控制在 `< 60 s`（探测超时 `5 s` + 抓取间隔 `15 s` + `for` 窗口 `15 s` + 规则评估间隔 `15 s`，最坏约 `50 s`）。
 
-若故障仅为亚太区域运营商黑洞（如图 2 仅新加坡 `AS7473` 与东京 `AS2516` 超时），全局 `5` 取 `3` 凑不够票数。解法是在核心大区各铺 $`n_{\text{reg}} = 3`$ 个本地异构 ISP POP，叠一条区域 `3` 取 `2` 规则：`python3 tools/arith.py probe_quorum 2 3 0.02 0.85` 给出单轮误报 `0.1184%`、漏报 `6.08%`，连续 `3` 轮（`for: 45s`，总检出 `< 60 s`）确认后年误报低至 `0.0035 次/年`。
+若故障仅为亚太区域运营商黑洞（如图 2 仅新加坡 `AS7473` 与东京 `AS2516` 超时），全局 `5` 取 `3` 凑不够票数。解法是在核心大区各铺 $`n_{\text{reg}} = 3`$ 个本地异构 ISP POP，叠一条区域 `3` 取 `2` 规则：`python3 tools/arith.py probe_quorum 2 3 0.02 0.85` 给出单轮误报 `0.1184%`、漏报 `6.08%`，连续 `3` 轮（`for: 30s`，总检出约 `1 min`）确认后年误报低至 `0.0035 次/年`。
 
 ### 2.3 双层拨测协同：轻量 `blackbox_exporter` 与无头 Playwright 的开销边界
 
@@ -120,8 +120,8 @@ done
 
 图 4 对比了二者的资源与覆盖边界：
 
-- **纯协议拨测（`blackbox_exporter`）**：单次仅占 `2 MiB` RAM、`< 2 ms` CPU，按 `15 s / POP` 高频轮询全量端点与证书水位 [[10]](https://github.com/prometheus/blackbox_exporter)；但不执行 JS，入口 HTML 返 `200` 的前端白屏无法检出。
-- **全量浏览器拨测（Playwright）**：单实例常驻 `350 MiB`（膨胀 `175 倍`）、单次耗 `1.2 s` CPU [[12]](https://playwright.dev/docs/intro)；若高频全量开启，探针自身 CPU 节流排队会造成假慢误报。
+- **纯协议拨测（`blackbox_exporter`）**：单次探测按量级示意约 `2 MiB` RAM、`< 2 ms` CPU（未经实测），按 `15 s / POP` 高频轮询全量端点与证书水位 [[10]](https://github.com/prometheus/blackbox_exporter)；但不执行 JS，入口 HTML 返 `200` 的前端白屏无法检出。
+- **全量浏览器拨测（Playwright）**：单实例按量级示意约常驻 `350 MiB`（膨胀 `175 倍`）、单次耗 `1.2 s` CPU（未经实测）[[12]](https://playwright.dev/docs/intro)；若高频全量开启，探针自身 CPU 节流排队会造成假慢误报。
 - **双层协同（省 `90%` RAM）**：`15 s` 协议层兜底连通性，仅抽 `3–5` 条营收主路径按 `60 s` 跑 Playwright，常态节省 `90%` RAM 且关键交互全覆盖。
 
 生产级 `blackbox_exporter` 配置与 Prometheus 多数派规则如下 [[6]](https://www.rfc-editor.org/info/rfc4271/) [[10]](https://github.com/prometheus/blackbox_exporter)：
@@ -135,13 +135,13 @@ modules:
     http:
       method: GET
       preferred_ip_protocol: "ip4"
-      ip_protocol_fallback: false          # 严禁 IPv6 挂死时静默回退 IPv4 掩盖双栈故障；双栈须分设两个 module 独立测！
-      no_follow_redirects: false
+      ip_protocol_fallback: false          # 只用 ip4 地址：目标没有 A 记录时直接判失败，不改用 AAAA；双栈须分设两个 module 独立测！
+      follow_redirects: true               # v0.20 起 no_follow_redirects 已更名为 follow_redirects
       fail_if_ssl: false
       fail_if_not_ssl: true                # 若被劫持降级到明文 HTTP 立即判失败
       headers:
         Cache-Control: "no-cache, no-store"
-        Connection: "close"                # 关键：每次探测强制新建 TCP + TLS 握手，禁止复用旧连接
+        Connection: "close"                # 显式声明不复用连接（blackbox_exporter 本身已对每次探测禁用 Keep-Alive）
         User-Agent: "SRE-Blackbox-Probe/1.0 (+https://status.example.com)"
       valid_http_versions: ["HTTP/1.1", "HTTP/2.0"]
       valid_status_codes: [200]            # 严禁把 3xx/401/403 放进默认健康码
@@ -185,20 +185,20 @@ groups:
           job_target:probe_failed_pops:count >= 3
           and
           count by (target, tier) (up{job="blackbox-global-5pop"}) >= 3
-        for: 30s
+        for: 15s                          # interval 15s：第 2 次评估仍成立即触发 = 连续 2 轮
         labels:
           severity: critical
         annotations:
           summary: "全球拨测 {{ $labels.target }} 触发 5 取 3 多数派断连（失败 POP={{ $value }}/5）"
           description: "至少 3 个异构 ASN 同时不可达，立即排查权威 DNS、Anycast CDN 或源站网关。"
 
-      # 区域 P1：单大区 3 取 2 连续 3 轮（45s）确认，锁定洲际/省级运营商黑洞
+      # 区域 P1：单大区 3 取 2 连续 3 轮（for: 30s）确认，锁定洲际/省级运营商黑洞
       - alert: SyntheticRegionalBlackholeOutage
         expr: |
           count by (target, region) (
             probe_success{job="blackbox-regional-3pop"} == 0
           ) >= 2
-        for: 45s
+        for: 30s
         labels:
           severity: critical
         annotations:
@@ -216,7 +216,7 @@ groups:
           summary: "边缘 TLS 证书链最快将在 {{ $value | humanizeDuration }} 后过期（{{ $labels.target }}）"
 ```
 
-注意三个防坑要点：第一，`ip_protocol_fallback: false` 避免混测双栈，防止 IPv6 不可用时静默回退 IPv4 掩盖纯 IPv6 蜂窝网断联；第二，`probe_ssl_earliest_cert_expiry` 取证书链（含中间 CA）最早过期时间戳 [[10]](https://github.com/prometheus/blackbox_exporter)，拦截中间证书提前过期；第三，Playwright 失败瞬间自动落盘 `.zip` Trace（含 HAR、控制台异常与失败帧 DOM 快照）[[12]](https://playwright.dev/docs/intro) 留存白屏现场。
+注意三个防坑要点：第一，`ip_protocol_fallback: false` 让探针只使用 `preferred_ip_protocol` 指定的地址族，目标在该地址族下没有地址时直接判失败、不改用另一族（默认 `true`，且默认首选 `ip6`）；它只管选地址族，不会在“已解析但连不通”时回退，双栈须为 `ip4` 与 `ip6` 各设一个 module 才能分别暴露两条路径的断联；第二，`probe_ssl_earliest_cert_expiry` 取证书链（含中间 CA）最早过期时间戳 [[10]](https://github.com/prometheus/blackbox_exporter)，拦截中间证书提前过期；第三，Playwright Test 配置 `trace: 'retain-on-failure'`（或 `'on-first-retry'`）后，失败用例会保留 `.zip` Trace（含操作时间线、网络请求、控制台日志与 DOM 快照）[[25]](https://playwright.dev/docs/trace-viewer) 留存白屏现场。
 
 ---
 
@@ -226,7 +226,7 @@ groups:
 
 ### 3.1 W3C `Navigation Timing` 与 Go `httptrace` 的六段互斥计时模型
 
-浏览器 W3C Navigation Timing Level 2 [[13]](https://www.w3.org/TR/navigation-timing-2/)、Resource Timing [[14]](https://www.w3.org/TR/resource-timing/) 与 `blackbox_exporter` 底层的 Go `net/http/httptrace` [[10]](https://github.com/prometheus/blackbox_exporter) [[11]](https://pkg.go.dev/net/http/httptrace)，均采用不受 NTP 跳变污染的亚毫秒单调时钟 `DOMHighResTimeStamp` [[15]](https://www.w3.org/TR/hr-time-3/)。
+浏览器 W3C Navigation Timing Level 2 [[13]](https://www.w3.org/TR/navigation-timing-2/)、Resource Timing [[14]](https://www.w3.org/TR/resource-timing/) 与 `blackbox_exporter` 底层的 Go `net/http/httptrace` [[10]](https://github.com/prometheus/blackbox_exporter) [[11]](https://pkg.go.dev/net/http/httptrace)，都按单调时钟计时、不受 NTP 跳变影响：浏览器侧是亚毫秒的 `DOMHighResTimeStamp` [[15]](https://www.w3.org/TR/hr-time-3/)，`blackbox_exporter` 则在 `httptrace` 回调里用 Go `time.Now()` 打点，相减时取 Go 的单调时钟读数。
 
 ![W3C 分段计时将 1,280 ms 加载拆解为六段互斥窗口](assets/13-synthetic-rum-blackbox/fig-05.svg)
 
@@ -239,7 +239,7 @@ groups:
 5. **正文下载（`820–1,020 ms`，耗时 `200 ms`）**：`responseEnd - responseStart`（Blackbox `phase="transfer"`，与 TTFB 合称服务端处理与传输窗口 `480–1,020 ms`）。此段过长说明缺 Brotli 压缩、包体过大或下行带宽受限。
 6. **DOM 挂载（`1,020–1,280 ms`，耗时 `260 ms`）**：`loadEventEnd - responseEnd`（渲染阻塞窗口 `1,020–1,280 ms`），纯耗在主线程脚本解析与组件水合。
 
-用一段 PromQL 即可在看板上验证 `blackbox_exporter` 五段网络耗时之和严格等于总耗时（零重叠、零遗漏）：
+用一段 PromQL 即可在看板上按阶段堆叠 `blackbox_exporter` 的五段网络耗时；各段由 `httptrace` 回调时刻相减、跨重定向累加，相加后接近 `probe_duration_seconds`，但不严格相等（段与段之间有间隙，总耗时还含正文校验等开销）：
 
 ```promql
 # 按阶段堆叠展示全球各 POP 的分段耗时（resolve + connect + tls + processing + transfer）
@@ -250,7 +250,7 @@ avg by (phase, region) (
 
 ### 3.2 合成流量生产隔离：四层护栏防止拨测写坏数据库与污染转化漏斗
 
-高价值合成事务须覆盖“登录 → 加购 → 下单”写路径 [[2]](https://sre.google/workbook/implementing-slos/)；若无隔离，每 `60 s` 自动下单会触发真实扣款发货、WAF 误封探针 IP 或稀释低峰期 BI 转化率。
+高价值合成事务须覆盖“登录 → 加购 → 下单”写路径；若无隔离，每 `60 s` 自动下单会触发真实扣款发货、WAF 误封探针 IP 或稀释低峰期 BI 转化率。
 
 ![拨测流量凭四层隔离护栏穿透生产链路而不污染业务状态](assets/13-synthetic-rum-blackbox/fig-06.svg)
 
@@ -279,8 +279,8 @@ SPA 骨架屏 `200 ms` 即触发 `onload`，业界统一以真实用户 P75 分�
 
 混淆后异常栈形如 `app.8f3c1a.js:1:48291`，须按 ECMA-426 Source Map 的 Base64 VLQ `mappings` 反解回源码行列 [[22]](https://tc39.es/ecma426/)，并守住两条边界：
 
-- **公网剥离 `.js.map`**：CI 构建写入唯一 `Debug ID` [[22]](https://tc39.es/ecma426/) 后剥离 `.map`，仅内传符号化服务离线反解，禁止上传公网 CDN 泄露源码。
-- **消除跨域 `"Script error."` 掩码**：跨 CDN `<script>` 须加 `crossorigin="anonymous"` 且配 `Access-Control-Allow-Origin`，否则浏览器将报错抹平为无栈帧的 `"Script error."` [[19]](https://fetch.spec.whatwg.org/#http-cors-protocol)。
+- **公网剥离 `.js.map`**：CI 构建写入唯一 `Debug ID`（TC39 TG4 的 Source Map Debug ID 提案，尚未写入 ECMA-426 正文）后剥离 `.map`，仅内传符号化服务离线反解，禁止上传公网 CDN 泄露源码。
+- **消除跨域 `"Script error."` 掩码**：跨 CDN `<script>` 须加 `crossorigin="anonymous"` 且配 `Access-Control-Allow-Origin` [[19]](https://fetch.spec.whatwg.org/#http-cors-protocol)，否则 HTML 规范对跨域脚本启用 muted errors，报错被抹平为无栈帧的 `"Script error."`（文件名为空、行列号为 0）[[26]](https://html.spec.whatwg.org/multipage/webappapis.html#muted-errors)。
 
 ### 4.3 跨域 `traceparent` 注入的三大陷阱：CORS 预检阻断、`Timing-Allow-Origin` 抹零与卸载丢包
 
@@ -288,9 +288,9 @@ SPA 骨架屏 `200 ms` 即触发 `onload`，业界统一以真实用户 P75 分�
 
 ![跨域预检与 Timing-Allow-Origin 双重放行打通前后端全链路](assets/13-synthetic-rum-blackbox/fig-07.svg)
 
-1. **陷阱一：自定义标头触发 `OPTIONS` 预检，漏配 `Allow-Headers` 直接阻断请求**：按 WHATWG Fetch CORS [[19]](https://fetch.spec.whatwg.org/#http-cors-protocol)，跨域请求塞入非安全列表标头 `traceparent` 会强制先发 `OPTIONS /v1/checkout` 预检。网关若未在 `204 No Content` 中回传 `Access-Control-Allow-Headers: traceparent, baggage`，浏览器立即阻断真实 `POST`。同时须设 `Access-Control-Max-Age: 86400` 缓存预检 `24 h`，免除每笔请求翻倍 RTT。
+1. **陷阱一：自定义标头触发 `OPTIONS` 预检，漏配 `Allow-Headers` 直接阻断请求**：按 WHATWG Fetch CORS [[19]](https://fetch.spec.whatwg.org/#http-cors-protocol)，跨域请求塞入非安全列表标头 `traceparent` 会强制先发 `OPTIONS /v1/checkout` 预检。网关若未在 `204 No Content` 中回传 `Access-Control-Allow-Headers: traceparent, baggage`，浏览器立即阻断真实 `POST`。同时可设 `Access-Control-Max-Age: 86400` 让浏览器缓存预检结果（规范默认仅 `5 s`；Firefox 上限 `24 h`，Chromium 76 起上限 `2 h`），减少每笔请求多出的一次往返。
 2. **陷阱二：漏配 `Timing-Allow-Origin` 令跨域分段耗时归零**：即便业务返 `200`，未带 `Timing-Allow-Origin: https://shop.example.com` 的跨域响应会被浏览器把 DNS、TCP、TLS 与 `responseStart` 全数置 `0`，仅留总 `duration` [[14]](https://www.w3.org/TR/resource-timing/)；后端注入 `Server-Timing: db;dur=48.2, app;dur=92.5` [[16]](https://www.w3.org/TR/server-timing/) 及自定义头亦须配好跨域暴露策略。
-3. **陷阱三：`unload` 发普通 XHR 丢失超 `30%` 崩溃现场**：页面关闭时普通异步请求会被取消且破坏 `bfcache`。须监听 `visibilitychange`（`hidden`） 并用 `navigator.sendBeacon()` [[23]](https://www.w3.org/TR/beacon/) 投递，且单批严控在 Chrome `64 KiB` 共享队列上限之内（如满 `32 KiB` 提前冲刷）。
+3. **陷阱三：`unload` 发普通 XHR 常丢失崩溃现场**：页面关闭时普通异步请求会被取消且破坏 `bfcache`。须监听 `visibilitychange`（`hidden`） 并用 `navigator.sendBeacon()` [[23]](https://www.w3.org/TR/beacon/) 投递，且单批严控在 Chrome `64 KiB` 共享队列上限之内（如满 `32 KiB` 提前冲刷）。
 
 以下给出同时规避上述三大陷阱的最小生产级浏览器 RUM 采集与网关响应头配置片段：
 
@@ -363,9 +363,7 @@ location /v1/ {
 
 即便铺了全球 `5` 点拨测与 RUM，仍无法覆盖全国数百个地市级城域网；当某地市运营商在 `00:10` 发生路由黑洞时，用户手机连不上业务网关，同样连不上 RUM 接收端 `rum-ingest.example.com`。
 
-### 5.1 当 RUM 信标自身也被黑洞吞没：季节性周同比流量跌落检测（`-40%`）
-
-> 说明：图 8 与本节的区域路由黑洞曲线按边缘流量周同比检测机制构造，时间点与百分比数字为示意，不对应某一起特定公开事故。
+### 5.1 【示意】当 RUM 信标自身也被黑洞吞没：季节性周同比流量跌落检测（`-40%`）
 
 图 8 给出了区域路由黑洞的演进曲线（`00:00` 至 `00:30` UTC）：
 
@@ -457,7 +455,7 @@ and
 
 [4] Santosh Janardhan. *More Details About the October 4 Outage*, Meta Engineering Blog (2021) [https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/)
 
-[5] Nick Sullivan, Suzanne Aldrich. *How Fastly's June 8, 2021 Outage Happened*, Fastly Blog (2021) [https://www.fastly.com/blog/summary-of-june-8-outage](https://www.fastly.com/blog/summary-of-june-8-outage)
+[5] Nick Rockwell. *Summary of June 8 outage*, Fastly Blog (2021-06-08) [https://www.fastly.com/blog/summary-of-june-8-outage](https://www.fastly.com/blog/summary-of-june-8-outage)
 
 [6] Yakov Rekhter, Tony Li, Susan Hares. *RFC 4271: A Border Gateway Protocol 4 (BGP-4)* (IETF, 2006) [https://www.rfc-editor.org/info/rfc4271/](https://www.rfc-editor.org/info/rfc4271/)
 
@@ -471,13 +469,13 @@ and
 
 [11] Go Authors. *Package `net/http/httptrace` — Go Standard Library Client HTTP Tracing* (2024) [https://pkg.go.dev/net/http/httptrace](https://pkg.go.dev/net/http/httptrace)
 
-[12] Microsoft. *Playwright Documentation: End-to-End Testing and Headless Browser Tracing* (2024) [https://playwright.dev/docs/intro](https://playwright.dev/docs/intro)
+[12] Microsoft. *Installation*, Playwright Documentation (2024) [https://playwright.dev/docs/intro](https://playwright.dev/docs/intro)
 
-[13] W3C Web Performance Working Group. *Navigation Timing Level 2* (W3C Candidate Recommendation, 2024) [https://www.w3.org/TR/navigation-timing-2/](https://www.w3.org/TR/navigation-timing-2/)
+[13] W3C Web Performance Working Group. *Navigation Timing Level 2* (W3C Working Draft, 2026) [https://www.w3.org/TR/navigation-timing-2/](https://www.w3.org/TR/navigation-timing-2/)
 
 [14] W3C Web Performance Working Group. *Resource Timing* (W3C Candidate Recommendation, 2024) [https://www.w3.org/TR/resource-timing/](https://www.w3.org/TR/resource-timing/)
 
-[15] W3C Web Performance Working Group. *High Resolution Time (`DOMHighResTimeStamp`)* (W3C Recommendation, 2023) [https://www.w3.org/TR/hr-time-3/](https://www.w3.org/TR/hr-time-3/)
+[15] W3C Web Performance Working Group. *High Resolution Time (`DOMHighResTimeStamp`)* (W3C Working Draft, 2026) [https://www.w3.org/TR/hr-time-3/](https://www.w3.org/TR/hr-time-3/)
 
 [16] W3C Web Performance Working Group. *Server Timing* (W3C Working Draft, 2023) [https://www.w3.org/TR/server-timing/](https://www.w3.org/TR/server-timing/)
 
@@ -485,9 +483,9 @@ and
 
 [18] W3C Distributed Tracing Working Group. *Propagation Format for Distributed Context: Baggage* (W3C Candidate Recommendation, 2024) [https://www.w3.org/TR/baggage/](https://www.w3.org/TR/baggage/)
 
-[19] WHATWG. *Fetch Living Standard — Section 3.2: CORS Protocol and Preflight Request* (2024) [https://fetch.spec.whatwg.org/#http-cors-protocol](https://fetch.spec.whatwg.org/#http-cors-protocol)
+[19] WHATWG. *Fetch Living Standard — Section 3.3: CORS Protocol* (2024) [https://fetch.spec.whatwg.org/#http-cors-protocol](https://fetch.spec.whatwg.org/#http-cors-protocol)
 
-[20] Philip Walton, Annie Sullivan, Michal Mocny. *Web Vitals: Essential Metrics for a Healthy Site (`LCP`, `INP`, `CLS`)*, Google Chrome `web.dev` (2024) [https://web.dev/articles/vitals](https://web.dev/articles/vitals)
+[20] Philip Walton. *Web Vitals*, Google Chrome `web.dev` (2020, updated 2024) [https://web.dev/articles/vitals](https://web.dev/articles/vitals)
 
 [21] W3C Web Performance Working Group. *Long Animation Frames API (`long-animation-frame`)* (2024) [https://w3c.github.io/long-animation-frames/](https://w3c.github.io/long-animation-frames/)
 
@@ -495,7 +493,11 @@ and
 
 [23] W3C Web Performance Working Group. *Beacon (`navigator.sendBeacon`)* (W3C Candidate Recommendation, 2022) [https://www.w3.org/TR/beacon/](https://www.w3.org/TR/beacon/)
 
-[24] OpenTelemetry Authors. *OpenTelemetry Client / Browser Instrumentation & RUM Semantic Conventions* (2024) [https://opentelemetry.io/docs/specs/semconv/general/events/](https://opentelemetry.io/docs/specs/semconv/general/events/)
+[24] OpenTelemetry Authors. *Semantic Conventions for Events* (2024) [https://opentelemetry.io/docs/specs/semconv/general/events/](https://opentelemetry.io/docs/specs/semconv/general/events/)
+
+[25] Microsoft. *Trace viewer*, Playwright Documentation (2024) [https://playwright.dev/docs/trace-viewer](https://playwright.dev/docs/trace-viewer)
+
+[26] WHATWG. *HTML Living Standard — Runtime script errors (muted errors)* (2024) [https://html.spec.whatwg.org/multipage/webappapis.html#muted-errors](https://html.spec.whatwg.org/multipage/webappapis.html#muted-errors)
 
 ---
 

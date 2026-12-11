@@ -2,7 +2,7 @@
   "type": "line",
   "title": "裸回放 2h WAL 耗 12 分钟且内存冲至 1.84 倍",
   "subtitle": "稳态 64 GiB 堆内存 Prometheus 实例崩溃重启：全量 WAL 重放引发短命切片与 GC 峰值，停机快照 1.8 分钟恢复",
-  "source": "来源：Prometheus WAL Checkpoint + Memory Snapshot on Shutdown 压测模型",
+  "source": "来源：Prometheus WAL Checkpoint 与 memory-snapshot-on-shutdown 机制；曲线数值为示意算例",
   "x": {
     "labels": ["0", "1.8", "4", "6", "8", "10", "12"],
     "title": "实例重启后经过时间 (min)"

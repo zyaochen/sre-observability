@@ -5,7 +5,7 @@
 <rect x="40" y="144" width="1120" height="46" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="callout"/>
 <rect x="40" y="144" width="4" height="46" rx="2" fill="#BBBFC4"/>
 <text x="60" y="171.9" font-size="14" fill="#646A73" font-weight="bold">结论：</text>
-<text x="114.4" y="171.9" font-size="14" fill="#1F2329">总长 2+1+32+1+16+1+2 = 55 字节 ASCII；配套 tracestate 最多携带 32 个厂商键值对（总长 ≤512 B）</text>
+<text x="114.4" y="171.9" font-size="14" fill="#1F2329">总长 2+1+32+1+16+1+2 = 55 字节 ASCII；配套 tracestate 最多携带 32 个厂商键值对（厂商至少应传播 512 字符）</text>
 <rect x="40" y="214" width="238" height="118" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
 <circle cx="254" cy="240" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
 <text x="254" y="244.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">1</text>

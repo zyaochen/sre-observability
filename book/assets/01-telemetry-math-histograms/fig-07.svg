@@ -17,7 +17,7 @@
 <text x="80.6" y="156" font-size="12" fill="#646A73" text-anchor="end">1,000</text>
 <text x="90.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">10 ms</text>
 <text x="238.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">25 ms</text>
-<text x="385.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">105 ms</text>
+<text x="385.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">100⁺ ms</text>
 <text x="532.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">250 ms</text>
 <text x="680.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">500 ms</text>
 <text x="827.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">1000 ms</text>

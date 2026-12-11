@@ -49,7 +49,7 @@
     }
   ],
   "callout": {
-    "text": "Go 协程初始栈仅 2 KiB 且动态倍增搬迁，探针须扫描函数内全部 RET 指令偏移挂载 uprobe 替代 uretprobe",
+    "text": "Go 协程栈按需扩缩并整体搬迁（初始栈默认 2 KiB，Go 1.19 起按历史均值分配），探针须扫描函数内全部 RET 指令偏移挂载 uprobe 替代 uretprobe",
     "tone": "base"
   }
 }

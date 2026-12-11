@@ -2,7 +2,7 @@
   "type": "compare",
   "title": "轻量协议拨测兜底秒级连通性，无头浏览器捕获渲染死锁",
   "subtitle": "按单次内存/CPU 开销与故障覆盖面分层编排，避免全量高频跑 Chromium 将探针算力撑大 175 倍",
-  "source": "来源：Prometheus Blackbox Exporter v0.25 与 Playwright v1.48 实测资源基准",
+  "source": "来源：Prometheus Blackbox Exporter v0.25 与 Playwright v1.48 文档；内存与 CPU 数字为量级示意，非实测",
   "cards": [
     {
       "id": "①",

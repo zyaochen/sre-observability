@@ -2,7 +2,7 @@
   "type": "layers",
   "title": "拨测流量凭四层隔离护栏穿透生产链路而不污染业务状态",
   "subtitle": "请求携带 HMAC 签名标头与专用沙箱租户，在网关、微服务、存储与分析管道逐层验真并拦截副作用",
-  "source": "来源：Google SRE Workbook 生产合成监控规范与 OpenTelemetry Baggage 传播实践",
+  "source": "来源：本书合成流量隔离设计；Baggage 传播格式见 W3C Baggage 规范",
   "arrows": true,
   "layers": [
     {

@@ -49,9 +49,9 @@
 <text x="60" y="538.2" font-size="12" fill="#646A73">Ring 0</text>
 <rect x="197.5" y="492" width="241.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
 <text x="318.3" y="515" font-size="14" fill="#1F2329" text-anchor="middle">perf_event_open</text>
-<text x="318.3" y="535" font-size="12" fill="#646A73" text-anchor="middle">按 CPU cycles 硬件计数溢出</text>
+<text x="318.3" y="535" font-size="12" fill="#646A73" text-anchor="middle">硬件周期或软件时钟事件</text>
 <rect x="451.1" y="492" width="241.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
-<text x="572" y="515" font-size="14" fill="#1F2329" text-anchor="middle">19–99 Hz 质数频</text>
+<text x="572" y="515" font-size="14" fill="#1F2329" text-anchor="middle">19 / 99 Hz 互质频</text>
 <text x="572" y="535" font-size="12" fill="#646A73" text-anchor="middle">错开 100 Hz / 1000 Hz 节拍</text>
 <rect x="704.8" y="492" width="241.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
 <text x="825.6" y="515" font-size="14" fill="#1F2329" text-anchor="middle">空闲核零采样</text>

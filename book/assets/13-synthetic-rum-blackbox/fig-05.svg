@@ -43,5 +43,5 @@
 <line x1="1089.4" y1="438" x2="1089.4" y2="442" stroke="#8F959E" stroke-width="1.5"/>
 <text x="1089.4" y="462" font-size="12" fill="#646A73" text-anchor="middle">1,280</text>
 <text x="1125.4" y="446.5" font-size="12" fill="#646A73">ms</text>
-<text x="40" y="508" font-size="12" fill="#646A73" data-role="source">来源：W3C Navigation Timing Level 2 规范与跨洋冷连接实测剖面</text>
+<text x="40" y="508" font-size="12" fill="#646A73" data-role="source">来源：W3C Navigation Timing Level 2 规范；1,280 ms 剖面为构造的跨洋冷连接算例</text>
 </svg>

@@ -5,7 +5,7 @@
 <rect x="197.8" y="152" width="475.1" height="150" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="quadrant"/>
 <text x="217.8" y="192.3" font-size="18" fill="#D46B08" font-weight="bold">失明但业务未连坐（4 起）</text>
 <circle cx="221.8" cy="221" r="3" fill="#FF8800"/>
-<text x="233.8" y="225.9" font-size="14" fill="#1F2329">① AWS S3 状态页绿灯图标存储死点</text>
+<text x="233.8" y="225.9" font-size="14" fill="#1F2329">① AWS S3 状态页管理台依赖 S3 失更</text>
 <circle cx="221.8" cy="243" r="3" fill="#FF8800"/>
 <text x="233.8" y="247.9" font-size="14" fill="#1F2329">⑥ Cloudflare PDX-04 断电致控面中断</text>
 <circle cx="221.8" cy="265" r="3" fill="#FF8800"/>
@@ -15,13 +15,13 @@
 <circle cx="708.9" cy="221" r="3" fill="#F54A45"/>
 <text x="720.9" y="225.9" font-size="14" fill="#1F2329">② AWS us-east-1/Kinesis 致监控调度双盲</text>
 <circle cx="708.9" cy="243" r="3" fill="#F54A45"/>
-<text x="720.9" y="247.9" font-size="14" fill="#1F2329">③ Meta BGP 撤回锁死带内 NOC 与门禁</text>
+<text x="720.9" y="247.9" font-size="14" fill="#1F2329">③ Meta 骨干全断，主网与带外网同时失联</text>
 <circle cx="708.9" cy="265" r="3" fill="#F54A45"/>
 <text x="720.9" y="269.9" font-size="14" fill="#1F2329">④ Slack 盲扩 1200 节点 / ⑤ Knight / ⑱ CORS</text>
 <rect x="197.8" y="314" width="475.1" height="150" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="quadrant"/>
 <text x="217.8" y="354.3" font-size="18" fill="#646A73" font-weight="bold">引擎过载局部自保（5 起）</text>
 <circle cx="221.8" cy="383" r="3" fill="#BBBFC4"/>
-<text x="233.8" y="387.9" font-size="14" fill="#1F2329">⑨ TSDB 高基数 OOM / ⑩ Mimir 2.5x 回放</text>
+<text x="233.8" y="387.9" font-size="14" fill="#1F2329">⑨ TSDB 高基数 OOM / ⑩ Mimir 1.84x 回放</text>
 <circle cx="221.8" cy="405" r="3" fill="#BBBFC4"/>
 <text x="233.8" y="409.9" font-size="14" fill="#1F2329">⑪ Thanos 合并停摆 / ⑬ ClickHouse 300 Part</text>
 <circle cx="221.8" cy="427" r="3" fill="#BBBFC4"/>

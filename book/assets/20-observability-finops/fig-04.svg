@@ -48,5 +48,5 @@
 <polygon points="612,307 622,313 612,319" fill="#8F959E"/>
 <polyline points="872,313 906,313" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="906,307 916,313 906,319" fill="#8F959E"/>
-<text x="40" y="468" font-size="12" fill="#646A73" data-role="source">来源：OpenTelemetry Collector v0.114 filter / batch / zstd 生产流水线实测</text>
+<text x="40" y="468" font-size="12" fill="#646A73" data-role="source">来源：本文示意推算（35% 过滤率与 8:1 压缩比为假设值，10 × 0.65 / 8 ≈ 0.81 TB/day）</text>
 </svg>

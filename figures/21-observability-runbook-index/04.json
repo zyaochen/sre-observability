@@ -17,14 +17,14 @@
       {
         "label": "采集与查询雪崩",
         "children": [
-          {"label": "TSDB 或网关 Exit 137", "sub": "Churn > 3.0x / WAL 2.5x 回放"},
+          {"label": "TSDB 或网关 Exit 137", "sub": "Churn > 3.0x / WAL 1.84x 回放"},
           {"label": "Trace 断链或点击 404", "sub": "1% 头采 / 重哈希 / 尾采驱逐"}
         ]
       },
       {
         "label": "AI 盲区与账单膨胀",
         "children": [
-          {"label": "GPU 100% 却步耗时翻倍", "sub": "SM 仅 12% / 100 ms PFC 微突发", "tone": "main", "emph": true},
+          {"label": "GPU 100% 却步耗时翻倍", "sub": "Tensor 仅 2.4% / 100 ms PFC 微突发", "tone": "main", "emph": true},
           {"label": "观测账单破基建 15%", "sub": "60% 零查询僵尸 / 跨 AZ 未压缩"}
         ]
       }

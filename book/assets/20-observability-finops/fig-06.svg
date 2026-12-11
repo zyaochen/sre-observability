@@ -2,37 +2,38 @@
 <rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">流式预聚合剥离瞬态 Pod 标签将入库活跃时间线压缩 250 倍</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">250 副本微服务在进入 TSDB Head 内存前完成服务级直方图分桶合并与原始实例序列丢弃</text>
-<text x="144" y="162.2" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">业务实例层</text>
-<text x="448" y="162.2" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">网关分流层</text>
-<text x="752" y="162.2" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">标签收敛层</text>
-<text x="1056" y="162.2" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">存储查询层</text>
-<polyline points="252,252.2 293,252.2 293,209.7 330,209.7" fill="none" stroke="#8F959E" stroke-width="2"/>
-<polygon points="330,203.7 340,209.7 330,215.7" fill="#8F959E"/>
-<polyline points="252,252.2 293,252.2 293,294.7 330,294.7" fill="none" stroke="#8F959E" stroke-width="2"/>
-<polygon points="330,288.7 340,294.7 330,300.7" fill="#8F959E"/>
-<polyline points="556,209.7 634,209.7" fill="none" stroke="#8F959E" stroke-width="2"/>
-<polygon points="634,203.7 644,209.7 634,215.7" fill="#8F959E"/>
-<polyline points="556,294.7 634,294.7" fill="none" stroke="#8F959E" stroke-width="2"/>
-<polygon points="634,288.7 644,294.7 634,300.7" fill="#8F959E"/>
-<polyline points="860,294.7 938,294.7" fill="none" stroke="#8F959E" stroke-width="2"/>
-<polygon points="938,288.7 948,294.7 938,300.7" fill="#8F959E"/>
-<rect x="40" y="219.7" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
-<text x="144" y="247.6" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">250 个业务 Pod</text>
-<text x="144" y="267.4" font-size="12" fill="#646A73" text-anchor="middle">50 桶 × 20 路由 × 2 状态码</text>
-<rect x="344" y="177.2" width="208" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
-<text x="448" y="205.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">原始序列 500,000 条</text>
-<text x="448" y="224.9" font-size="12" fill="#646A73" text-anchor="middle">直写需占 1.43 GiB Head RAM</text>
-<rect x="344" y="262.2" width="208" height="65" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
-<text x="448" y="290.1" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">流式预聚合器</text>
-<text x="448" y="309.9" font-size="12" fill="#646A73" text-anchor="middle">30 s 窗口累加各 le 桶计数</text>
-<rect x="648" y="177.2" width="208" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
-<text x="752" y="205.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">边缘 Relabel 丢弃</text>
-<text x="752" y="224.9" font-size="12" fill="#646A73" text-anchor="middle">action: drop 拦截原始实例流</text>
-<rect x="648" y="262.2" width="208" height="65" rx="8" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="node"/>
-<text x="752" y="290.1" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">聚合序列 2,000 条</text>
-<text x="752" y="309.9" font-size="12" fill="#646A73" text-anchor="middle">仅保留 service / route / az</text>
-<rect x="952" y="262.2" width="208" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
-<text x="1056" y="290.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">分布式 TSDB</text>
-<text x="1056" y="309.9" font-size="12" fill="#646A73" text-anchor="middle">序列缩减 250x · P99 零失真</text>
+<text x="144" y="147" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">业务实例层</text>
+<text x="448" y="147" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">网关分流层</text>
+<text x="752" y="147" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">标签收敛层</text>
+<text x="1056" y="147" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">存储查询层</text>
+<polyline points="252,256 293,256 293,204 330,204" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,198 340,204 330,210" fill="#8F959E"/>
+<polyline points="252,256 293,256 293,308 330,308" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,302 340,308 330,314" fill="#8F959E"/>
+<polyline points="556,204 634,204" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,198 644,204 634,210" fill="#8F959E"/>
+<polyline points="556,308 634,308" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,302 644,308 634,314" fill="#8F959E"/>
+<polyline points="860,308 938,308" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,302 948,308 938,314" fill="#8F959E"/>
+<rect x="40" y="214" width="208" height="84" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="144" y="251.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">250 个业务 Pod</text>
+<text x="144" y="271.2" font-size="12" fill="#646A73" text-anchor="middle">50 桶 × 20 路由 × 2 状态码</text>
+<rect x="344" y="162" width="208" height="84" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="448" y="199.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">原始序列 500,000 条</text>
+<text x="448" y="219.2" font-size="12" fill="#646A73" text-anchor="middle">直写需占 1.43 GiB Head RAM</text>
+<rect x="344" y="266" width="208" height="84" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="448" y="303.4" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">流式预聚合器</text>
+<text x="448" y="323.2" font-size="12" fill="#646A73" text-anchor="middle">30 s 窗口累加各 le 桶计数</text>
+<rect x="648" y="162" width="208" height="84" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="752" y="199.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">边缘 Relabel 丢弃</text>
+<text x="752" y="219.2" font-size="12" fill="#646A73" text-anchor="middle">action: drop 拦截原始实例流</text>
+<rect x="648" y="266" width="208" height="84" rx="8" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="node"/>
+<text x="752" y="293.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">聚合序列 2,000 条</text>
+<text x="752" y="313.7" font-size="12" fill="#646A73" text-anchor="middle">仅保留 route / status / le</text>
+<text x="752" y="332.7" font-size="12" fill="#646A73" text-anchor="middle">维度</text>
+<rect x="952" y="266" width="208" height="84" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="1056" y="303.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">分布式 TSDB</text>
+<text x="1056" y="323.2" font-size="12" fill="#646A73" text-anchor="middle">序列缩减 250x · P99 零失真</text>
 <text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：VictoriaMetrics Streaming Aggregation 与 Grafana Adaptive Metrics 规则架构</text>
 </svg>

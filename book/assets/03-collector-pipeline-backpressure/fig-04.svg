@@ -24,14 +24,14 @@
 <text x="602.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">60 s</text>
 <text x="688.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">70 s</text>
 <text x="389.4" y="498" font-size="12" fill="#646A73" text-anchor="middle">故障流量突增时间轴</text>
-<polyline points="90.6,323.2 176,291.2 261.4,245 346.7,204.8 432.1,426.8 517.5,275 602.9,203 688.2,425" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<polyline points="90.6,323.2 176,291.2 261.4,245 346.7,206.2 432.1,426.8 517.5,275 602.9,206.2 688.2,425" fill="none" stroke="#F54A45" stroke-width="2.5"/>
 <circle cx="90.6" cy="323.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
 <circle cx="176" cy="291.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
 <circle cx="261.4" cy="245" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
-<circle cx="346.7" cy="204.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="346.7" cy="206.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
 <circle cx="432.1" cy="426.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
 <circle cx="517.5" cy="275" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
-<circle cx="602.9" cy="203" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="602.9" cy="206.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
 <circle cx="688.2" cy="425" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
 <polyline points="90.6,323.2 176,304.5 261.4,278.6 346.7,269 432.1,273.2 517.5,286.4 602.9,312.8 688.2,323.2" fill="none" stroke="#34C724" stroke-width="2.5"/>
 <circle cx="90.6" cy="323.2" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
@@ -44,7 +44,7 @@
 <circle cx="688.2" cy="323.2" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
 <text x="700.2" y="327.7" font-size="13" fill="#2EA121" font-weight="bold">memory_limiter + GOMEMLIMIT 3276 MiB</text>
 <text x="700.2" y="429.5" font-size="13" fill="#D83931" font-weight="bold">裸跑无防护 (越过 4096 MiB 连环 OOM)</text>
-<text x="346.7" y="192.8" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">4120 MiB 触发 OOM 重启</text>
+<text x="346.7" y="194.2" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">触顶 4096 MiB 触发 OOM 重启</text>
 <text x="184" y="324.5" font-size="13" fill="#2EA121" font-weight="bold">2458 MiB 启动背压拒收</text>
-<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：本文 4096 MiB 采集网关 3 倍流量洪峰压测算例</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：本文 4096 MiB 采集网关 3 倍流量洪峰示意算例（非实测）</text>
 </svg>

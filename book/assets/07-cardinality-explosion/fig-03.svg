@@ -38,7 +38,7 @@
 <polyline points="420,477 500,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <rect x="500" y="447.5" width="200" height="59" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
 <text x="600" y="472.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">热写 XOR 块</text>
-<text x="600" y="492.2" font-size="12" fill="#646A73" text-anchor="middle">约 1024–1280 B</text>
+<text x="600" y="492.2" font-size="12" fill="#646A73" text-anchor="middle">新块预分配 128 B，约 192 B</text>
 <polyline points="700,477 780,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <polyline points="780,441.5 780,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <polyline points="780,441.5 860,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
@@ -63,5 +63,5 @@
 <rect x="860" y="625" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
 <text x="960" y="649.9" font-size="14" fill="#1F2329" text-anchor="middle">Stripe 哈希槽</text>
 <text x="960" y="669.7" font-size="12" fill="#646A73" text-anchor="middle">16384 分片锁查找表</text>
-<text x="40" y="724" font-size="12" fill="#646A73" data-role="source">来源：Prometheus tsdb/head.go 源码结构（defaultStripeSize=16384）与堆剖析实测</text>
+<text x="40" y="724" font-size="12" fill="#646A73" data-role="source">来源：Prometheus tsdb/head.go 源码结构（DefaultStripeSize = 1 ＜＜ 14）与 Robust Perception 单序列内存估算；分项字节数为本书估算，非堆剖析实测</text>
 </svg>

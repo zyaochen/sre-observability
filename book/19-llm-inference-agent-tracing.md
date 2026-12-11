@@ -191,7 +191,7 @@ groups:
 
 ## 第 3 章 · OpenTelemetry GenAI 语义约定与多步 Agent 隐私安全追踪
 
-生产级 AI 应用普遍由 ReAct [[16]](https://arxiv.org/abs/2210.03629)、Reflexion [[17]](https://arxiv.org/abs/2303.11366) 与多级 RAG [[18]](https://arxiv.org/abs/2005.11401) 编排成有环调用图，单次提问常扇出 `5–30` 跳异构调用。
+生产级 AI 应用普遍由 ReAct [[16]](https://arxiv.org/abs/2210.03629)、Reflexion [[17]](https://arxiv.org/abs/2303.11366) 与多级 RAG [[18]](https://arxiv.org/abs/2005.11401) 编排成有环调用图，单次提问会扇出多跳异构调用（本文示意按几跳到几十跳估算）。
 
 ### 3.1 用 OTel `gen_ai.*` Span 搭四层 Agent 调用树
 

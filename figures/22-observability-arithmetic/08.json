@@ -2,7 +2,7 @@
   "type": "bars",
   "title": "从 1.8 μs 内核栈回溯到 2 小时块窗口，遥测时间跨 9 个数量级",
   "subtitle": "2026 可观测性链路关键耗时与缓冲窗口对比（对数坐标 log10，单位统一为 ms）",
-  "source": "来源：Linux perf/eBPF 实测与 tools/arith.py 算例汇总",
+  "source": "来源：tools/arith.py 算例汇总（1.8 μs 回溯耗时为算例假设，不是实测）",
   "unit": " ms",
   "log": true,
   "rows": [
@@ -43,7 +43,7 @@
       "note": "3950.0 ms"
     },
     {
-      "label": "Prometheus 默认抓取",
+      "label": "常用抓取间隔 (默认 1m)",
       "value": 15000,
       "tone": "contrast",
       "note": "15 s (漏检 96.67%)"

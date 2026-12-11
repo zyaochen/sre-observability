@@ -32,7 +32,7 @@
 <polyline points="760,370.5 840,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <rect x="840" y="341" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
 <text x="960" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">断网落盘与追平</text>
-<text x="960" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">wal_disk (2.84 h / 1.90 h)</text>
+<text x="960" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">wal_disk (0.71 h / 0.47 h)</text>
 <polyline points="400,512.5 480,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <rect x="480" y="492.5" width="200" height="40" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
 <text x="580" y="517.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">高基数与存储</text>

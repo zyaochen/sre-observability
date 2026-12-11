@@ -1,17 +1,17 @@
 {
   "type": "layers",
-  "title": "网关留足 2145.8 MiB 护栏，50 GiB 磁盘兜底 2.84 小时断网",
+  "title": "网关留足 2145.8 MiB 护栏，50 GiB 磁盘兜底 0.71 小时断网",
   "subtitle": "100,000 spans/s 流水线从内核 RingBuf 到 OTel 内存与本地 WAL 三级缓冲",
   "source": "来源：tools/arith.py collector_mem / ringbuf / wal_disk 复算输出",
   "layers": [
     {
       "name": "WAL 磁盘层",
-      "note": "buffer 2.84 h",
+      "note": "buffer 0.71 h",
       "tone": "good",
       "items": [
-        { "label": "4:1 ZSTD 落盘", "sub": "20 → 5.00 MiB/s" },
-        { "label": "50 GiB 断网续航", "sub": "可抗 2.84 h 中断" },
-        { "label": "2.5x 速率追平", "sub": "恢复排空 1.90 h" }
+        { "label": "原样落盘（不压缩）", "sub": "20.00 MiB/s" },
+        { "label": "50 GiB 断网续航", "sub": "可抗 0.71 h 中断" },
+        { "label": "2.5x 速率追平", "sub": "恢复排空 0.47 h" }
       ]
     },
     {
@@ -29,7 +29,7 @@
       "note": "pow2 16.00 MiB",
       "tone": "risk",
       "items": [
-        { "label": "200 ms 微突发积压", "sub": "60,000 事件 (14.65 MiB)" },
+        { "label": "200 ms 微突发积压", "sub": "60,000 事件 (15.11 MiB，含 8 B 记录头)" },
         { "label": "2 的幂页对齐容量", "sub": "16.00 MiB RingBuf", "tone": "risk", "emph": true }
       ]
     }

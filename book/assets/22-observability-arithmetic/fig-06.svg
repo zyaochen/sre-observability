@@ -33,5 +33,5 @@
 <text x="533.6" y="305.1" font-size="14" fill="#245BDB" font-weight="bold">$862.50/mo</text>
 <text x="748.4" y="305.1" font-size="14" fill="#245BDB" font-weight="bold">$375.00/mo</text>
 <text x="963.2" y="305.1" font-size="14" fill="#245BDB" font-weight="bold">$1,237.50/mo</text>
-<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：ClickHouse ZSTD 基准与 tools/arith.py log_cost 复算输出</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：tools/arith.py log_cost 示意算例（8:1 为假设压缩比，跨 AZ 只计单向 $0.01/GB）</text>
 </svg>

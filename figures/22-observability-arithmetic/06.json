@@ -2,7 +2,7 @@
   "type": "table",
   "title": "8:1 列式压缩将 10 TB/日日志月账单从 9,900 压至 1,237.50 美元",
   "subtitle": "10 TB/d 原始日志留存 30 d（对象存储 $23/TB-mo、跨可用区流量 $0.01/GB）对比",
-  "source": "来源：ClickHouse ZSTD 基准与 tools/arith.py log_cost 复算输出",
+  "source": "来源：tools/arith.py log_cost 示意算例（8:1 为假设压缩比，跨 AZ 只计单向 $0.01/GB）",
   "columns": [
     "存储与传输架构",
     "30 d 存储体积",

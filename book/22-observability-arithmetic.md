@@ -1,10 +1,10 @@
 # OBS-22｜索引｜可观测性算术速查：七组公式、适用条件与复算脚本
 
-> **一句话**：多数可观测性事故并非死于采集器或存储的冷门缺陷，而是死于把宽桶线性插值当成真实 `P99`、按瞬时序列而非 `2.0 h` 抖动驻留配 TSDB 内存、漏算 `64` 分片扇出把 `1%` 慢分片放大为 `47.44%` 根慢查，或任由 `60%` 零查询僵尸指标吞掉 `15.00%` 基础设施预算；将全书 `20` 条算式与失效边界固化为 `tools/arith.py`，才能十分钟完成容量与成本对账。
+> **一句话**：多数可观测性事故并非死于采集器或存储的冷门缺陷，而是死于把宽桶线性插值当成真实 `P99`、按瞬时序列而非 `2.0 h` 抖动驻留配 TSDB 内存、漏算 `64` 分片扇出把 `1%` 慢分片放大为 `47.44%` 根慢查，或任由 `60%` 零查询僵尸指标吞掉 `9.00%` 基础设施预算（可观测税率 `15.00%` 的六成）；将全书 `20` 条算式与失效边界固化为 `tools/arith.py`，才能十分钟完成容量与成本对账。
 >
 > 🎯 **这篇文档解决什么问题**：扩容选型与故障复盘高频踩中四类盲区——「面板绿灯却漏掉百毫秒毛刺或分位数偏离超一倍（忽视线性桶宽与奈奎斯特盲区）」、「微突发下采集网关 OOM 或 eBPF 环形区静默丢包（漏算尾采样等待窗与 `2` 的幂页对齐）」、「滚动发版令时序库内存翻四倍或分布式查询频超时（混淆瞬时基数、序列抖动与扇出长尾）」、「告警拖尾不消或日志跨区流量费反超存储费（错配多窗燃烧率与明文跨区传输）」。本篇收拢 `OBS-01` 至 `OBS-20` 定量模型为七组公式与 2026 耗时速查表。
 >
-> 使用方式：导读给出双进制单位铁律与 `tools/arith.py` 全部 `20` 个子命令路由表；第 1–7 章逐条拆解① 数学表达式、② 物理口径、③ 适用与失效边界、④ 复算与输出；第 8 章汇总 `1.8 μs` 至 `2.84 h` 耗时阶梯；评审现场直接翻至第 9 章勾选 `12` 条核对清单。数据与脚本核对于 2026 年 12 月。
+> 使用方式：导读给出双进制单位铁律与 `tools/arith.py` 全部 `20` 个子命令路由表；第 1–7 章逐条拆解① 数学表达式、② 物理口径、③ 适用与失效边界、④ 复算与输出；第 8 章汇总 `1.8 μs` 至 `2.0 h` 耗时阶梯；评审现场直接翻至第 9 章勾选 `12` 条核对清单。数据与脚本核对于 2026 年 12 月。
 
 ## 导读 · 先给结论
 
@@ -33,7 +33,7 @@
 | 五 | `bloom_skip <bits_per_elem> [k]` | 哈希数、假阳性、跳块率 | 子串 `LIKE '%x%'` 失效 | [OBS-11](./11-columnar-log-engines.md) |
 | 五 | `tail_sample <rate> <wait_s> <mem_B> <bad%> <base%> [disk_B]` | 路由 `GiB`、留存率、日盘 | 漏 `TraceID` 哈希致残链 | [OBS-12](./12-distributed-tracing-sampling.md) |
 | 六 | `probe_quorum <k> <n> <fp> <det>` | 多数派误报率、漏报率 | 共用云商/DNS 共模失效 | [OBS-13](./13-synthetic-rum-blackbox.md) |
-| 六 | `profile_cpu <hz> <cores> <walk_ns> [B]` | 单核 `%`、耗核、上传带宽 | DWARF 栈拷贝慢 `20x` | [OBS-14](./14-continuous-profiling-ebpf.md) |
+| 六 | `profile_cpu <hz> <cores> <walk_ns> [B]` | 单核 `%`、耗核、上传带宽 | 缺帧指针时回溯开销上升 | [OBS-14](./14-continuous-profiling-ebpf.md) |
 | 六 | `cohen_d <m1> <sd1> <n1> <m2> <sd2> <n2>` | 效应量 $`d`$、Welch $`t`$ | 重尾须对数或分位数检验 | [OBS-16](./16-change-aware-triage.md) |
 | 七 | `llm_stream <ttft> <tpot> <out> [prompt] [kv_kib] [hit%]` | 总耗时、吞吐、省显存 | 断流截断致幸存者偏差 | [OBS-19](./19-llm-inference-agent-tracing.md) |
 | 七 | `obs_roi <infra_usd> <obs_usd> <zombie%> [drop%] [ds%]` | 税率、僵尸浪费、净占比 | 禁直接删低频合规灾备指标 | [OBS-20](./20-observability-finops.md) |
@@ -67,7 +67,7 @@ $$
 \hat{q} = L + f (H - L), \qquad E_{\text{abs}} = \max\!\big(f W,\; (1 - f) W\big), \qquad E_{\text{rel}} = \frac{\hat{q} - L}{L} \quad (L > 0)
 $$
 
-- **② 物理口径**：默认稀疏桶 `[0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0]` 下，若样本扎堆在 `1.001 s` 而 `P99` 处于 `(1.0, 2.5] s` 的 `rank 80%`（$`f = 0.8`$），插值报出 `2.200 s`（`2.200`），最坏绝对误差 `1.200 s`（`1.200`），相对下界超调 `120.0%`。如下图，`[0.001, 60] s` 下线性宽桶偏离达 `120.0%`，而 `α = 0.01` 的 DDSketch 用 `552` 桶（`4416 B`，倍率 `1.020202`）锁死 `1.0%`（`1%`）误差。
+- **② 物理口径**：若只配稀疏桶 `[0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0]`（自定义示例；Go 客户端 `DefBuckets` 是 `11` 档 `0.005`–`10 s`，同样含 `(1.0, 2.5] s` 宽桶）时，若样本扎堆在 `1.001 s` 而 `P99` 处于 `(1.0, 2.5] s` 的 `rank 80%`（$`f = 0.8`$），插值报出 `2.200 s`（`2.200`），最坏绝对误差 `1.200 s`（`1.200`），相对下界超调 `120.0%`。如下图，`[0.001, 60] s` 下线性宽桶偏离达 `120.0%`，而 `α = 0.01` 的 DDSketch 用 `552` 桶（`4416 B`，倍率 `1.020202`）锁死 `1.0%`（`1%`）误差。
 
 ![DDSketch 把跨五量级相对误差锁在 1%，线性分桶可偏离 120.0%](assets/22-observability-arithmetic/fig-01.svg)
 
@@ -87,7 +87,7 @@ $$
 P_{\text{det}} = \min\!\left(1, \frac{\tau_{\text{burst}}}{T_{\text{scr}}}\right), \quad P_{\text{miss}} = 1 - P_{\text{det}}, \quad f_{\text{Nyq}} = \frac{2}{\tau_{\text{burst}}}, \quad P_{\text{rst}\ge 2} = 1 - e^{-\mu}(1 + \mu)
 $$
 
-- **② 物理口径**：`15 s` 拉取去抓 `0.5 s`（`500 ms`）PFC 风暴或队列瞬满 Gauge，仅 `3.33%` 命中，漏检率达 `96.67%`，无混叠还原需 `>= 4.00 Hz`；若容器平均 `60 s` 重启一次，单次 `15 s` 内连续重置 $`\ge 2`$ 次吃掉中间增量的概率为 `2.65%`。
+- **② 物理口径**：`15 s` 拉取去抓 `0.5 s`（`500 ms`）PFC 风暴或队列瞬满 Gauge，仅 `3.33%` 命中，漏检率达 `96.67%`；要让每个 `0.5 s` 脉冲至少落 `2` 个采样点需 `>= 4.00 Hz`（经验口径；采样定理针对带限信号，不直接给出这个下限）；若容器平均 `60 s` 重启一次，单次 `15 s` 内连续重置 $`\ge 2`$ 次吃掉中间增量的概率为 `2.65%`。
 - **③ 适用与失效边界**：$`P_{\text{miss}}`$ 仅针对无记忆瞬时 Gauge；改用单调累加 Counter 或滑动峰值寄存器即可在 `15 s` 周期下 `100%` 保留微突发证据。
 - **④ 复算与输出**（见 [OBS-01](./01-telemetry-math-histograms.md)、[OBS-18](./18-gpu-rdma-hardware-telemetry.md)）：
 
@@ -108,7 +108,7 @@ $$
 M_{\text{batch}} = \frac{R \cdot T_{\text{batch}} \cdot B_{\text{mem}}}{1024^2}, \qquad M_{\text{tail}} = \frac{R \cdot T_{\text{tail}} \cdot B_{\text{mem}}}{1024^2}, \qquad M_{\text{limit}} = \gamma_{\text{gc}} \big(M_{\text{batch}} + M_{\text{tail}}\big)
 $$
 
-- **② 物理口径**：压缩 Wire Span 解码为 `pdata.Traces` 指针树后约占 `1500 B`。承接 `100,000` spans/s、配 `2 s` 批处理与 `10 s` 尾采样窗时，批缓冲 `286.1 MiB`、尾缓冲 `1430.5 MiB`，乘 `1.25x` GC 浮动顶后容器上限须 `>= 2145.8 MiB`。
+- **② 物理口径**：本书按单 Span 线上编码约 `300–500 B`、解码为 `pdata.Traces` 指针树后膨胀到约 `1000–1800 B` 估算，取 `1500 B`（示意值，不是实测）。承接 `100,000` spans/s、配 `2 s` 批处理与 `10 s` 尾采样窗时，批缓冲 `286.1 MiB`、尾缓冲 `1430.5 MiB`，乘 `1.25x` GC 浮动顶后容器上限须 `>= 2145.8 MiB`。
 - **③ 适用与失效边界**：必须同步设 `GOMEMLIMIT` 为容器限额的 `80%–85%`，否则突发流量下延迟 GC 仍会触发 `OOMKilled`；若启用内存重试队列须再叠加队列容量。
 - **④ 复算与输出**（见 [OBS-03](./03-collector-pipeline-backpressure.md)、[OBS-12](./12-distributed-tracing-sampling.md)）：
 
@@ -122,11 +122,11 @@ batch 286.1 MiB, tail buffer 1430.5 MiB, limit >= 2145.8 MiB
 - **① 数学表达式**：突发产生率 $`R_{\text{burst}}`$、用户态排空率 $`R_{\text{drain}}`$（`events/s`）、突发时长 $`\tau_{\text{ms}}`$（`ms`）、单事件 $`B_{\text{ev}}`$（`B`）下，净积压事件 $`N_{\text{bk}}`$ 与满足内核 `4096 B` 页及 `2` 的幂 约束的最小容量 $`M_{\text{pow2}}`$（`MiB`）为 [[5]](https://docs.kernel.org/bpf/ringbuf.html)：
 
 $$
-N_{\text{bk}} = \max(0, R_{\text{burst}} - R_{\text{drain}}) \cdot \frac{\tau_{\text{ms}}}{1000}, \qquad M_{\text{pow2}} = \frac{2^{\lceil \log_2 \max(4096,\, \lceil N_{\text{bk}} B_{\text{ev}} \rceil) \rceil}}{1024^2}
+N_{\text{bk}} = \max(0, R_{\text{burst}} - R_{\text{drain}}) \cdot \frac{\tau_{\text{ms}}}{1000}, \qquad M_{\text{pow2}} = \frac{2^{\lceil \log_2 \max(4096,\, N_{\text{bk}} \cdot 8 \lceil (B_{\text{ev}} + 8) / 8 \rceil) \rceil}}{1024^2}
 $$
 
-- **② 物理口径**：`200 ms` 微突发内产生 `500,000` events/s、消费 `200,000` events/s、单事件 `256 B` 时，积压 `60,000` 事件（`14.65 MiB`），向上取 `2` 的幂须配 `16.00 MiB` RingBuf，否则 `bpf_ringbuf_reserve()` 失败丢包。
-- **③ 适用与失效边界**：仅能吸收短时毛刺，稳态过载必丢包；超 `64` 核共享同一 RingBuf 争抢生产者指针时须按 NUMA 分片。
+- **② 物理口径**：`200 ms` 微突发内产生 `500,000` events/s、消费 `200,000` events/s、单事件 `256 B` 时，积压 `60,000` 事件（每条记录另有 `8 B` 记录头并按 `8 B` 对齐，合 `15.11 MiB`），向上取 `2` 的幂须配 `16.00 MiB` RingBuf，否则 `bpf_ringbuf_reserve()` 失败丢包。
+- **③ 适用与失效边界**：仅能吸收短时毛刺，稳态过载必丢包；核数多、多个生产者在自旋锁下争抢预留时，可按 CPU 或按 `tgid` 哈希拆成一小组 RingBuf [[5]](https://docs.kernel.org/bpf/ringbuf.html)。
 - **④ 复算与输出**（见 [OBS-04](./04-ebpf-zero-code-telemetry.md)）：
 
 ```bash
@@ -142,16 +142,16 @@ $$
 W_{\text{disk}} = \frac{W_{\text{raw}}}{C_{\text{comp}}}, \qquad H_{\text{buf}} = \frac{D_{\text{gib}} \times 1024}{3600 \cdot W_{\text{disk}}}, \qquad H_{\text{drain}} = \frac{H_{\text{buf}}}{K_{\text{rep}} - 1}
 $$
 
-- **② 物理口径**：`20` MiB/s 原始流经 `4:1` ZSTD 压至 `5.00 MiB/s`，`50 GiB` 磁盘可抗 `2.84 h`（`2.84` 小时）断网；恢复后按 `2.5x` 限速回放需 `1.90 h` 排空。下图串起内核 `16.00 MiB` RingBuf（`200 ms` 积压 `60,000` 事件 / `14.65 MiB`）、网关 `2145.8 MiB` 堆护栏（`100,000 spans/s` 下 `2 s` 批处理 `286.1 MiB` + `10 s` 尾采样 `1430.5 MiB` 乘 `1.25x`）与 `50 GiB` WAL 的三级缓冲。
+- **② 物理口径**：持久队列（`file_storage`）落盘为 bbolt 文件，扩展没有压缩选项 [[23]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/extension/storage/filestorage/README.md)，故取 $`C_{\text{comp}} = 1`$：`20` MiB/s 原样写盘，`50 GiB` 磁盘可抗 `0.71 h`（约 `43 min`）断网；恢复后按 `2.5x` 限速回放需 `0.47 h` 排空。下图串起内核 `16.00 MiB` RingBuf（`200 ms` 积压 `60,000` 事件 / `15.11 MiB`，含 `8 B` 记录头）、网关 `2145.8 MiB` 堆护栏（`100,000 spans/s` 下 `2 s` 批处理 `286.1 MiB` + `10 s` 尾采样 `1430.5 MiB` 乘 `1.25x`）与 `50 GiB` WAL 的三级缓冲。
 
-![网关留足 2145.8 MiB 护栏，50 GiB 磁盘兜底 2.84 小时断网](assets/22-observability-arithmetic/fig-02.svg)
+![网关留足 2145.8 MiB 护栏，50 GiB 磁盘兜底 0.71 小时断网](assets/22-observability-arithmetic/fig-02.svg)
 
 - **③ 适用与失效边界**：不宜无限制全速回放，否则恢复瞬间洪峰会压垮下游存储；低配云盘在小块 `fsync` 下 IOPS 先于带宽触顶。
 - **④ 复算与输出**（见 [OBS-03](./03-collector-pipeline-backpressure.md)、[OBS-05](./05-meta-monitoring-plane.md)）：
 
 ```bash
-$ python3 tools/arith.py wal_disk 50 20 4 2.5
-disk write 5.00 MiB/s, outage buffer 2.84 h, catch-up drain 1.90 h
+$ python3 tools/arith.py wal_disk 50 20 1 2.5
+disk write 20.00 MiB/s, outage buffer 0.71 h, catch-up drain 0.47 h
 ```
 
 ---
@@ -166,7 +166,7 @@ $$
 S_{\text{active}} = \prod_{i=1}^{m} D_i, \qquad M_{\text{head}} = \frac{S_{\text{active}} \cdot B_{\text{series}}}{1024^3}
 $$
 
-- **② 物理口径**：按每条序列 `3072 B` 计，`50` 服务 × `20` 路由 × `12` 状态码 × `80` 实例裂变出 `960,000` 条序列，独占 `2812.5 MiB`（`2.747 GiB`）Head 内存。
+- **② 物理口径**：按每条序列 `3072 B` 计（Robust Perception 的估算：每序列约 `732 B`、每对标签再加 `32 B`，Go GC 使总量翻倍 [[24]](https://www.robustperception.io/how-much-ram-does-prometheus-2-x-need-for-cardinality-and-ingestion/)；本书取 `3,072 B`），`50` 服务 × `20` 路由 × `12` 状态码 × `80` 实例裂变出 `960,000` 条序列，独占 `2812.5 MiB`（`2.747 GiB`）Head 内存。
 - **③ 适用与失效边界**：稠密乘积为上界；但一旦混入 `uid`、`trace_id` 或未归一 URL 参数，基数呈无界增长撑满内存分片。
 - **④ 复算与输出**（见 [OBS-07](./07-cardinality-explosion.md)）：
 
@@ -177,13 +177,13 @@ active series 960,000, Head RAM 2812.5 MiB (2.747 GiB)
 
 ### 3.2 容器滚动重建下的序列抖动（Series Churn）内存放大（`churn`）
 
-- **① 数学表达式**：瞬时活跃序列 $`S_{\text{active}}`$、每小时更替率 $`r_{\text{turn}}`$、Head 截断窗 $`H_{\text{head}}`$（默认 `2.0 h`）下，抖动倍率 $`K_{\text{churn}}`$、驻留总序列 $`S_{\text{head}}`$ 与内存 $`M_{\text{churn}}`$（`GiB`）为 [[7]](https://prometheus.io/docs/prometheus/latest/storage/)：
+- **① 数学表达式**：瞬时活跃序列 $`S_{\text{active}}`$、每小时更替率 $`r_{\text{turn}}`$、Head 驻留窗 $`H_{\text{head}}`$（块时长默认 `2 h`，Head 积满 `3 h` 才切出最早的 `2 h`，实际驻留 `2–3 h`；算例取下限 `2.0 h`）下，抖动倍率 $`K_{\text{churn}}`$、驻留总序列 $`S_{\text{head}}`$ 与内存 $`M_{\text{churn}}`$（`GiB`）为 [[7]](https://prometheus.io/docs/prometheus/latest/storage/)：
 
 $$
 K_{\text{churn}} = 1 + r_{\text{turn}} \cdot H_{\text{head}}, \qquad S_{\text{head}} = S_{\text{active}} \cdot K_{\text{churn}}, \qquad M_{\text{churn}} = \frac{S_{\text{head}} \cdot B_{\text{series}}}{1024^3}
 $$
 
-- **② 物理口径**：已停更序列须等 `2.0 h`（`2 小时`）Head 块压缩后才释放。如下图，瞬时 `500,000` 活跃序列遇 `1.5/h`（`150%/h`）滚动重建，驻留序列膨胀 `4.00x`（`4.00 倍`）至 `2,000,000` 条，按 `3072 B` 吃掉 `5.72 GiB` 内存。
+- **② 物理口径**：已停更序列要等 Head 截断（积满 `3 h` 时切出最早的 `2 h` 块）后才释放，内存里驻留 `2–3 h`，算例取下限 `2.0 h`。如下图，瞬时 `500,000` 活跃序列遇 `1.5/h`（`150%/h`）滚动重建，驻留序列膨胀 `4.00x`（`4.00 倍`）至 `2,000,000` 条，按 `3072 B` 吃掉 `5.72 GiB` 内存。
 
 ![150%/h 序列抖动令 2 小时 Head 驻留膨胀 4.00 倍至 5.72 GiB](assets/22-observability-arithmetic/fig-03.svg)
 
@@ -203,7 +203,7 @@ $$
 B_{\text{smp}} = \frac{\big[p_{\text{ts}} + 9(1 - p_{\text{ts}})\big] + \big[p_{\text{same}} + b_{\text{chg}}(1 - p_{\text{same}})\big]}{8}, \quad R_{\text{comp}} = \frac{16}{B_{\text{smp}}}, \quad V_{\text{day}} = \frac{S (86400 / T_{\text{scr}}) B_{\text{smp}}}{10^9}
 $$
 
-- **② 物理口径**：取 Gorilla 实测（`same_val_pct=59%`、`ts_zero_pct=96%`、`22 bits`）得 `1.366 B/sample`（压缩 `11.71x`）；`10,000,000` 序列按 `15 s` 采集每日仅落盘 `78.70 GB/day`。
+- **② 物理口径**：Gorilla 论文统计约 `96%` 的时间戳只需 `1 bit`、约 `51%` 的值与前值相同 [[8]](https://www.vldb.org/pvldb/vol8/p1816-teller.pdf)；本书按 `59%` 同值、变化值均摊 `22 bit` 拟合（拟合参数，不是论文实测），得 `1.366 B/sample`（压缩 `11.71x`），对上论文的 `1.37 B/点`；`10,000,000` 序列按 `15 s` 采集每日仅落盘 `78.70 GB/day`。
 - **③ 适用与失效边界**：抓取毫秒抖动或高熵随机浮点数会破坏差分与前导零，退化至 `8–9 B/sample`。
 - **④ 复算与输出**（见 [OBS-06](./06-tsdb-gorilla-internals.md)）：
 
@@ -285,7 +285,7 @@ $$
 V_{\text{col}} = \frac{V_{\text{raw}} \cdot D_{\text{ret}}}{C_{\text{col}}}, \quad U_{\text{store}} = V_{\text{col}} \cdot P_{\text{store}}, \quad U_{\text{raw\_az}} = 30 \times 1000 V_{\text{raw}} P_{\text{az}}, \quad U_{\text{total}} = U_{\text{store}} + \frac{U_{\text{raw\_az}}}{C_{\text{col}}}
 $$
 
-- **② 物理口径**：ClickHouse 按排序键重排叠 ZSTD 典型压缩比达 `8:1`。如下图，日产 `10 TB/d`（`10 TB/日`）留存 `30 d`（`$23/TB-mo`、跨区 `$0.01/GB`）时：`1:1` 直传占 `300.00 TB` 需 `$6,900.00/mo` 叠 `$3,000.00/mo` 跨区费，合 `$9,900.00/mo`（`9,900` 美元）；仅落盘压缩则存储降至 `37.50 TB`（`$862.50/mo`）但明文跨区仍耗 `$3,000.00/mo`（合 `$3,862.50/mo`）；Agent 出站即启用 ZSTD 压至 `$375.00/mo` 跨区费后，总账单降至 `$1,237.50/mo`（`1,237.50` 美元）。
+- **② 物理口径**：ClickHouse 按排序键重排叠 ZSTD 后的压缩比取决于数据熵，本节按假设的 `8:1` 估算（示意值）。如下图，日产 `10 TB/d`（`10 TB/日`）留存 `30 d`（`$23/TB-mo`、跨区 `$0.01/GB`，只计单向；AWS 跨可用区发送端与接收端各收 `$0.01/GB`，实付约为算例的 `2` 倍，见 [OBS-20](./20-observability-finops.md)）时：`1:1` 直传占 `300.00 TB` 需 `$6,900.00/mo` 叠 `$3,000.00/mo` 跨区费，合 `$9,900.00/mo`（`9,900` 美元）；仅落盘压缩则存储降至 `37.50 TB`（`$862.50/mo`）但明文跨区仍耗 `$3,000.00/mo`（合 `$3,862.50/mo`）；Agent 出站即启用 ZSTD 压至 `$375.00/mo` 跨区费后，总账单降至 `$1,237.50/mo`（`1,237.50` 美元）。
 
 ![8:1 列式压缩将 10 TB/日日志月账单从 9,900 压至 1,237.50 美元](assets/22-observability-arithmetic/fig-06.svg)
 
@@ -306,7 +306,7 @@ k^* = \max\!\big(1,\; \text{round}(b \ln 2)\big), \qquad P_{\text{fp}} = \left(1
 $$
 
 - **② 物理口径**：每词元仅配 `10` bits（最优 `k=7`），单颗粒假阳性率 `0.82%`，点查稀疏 `trace_id` 时可跳过 `99.18%` 无关数据块。
-- **③ 适用与失效边界**：查高频状态码时每块均真实命中，跳块率归零；非分词边界子串 `LIKE '%x%'` 无法命中 `tokenbf_v1`。
+- **③ 适用与失效边界**：查高频状态码时每块均真实命中，跳块率归零；非分词边界子串 `LIKE '%x%'` 无法命中 `tokenbf_v1`；现行 ClickHouse 文档已把 `tokenbf_v1` / `ngrambf_v1` 标为 Deprecated，全文检索推荐改用 `text` 索引（见 [OBS-11](./11-columnar-log-engines.md)）。
 - **④ 复算与输出**（见 [OBS-11](./11-columnar-log-engines.md)）：
 
 ```bash
@@ -316,13 +316,13 @@ k=7 hashes, false positive 0.82%, granule skip 99.18%
 
 ### 5.3 分布式链路尾部采样状态内存与有效留存率（`tail_sample`）
 
-- **① 数学表达式**：按 `TraceID` 汇聚速率 $`R`$（`spans/s`）、等待窗 $`T_{\text{wait}}`$（`s`）、内存每 Span $`B_{\text{mem}}`$（`B`）、慢错链全留占比 $`p_{\text{bad}}`$、健康链基线抽样率 $`p_{\text{base}}`$、落盘压缩每 Span $`B_{\text{disk}}`$（`B`）下，路由状态内存 $`M_{\text{router}}`$（`GiB`）、有效留存率 $`f_{\text{keep}}`$ 与日落盘 $`V_{\text{trace}}`$（`GB/day`）为 [[15]](https://research.google/pubs/dapper-a-large-scale-distributed-systems-tracing-infrastructure/)：
+- **① 数学表达式**：按 `TraceID` 汇聚速率 $`R`$（`spans/s`）、等待窗 $`T_{\text{wait}}`$（`s`）、内存每 Span $`B_{\text{mem}}`$（`B`）、慢错链全留占比 $`p_{\text{bad}}`$、健康链基线抽样率 $`p_{\text{base}}`$、落盘压缩每 Span $`B_{\text{disk}}`$（`B`）下，路由状态内存 $`M_{\text{router}}`$（`GiB`）、有效留存率 $`f_{\text{keep}}`$ 与日落盘 $`V_{\text{trace}}`$（`GB/day`）为（尾部采样机制见 OTel `tailsamplingprocessor` [[25]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/tailsamplingprocessor/README.md)；Dapper [[15]](https://research.google/pubs/dapper-a-large-scale-distributed-systems-tracing-infrastructure/) 用的是约 `1/1024` 的头部采样，只对应式中的健康链基线抽样）：
 
 $$
 M_{\text{router}} = \frac{R \cdot T_{\text{wait}} \cdot B_{\text{mem}}}{1024^3}, \qquad f_{\text{keep}} = p_{\text{bad}} + (1 - p_{\text{bad}}) p_{\text{base}}, \qquad V_{\text{trace}} = \frac{86400 R \cdot f_{\text{keep}} \cdot B_{\text{disk}}}{10^9}
 $$
 
-- **② 物理口径**：`200,000` spans/s、`15 s` 等待窗、每 Span `1024 B` 需路由状态 `2.86 GiB`；`1.5%` 慢错链全留叠 `1.0%` 健康抽样得有效留存 `2.48%`，按 `250 B/span` 日落盘仅 `107.35 GB/day`。
+- **② 物理口径**：`200,000` spans/s、`15 s` 等待窗、每 Span `1024 B` 需路由状态 `2.86 GiB`；`1.5%` 慢错链全留叠 `1.0%` 健康抽样得有效留存 `2.485%`（脚本按两位小数打印为 `2.48%`），按 `250 B/span` 日落盘仅 `107.35 GB/day`。
 - **③ 适用与失效边界**：首跳漏配按 `TraceID` 哈希路由或异步跨度超 `15 s` 均会造成残缺断链。
 - **④ 复算与输出**（见 [OBS-12](./12-distributed-tracing-sampling.md)）：
 
@@ -360,8 +360,8 @@ $$
 O_{\text{cpu}}\% = \frac{f_{\text{hz}} \cdot t_{\text{walk}}}{10^9} \times 100\%, \qquad C_{\text{used}} = C_{\text{cores}} \cdot \frac{f_{\text{hz}} \cdot t_{\text{walk}}}{10^9}, \qquad \text{BW}_{\text{up}} = \frac{C_{\text{cores}} \cdot f_{\text{hz}} \cdot B_{\text{smp}}}{10^6}
 $$
 
-- **② 物理口径**：帧指针回溯单次仅 `1800 ns`（`1.8 μs`）；`1000` 核以 `99 Hz` 采样单核仅耗 `0.0178%`（共 `0.178` 核），按 `32 B` 计上传仅 `3.168 MB/s`。
-- **③ 适用与失效边界**：缺帧指针退回用户态 DWARF 栈内存拷贝时，单次耗时升至 `30–50 μs` 且带宽放大百倍。
+- **② 物理口径**：按帧指针单次回溯 `1800 ns`（`1.8 μs`，本文假设的算例输入，不是实测）计，`1000` 核以 `99 Hz` 采样单核仅耗 `0.0178%`（共 `0.178` 核），按 `32 B` 计上传仅 `3.168 MB/s`。
+- **③ 适用与失效边界**：缺帧指针退回用户态 DWARF 栈内存拷贝（`perf --call-graph dwarf`）时，每个样本要拷贝整段用户栈，回溯耗时与上传带宽都显著上升；OBS-14 改用 eBPF `.eh_frame` 查表，算例按单次 `4.5 μs` 假设。
 - **④ 复算与输出**（见 [OBS-14](./14-continuous-profiling-ebpf.md)）：
 
 ```bash
@@ -392,7 +392,7 @@ Cohen's d +0.863, Welch t +15.48 (df=682.2)
 
 ### 7.1 流式推理端到端时延、有效吞吐与 KV Cache 前缀省显存（`llm_stream`）
 
-- **① 数学表达式**：首字响应 $`\text{TTFT}`$（`ms`）、单步解码 $`\text{TPOT}`$（`ms/token`）、输出词元数 $`N_{\text{out}} \ge 1`$、输入长度 $`N_{\text{prompt}}`$、单认识词元 KV 显存 $`B_{\text{kv}}`$（`KiB`）与前缀命中率 $`h_{\text{kv}}\%`$ 下，总耗时 $`T_{\text{e2e}}`$、生成吞吐 $`R_{\text{tok}}`$ 与省显存搬运量 $`M_{\text{saved}}`$（`MiB`）为 [[20]](https://doi.org/10.1145/3600006.3613165) [[21]](https://opentelemetry.io/docs/specs/semconv/gen-ai/)：
+- **① 数学表达式**：首字响应 $`\text{TTFT}`$（`ms`）、单步解码 $`\text{TPOT}`$（`ms/token`）、输出词元数 $`N_{\text{out}} \ge 1`$、输入长度 $`N_{\text{prompt}}`$、单认识词元 KV 显存 $`B_{\text{kv}}`$（`KiB`）与前缀命中率 $`h_{\text{kv}}\%`$ 下，总耗时 $`T_{\text{e2e}}`$、生成吞吐 $`R_{\text{tok}}`$ 与省显存搬运量 $`M_{\text{saved}}`$（`MiB`）为 [[20]](https://doi.org/10.1145/3600006.3613165) [[21]](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-metrics.md)：
 
 $$
 T_{\text{e2e}} = \text{TTFT} + (N_{\text{out}} - 1) \cdot \text{TPOT}, \qquad R_{\text{tok}} = \frac{1000 \, N_{\text{out}}}{T_{\text{e2e}}}, \qquad M_{\text{saved}} = \frac{N_{\text{prompt}} \cdot B_{\text{kv}}}{1024} \cdot \frac{h_{\text{kv}}\%}{100}
@@ -437,8 +437,8 @@ obs tax 15.00%, zombie waste $108,000/mo, saved $109,800/mo -> new share 5.85%
 
 | 链路关键事件 / 窗口 | 典型实测 / 算例 | 对数图 `ms` | 失配后果与边界 | 关联算式 |
 |---|---|---|---|---|
-| eBPF 帧指针栈回溯 | `1.8 μs`（`1800 ns`） | `0.0018` | `99 Hz` 千核仅耗 `0.0178%`（`0.178` 核） | `profile_cpu` |
-| DWARF 原始栈拷贝回溯 | `35 μs` | `0.035` | 缺帧指针时剖析开销放大近 `20` 倍 | [OBS-14](./14-continuous-profiling-ebpf.md) |
+| eBPF 帧指针栈回溯 | `1.8 μs`（`1800 ns`，算例假设） | `0.0018` | `99 Hz` 千核仅耗 `0.0178%`（`0.178` 核） | `profile_cpu` |
+| eBPF DWARF 查表回溯 | `4.5 μs`（算例假设） | `0.0045` | 开销为帧指针的 `2.5` 倍（千核 `0.0445%`） | [OBS-14](./14-continuous-profiling-ebpf.md) |
 | LLM 单步解码 `TPOT` | `18 ms`（`18 ms/token`） | `18` | 反映 HBM 显存带宽水位 | `llm_stream` |
 | RingBuf 微突发吸收窗 | `200 ms` | `200` | `60,000` 事件积压需 `16.00 MiB` 环容 | `ringbuf` |
 | LLM 首字响应 `TTFT` | `350 ms` | `350` | `75%` 命中省 `3840.0 MiB` 预填充 | `llm_stream` |
@@ -446,11 +446,11 @@ obs tax 15.00%, zombie waste $108,000/mo, saved $109,800/mo -> new share 5.85%
 | Collector 批处理超时 | `2 s` | `2000` | `100k spans/s` 占 `286.1 MiB` | `collector_mem` |
 | `201` 词流式推理总耗时 | `3950.0 ms` | `3950` | 等效吞吐 `50.89 tok/s` | `llm_stream` |
 | 尾部采样等待窗 | `10 s` / `15 s` | `10000–15000` | 网关 `1430.5 MiB`；路由 `2.86 GiB` | `tail_sample` |
-| Prometheus 默认抓取 | `15 s` | `15000` | `rate` 窗口须 `>= 60 s` 防空集 | [OBS-09](./09-promql-recording-burnrate.md) |
+| 常用抓取间隔（Prometheus 全局默认 `1m`） | `15 s` | `15000` | `rate` 窗口须 `>= 60 s` 防空集 | [OBS-09](./09-promql-recording-burnrate.md) |
 | `5m` 短窗止血消警耗时 | `4.28 min` | `256800` | 消除单长窗拖尾假红灯 | `burn_alert` |
 | `100x` 燃烧率触发告警 | `8.64 min` | `518400` | 触发刻精准消耗 `2.00%` 预算 | `burn_alert` |
 | TSDB Head 驻留窗口 | `2.0 h`（`2 小时`） | `7200000` | `150%/h` 抖动占 `5.72 GiB` | `churn` |
-| `50 GiB` 本地 WAL 续航 | `2.84 h` | `10224000` | `2.5x` 限速追平需 `1.90 h` | `wal_disk` |
+| `50 GiB` 本地 WAL 续航 | `0.71 h`（约 `43 min`） | `2556000` | `2.5x` 限速追平需 `0.47 h` | `wal_disk` |
 
 ---
 
@@ -464,14 +464,14 @@ obs tax 15.00%, zombie waste $108,000/mo, saved $109,800/mo -> new share 5.85%
 - [ ] **2. 封堵短毛刺 Gauge 盲区**：跑 `arith.py nyquist_scrape <scr_s> <burst_s> <rst_s>`。判据：漏检率 `> 50%`（如 `96.67%`）禁靠瞬时 Gauge 告警，改用累加 Counter 或滑动峰值。
 - [ ] **3. 锁定网关内存与 `GOMEMLIMIT`**：跑 `arith.py collector_mem <rate> 1500 <batch_s> <tail_s> 1.25`。判据：容器 `memory.max >= limit`（如 `2145.8 MiB`）且设 `GOMEMLIMIT = 0.80 × memory.max`。
 - [ ] **4. 对齐 RingBuf `2` 的幂容量**：跑 `arith.py ringbuf <burst_s> <drain_s> 200 <B>`。判据：按 `pow2_ring_mib`（如 `16.00 MiB`）分配，并告警 `ringbuf_drops_total > 0`。
-- [ ] **5. 核算本地 WAL 续航与限速比**：跑 `arith.py wal_disk <gib> <mib_s> 4 2.5`。判据：断网续航 `>= 2.0 h`（如 `2.84 h`），恢复发送限速 `2.0x–3.0x`（排空 `1.90 h`）。
+- [ ] **5. 核算本地 WAL 续航与限速比**：跑 `arith.py wal_disk <gib> <mib_s> 1 2.5`（持久队列不压缩，`comp` 取 `1`）。判据：断网续航 `> 30 min`（如 `50 GiB` 在 `20 MiB/s` 下 `0.71 h`），恢复发送限速 `2.0x–3.0x`（排空 `0.47 h`）。
 - [ ] **6. 拦截高基数与序列抖动**：跑 `arith.py cardinality` 与 `churn <active> <turn_h> 2.0 3072`。判据：单指标 `> 100,000` 序列必做 Relabel 裁剪；内存按 `churn` 峰值（`4.00x` / `5.72 GiB`）乘 `1.5x` 回放余量配置。
 - [ ] **7. 稳住 Gorilla 压缩并控扇出度**：跑 `arith.py gorilla` 与 `fanout <shards> 1.0 0.99`。判据：超 `2.0 B/sample` 查抓取抖动；扇出 `> 16` 分片（`64` 分片触尾 `47.44%`）启用 Shuffle Sharding 与双副本对冲读。
 - [ ] **8. 配多窗燃烧率与预聚合规则**：跑 `arith.py burn_alert` 与 `recording_speedup`。判据：告警用长短窗 `AND`（`8.64 min` 触发、`4.28 min` 消警）叠最小 QPS 门禁；大盘走预聚合（加速 `2000.0x`）。
 - [ ] **9. 强制日志端侧压缩与跳块索引**：跑 `arith.py log_cost` 与 `bloom_skip 10`。判据：跨区必开 Agent 侧 ZSTD（免除 `$3,000.00/mo` 明文跨区费）；点查配 `10 bits/elem` Bloom 保证 `99.18%` 跳块率。
 - [ ] **10. 核验尾采样路由与拨测正交性**：跑 `arith.py tail_sample` 与 `probe_quorum 3 5 0.02 0.85`。判据：首跳按 `TraceID` 一致性路由并留 `2.86 GiB` 状态池；拨测用跨云跨网 `3-of-5` 表决（误报 `0.0078%`）。
 - [ ] **11. 守住剖析开销与金丝雀双门槛**：跑 `arith.py profile_cpu` 与 `cohen_d`。判据：保留帧指针控 `99 Hz` 开销 `< 0.1%`（`0.0178%`）；回滚须同时满足 `p < 0.01`（`|Welch t| > 2.58`）与 `|Cohen's d| >= 0.20`（中效应量取 `>= 0.50`）。
-- [ ] **12. 拆分 `TTFT/TPOT` 并清退僵尸税**：跑 `arith.py llm_stream` 与 `obs_roi`。判据：独立采集 `TTFT`、`TPOT` 与 KV 命中率；可观测账单占比 `> 8%`（如 `15.00%`）时灰度清退零查询指标压回 `5.85%`。
+- [ ] **12. 拆分 `TTFT/TPOT` 并清退僵尸税**：跑 `arith.py llm_stream` 与 `obs_roi`。判据：独立采集 `TTFT`、`TPOT` 与 KV 命中率；可观测支出占基础设施比例超出本文建议的 `4%–8%` 健康区间（如 `15.00%`；突破 `10%` 立项治理）时灰度清退零查询指标压回 `5.85%`。
 
 ---
 
@@ -486,47 +486,53 @@ obs tax 15.00%, zombie waste $108,000/mo, saved $109,800/mo -> new share 5.85%
 
 [1] Charles Masson, Jee E. Rim & Homin K. Lee. DDSketch: A Fast and Fully-Mergeable Quantile Sketch (PVLDB, 2019) [https://www.vldb.org/pvldb/vol12/p2195-masson.pdf](https://www.vldb.org/pvldb/vol12/p2195-masson.pdf)
 
-[2] Prometheus Authors. Histograms and Native Histograms Practices (2024) [https://prometheus.io/docs/practices/histograms/](https://prometheus.io/docs/practices/histograms/)
+[2] Prometheus Authors. Histograms and summaries (2024) [https://prometheus.io/docs/practices/histograms/](https://prometheus.io/docs/practices/histograms/)
 
 [3] Claude E. Shannon. Communication in the Presence of Noise (Proc. IRE, 1949) [https://doi.org/10.1109/JRPROC.1949.232969](https://doi.org/10.1109/JRPROC.1949.232969)
 
-[4] OpenTelemetry Authors. Collector Batch & Memory Limiter Configuration (2024) [https://opentelemetry.io/docs/collector/configuration/](https://opentelemetry.io/docs/collector/configuration/)
+[4] OpenTelemetry Authors. Configuration (Collector documentation, 2024) [https://opentelemetry.io/docs/collector/configuration/](https://opentelemetry.io/docs/collector/configuration/)
 
 [5] Linux Kernel. BPF Ring Buffer (`BPF_MAP_TYPE_RINGBUF`) (2024) [https://docs.kernel.org/bpf/ringbuf.html](https://docs.kernel.org/bpf/ringbuf.html)
 
 [6] OpenTelemetry Authors. Exporter Helper & Persistent Queue (2024) [https://github.com/open-telemetry/opentelemetry-collector/tree/main/exporter/exporterhelper](https://github.com/open-telemetry/opentelemetry-collector/tree/main/exporter/exporterhelper)
 
-[7] Prometheus Authors. Local Storage, Head Block & WAL Format (2024) [https://prometheus.io/docs/prometheus/latest/storage/](https://prometheus.io/docs/prometheus/latest/storage/)
+[7] Prometheus Authors. Storage (2024) [https://prometheus.io/docs/prometheus/latest/storage/](https://prometheus.io/docs/prometheus/latest/storage/)
 
-[8] Tuomas Pelkonen et al. Gorilla: A Fast, Scalable, In-Memory TSDB (PVLDB, 2015) [https://www.vldb.org/pvldb/vol8/p1816-teller.pdf](https://www.vldb.org/pvldb/vol8/p1816-teller.pdf)
+[8] Tuomas Pelkonen et al. Gorilla: A Fast, Scalable, In-Memory Time Series Database (PVLDB, 2015) [https://www.vldb.org/pvldb/vol8/p1816-teller.pdf](https://www.vldb.org/pvldb/vol8/p1816-teller.pdf)
 
-[9] Colin Adams et al. Monarch: Google's Planet-Scale In-Memory TSDB (PVLDB, 2020) [https://www.vldb.org/pvldb/vol13/p3181-adams.pdf](https://www.vldb.org/pvldb/vol13/p3181-adams.pdf)
+[9] Colin Adams et al. Monarch: Google's Planet-Scale In-Memory Time Series Database (PVLDB, 2020) [https://www.vldb.org/pvldb/vol13/p3181-adams.pdf](https://www.vldb.org/pvldb/vol13/p3181-adams.pdf)
 
 [10] Jeffrey Dean & Luiz André Barroso. The Tail at Scale (CACM, 2013) [https://doi.org/10.1145/2408776.2408794](https://doi.org/10.1145/2408776.2408794)
 
 [11] Betsy Beyer et al. The Site Reliability Workbook, Ch. 5: Alerting on SLOs (2018) [https://sre.google/workbook/alerting-on-slos/](https://sre.google/workbook/alerting-on-slos/)
 
-[12] Prometheus Authors. Defining Recording Rules Practices (2024) [https://prometheus.io/docs/practices/rules/](https://prometheus.io/docs/practices/rules/)
+[12] Prometheus Authors. Recording rules (2024) [https://prometheus.io/docs/practices/rules/](https://prometheus.io/docs/practices/rules/)
 
 [13] Robert Schulze et al. ClickHouse: Lightning Fast Analytics (PVLDB, 2024) [https://www.vldb.org/pvldb/vol17/p3731-schulze.pdf](https://www.vldb.org/pvldb/vol17/p3731-schulze.pdf)
 
-[14] Burton H. Bloom. Space/Time Trade-offs in Hash Coding (CACM, 1970) [https://doi.org/10.1145/362686.362692](https://doi.org/10.1145/362686.362692)
+[14] Burton H. Bloom. Space/Time Trade-offs in Hash Coding with Allowable Errors (CACM, 1970) [https://doi.org/10.1145/362686.362692](https://doi.org/10.1145/362686.362692)
 
-[15] Benjamin H. Sigelman et al. Dapper Distributed Tracing Infrastructure (Google, 2010) [https://research.google/pubs/dapper-a-large-scale-distributed-systems-tracing-infrastructure/](https://research.google/pubs/dapper-a-large-scale-distributed-systems-tracing-infrastructure/)
+[15] Benjamin H. Sigelman et al. Dapper, a Large-Scale Distributed Systems Tracing Infrastructure (Google Technical Report, 2010) [https://research.google/pubs/dapper-a-large-scale-distributed-systems-tracing-infrastructure/](https://research.google/pubs/dapper-a-large-scale-distributed-systems-tracing-infrastructure/)
 
-[16] Prometheus Authors. Blackbox Exporter Probing Guide (2024) [https://github.com/prometheus/blackbox_exporter](https://github.com/prometheus/blackbox_exporter)
+[16] Prometheus Authors. Blackbox exporter (GitHub repository, 2024) [https://github.com/prometheus/blackbox_exporter](https://github.com/prometheus/blackbox_exporter)
 
-[17] Brendan Gregg. Linux `perf_events` PMU Sampling Reference (2024) [https://www.brendangregg.com/perf.html](https://www.brendangregg.com/perf.html)
+[17] Brendan Gregg. Linux perf Examples (2024) [https://www.brendangregg.com/perf.html](https://www.brendangregg.com/perf.html)
 
 [18] Jacob Cohen. Statistical Power Analysis, 2nd Ed. (Routledge, 1988) [https://doi.org/10.4324/9780203771587](https://doi.org/10.4324/9780203771587)
 
-[19] Bernard L. Welch. Student's Problem with Different Variances (Biometrika, 1947) [https://doi.org/10.1093/biomet/34.1-2.28](https://doi.org/10.1093/biomet/34.1-2.28)
+[19] B. L. Welch. The Generalization of 'Student's' Problem when Several Different Population Variances are Involved. Biometrika, Vol. 34, No. 1/2 (1947) [https://doi.org/10.1093/biomet/34.1-2.28](https://doi.org/10.1093/biomet/34.1-2.28)
 
-[20] Woosuk Kwon et al. LLM Serving with PagedAttention (SOSP, 2023) [https://doi.org/10.1145/3600006.3613165](https://doi.org/10.1145/3600006.3613165)
+[20] Woosuk Kwon et al. Efficient Memory Management for Large Language Model Serving with PagedAttention (SOSP, 2023) [https://doi.org/10.1145/3600006.3613165](https://doi.org/10.1145/3600006.3613165)
 
-[21] OpenTelemetry Authors. Semantic Conventions for GenAI (`gen_ai.*`) (2024) [https://opentelemetry.io/docs/specs/semconv/gen-ai/](https://opentelemetry.io/docs/specs/semconv/gen-ai/)
+[21] OpenTelemetry Authors. Semantic conventions for generative AI metrics (semantic-conventions-genai, 2026) [https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-metrics.md](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-metrics.md)
 
-[22] Grafana Labs. Adaptive Metrics & Cardinality FinOps Guide (2024) [https://grafana.com/docs/grafana-cloud/platform/cost-management-and-billing/analyze-costs/reduce-costs/metrics-costs/](https://grafana.com/docs/grafana-cloud/platform/cost-management-and-billing/analyze-costs/reduce-costs/metrics-costs/)
+[22] Grafana Labs. Reduce Grafana Cloud Metrics costs (2024) [https://grafana.com/docs/grafana-cloud/platform/cost-management-and-billing/analyze-costs/reduce-costs/metrics-costs/](https://grafana.com/docs/grafana-cloud/platform/cost-management-and-billing/analyze-costs/reduce-costs/metrics-costs/)
+
+[23] OpenTelemetry Collector Contrib Authors. File Storage Extension (2024) [https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/extension/storage/filestorage/README.md](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/extension/storage/filestorage/README.md)
+
+[24] Brian Brazil. How much RAM does Prometheus 2.x need for cardinality and ingestion? Robust Perception (2019) [https://www.robustperception.io/how-much-ram-does-prometheus-2-x-need-for-cardinality-and-ingestion/](https://www.robustperception.io/how-much-ram-does-prometheus-2-x-need-for-cardinality-and-ingestion/)
+
+[25] OpenTelemetry Collector Contrib Authors. Tail Sampling Processor (2024) [https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/tailsamplingprocessor/README.md](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/tailsamplingprocessor/README.md)
 
 ---
 

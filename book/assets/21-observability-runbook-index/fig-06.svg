@@ -1,39 +1,41 @@
-<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 587" width="1200" height="587">
-<rect x="0" y="0" width="1200" height="587" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 627" width="1200" height="627">
+<rect x="0" y="0" width="1200" height="627" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">监控平面与生产共享底座时，单次拥塞会同时制造失明与误扩容</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">综合 AWS S3 绿灯图标死点、Meta 带内自锁与 Slack 盲目扩容的耦合时序</text>
-<line x1="180" y1="168" x2="180" y2="523" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">综合 AWS S3 状态页失更、Meta 主网与带外网同断与 Slack 扩容压垮初始化服务的机制（示意时序）</text>
+<line x1="180" y1="168" x2="180" y2="563" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
 <rect x="80" y="128" width="200" height="40" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
 <text x="180" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">核心网与存储</text>
-<line x1="460" y1="168" x2="460" y2="523" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="460" y1="168" x2="460" y2="563" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
 <rect x="360" y="128" width="200" height="40" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
 <text x="460" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">带内监控与 SSO</text>
-<line x1="740" y1="168" x2="740" y2="523" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="740" y1="168" x2="740" y2="563" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
 <rect x="640" y="128" width="200" height="40" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
 <text x="740" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">自动扩缩控制器</text>
-<line x1="1020" y1="168" x2="1020" y2="523" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="1020" y1="168" x2="1020" y2="563" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
 <rect x="920" y="128" width="200" height="40" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
 <text x="1020" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">值班 SRE 与状态页</text>
 <text x="190" y="202.6" font-size="13" fill="#1F2329">BGP 撤回或骨干拥塞阻断指标与 DNS</text>
 <polyline points="180,211 448,211" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="448,205 458,211 448,217" fill="#8F959E"/>
-<text x="470" y="243.6" font-size="13" fill="#1F2329">Alertmanager 断流静默，SSO 报 504</text>
+<text x="470" y="243.6" font-size="13" fill="#1F2329">看板与告警依赖受损网络而失效</text>
 <polyline points="460,252 486,252 486,270 474,270" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="474,264 464,270 474,276" fill="#8F959E"/>
 <text x="470" y="310.6" font-size="13" fill="#1F2329">监控降级且应用线程饱和触发自动扩容</text>
 <polyline points="460,319 728,319" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
 <polygon points="728,313 738,319 728,325" fill="#8F959E"/>
-<text x="730" y="351.6" font-size="13" fill="#1F2329" text-anchor="end">15 min 拉起 1200 台节点打满配额</text>
+<text x="730" y="351.6" font-size="13" fill="#1F2329" text-anchor="end">15 min 内试图加约 1200 台实例</text>
 <polyline points="740,360 192,360" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="192,354 182,360 192,366" fill="#8F959E"/>
-<text x="190" y="392.6" font-size="13" fill="#1F2329">文件描述符与数据库配额耗尽加剧中断</text>
-<polyline points="180,401 206,401 206,419 194,419" fill="none" stroke="#8F959E" stroke-width="2"/>
-<polygon points="194,413 184,419 194,425" fill="#8F959E"/>
-<text x="1010" y="459.6" font-size="13" fill="#1F2329" text-anchor="end">登录战情看板被拒，状态页卡在旧绿灯</text>
-<polyline points="1020,468 472,468" fill="none" stroke="#8F959E" stroke-width="2"/>
-<polygon points="472,462 462,468 472,474" fill="#8F959E"/>
-<text x="1010" y="500.6" font-size="13" fill="#1F2329" text-anchor="end">切异构云 DMS (180 s) 与带外跳板止血</text>
-<polyline points="1020,509 192,509" fill="none" stroke="#8F959E" stroke-width="2"/>
-<polygon points="192,503 182,509 192,515" fill="#8F959E"/>
-<text x="40" y="563" font-size="12" fill="#646A73" data-role="source">来源：AWS 2017/2020/2021、Meta 2021 与 Slack 2021 公开 Postmortem 机制归纳</text>
+<text x="190" y="392.6" font-size="13" fill="#1F2329">初始化服务撞打开文件数上限与 AWS</text>
+<text x="190" y="412.6" font-size="13" fill="#1F2329">配额</text>
+<polyline points="180,421 206,421 206,439 194,439" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="194,433 184,439 194,445" fill="#8F959E"/>
+<text x="1010" y="479.6" font-size="13" fill="#1F2329" text-anchor="end">排障工具受损，状态页管理台约 2 h 无法</text>
+<text x="1010" y="499.6" font-size="13" fill="#1F2329" text-anchor="end">更新</text>
+<polyline points="1020,508 472,508" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="472,502 462,508 472,514" fill="#8F959E"/>
+<text x="1010" y="540.5" font-size="13" fill="#1F2329" text-anchor="end">切异构云 DMS (180 s) 与带外跳板止血</text>
+<polyline points="1020,549 192,549" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="192,543 182,549 192,555" fill="#8F959E"/>
+<text x="40" y="603" font-size="12" fill="#646A73" data-role="source">来源：AWS 2017/2020/2021、Meta 2021 与 Slack 2021 公开 Postmortem 机制归纳</text>
 </svg>

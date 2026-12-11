@@ -37,7 +37,7 @@
 <text x="652" y="387" font-size="12" fill="#646A73" text-anchor="middle">Cohen d ≥ 0.20</text>
 <rect x="753.1" y="344" width="178.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
 <text x="842.2" y="367" font-size="14" fill="#1F2329" text-anchor="middle">OBS-17 认知负荷</text>
-<text x="842.2" y="387" font-size="12" fill="#646A73" text-anchor="middle">L0-L2 · ≤ 7 图</text>
+<text x="842.2" y="387" font-size="12" fill="#646A73" text-anchor="middle">L0-L2 · ≤ 6 图</text>
 <rect x="40" y="428" width="907.3" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
 <text x="60" y="468.8" font-size="18" fill="#646A73" font-weight="bold">日志链路</text>
 <text x="60" y="490.2" font-size="12" fill="#646A73">OBS-10~13</text>

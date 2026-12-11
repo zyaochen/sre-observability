@@ -4,47 +4,47 @@
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">串联 2012-2024 年 6 个阶段的公开事故与典型生产故障模式</text>
 <line x1="40" y1="277" x2="1160" y2="277" stroke="#C9CDD4" stroke-width="2"/>
 <line x1="133.3" y1="269" x2="133.3" y2="249" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
-<rect x="40" y="128" width="242.9" height="121" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="milestone"/>
+<rect x="40" y="128" width="272.9" height="121" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="milestone"/>
 <circle cx="133.3" cy="277" r="7" fill="#BBBFC4" stroke="#FFFFFF" stroke-width="2"/>
 <text x="56" y="156.6" font-size="13" fill="#646A73" font-weight="bold">2012-2017</text>
 <text x="56" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">开关盲区与绿灯死点</text>
 <text x="56" y="205.6" font-size="13" fill="#646A73">Knight 45 min 亏损超 $4.6 亿</text>
-<text x="56" y="225.6" font-size="13" fill="#646A73">AWS S3 绿灯图标存于故障 S3</text>
+<text x="56" y="225.6" font-size="13" fill="#646A73">AWS S3 状态页管理台约 2 h 失更</text>
 <line x1="320" y1="285" x2="320" y2="305" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
-<rect x="198.5" y="305" width="242.9" height="121" rx="12" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="milestone"/>
+<rect x="183.5" y="305" width="272.9" height="121" rx="12" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="milestone"/>
 <circle cx="320" cy="277" r="7" fill="#FF8800" stroke="#FFFFFF" stroke-width="2"/>
-<text x="214.5" y="333.6" font-size="13" fill="#D46B08" font-weight="bold">2018-2020</text>
-<text x="214.5" y="361.1" font-size="16" fill="#1F2329" font-weight="bold">高基数与回放内存墙</text>
-<text x="214.5" y="382.6" font-size="13" fill="#646A73">TSDB 高基数与子查询 OOM</text>
-<text x="214.5" y="402.6" font-size="13" fill="#646A73">Cortex/Mimir WAL 2.5x 峰值</text>
+<text x="199.5" y="333.6" font-size="13" fill="#D46B08" font-weight="bold">2018-2020</text>
+<text x="199.5" y="361.1" font-size="16" fill="#1F2329" font-weight="bold">高基数 OOM 与正则回溯</text>
+<text x="199.5" y="382.6" font-size="13" fill="#646A73">TSDB 高基数与子查询 OOM</text>
+<text x="199.5" y="402.6" font-size="13" fill="#646A73">Cloudflare 2019 正则回溯 27 min</text>
 <line x1="506.7" y1="269" x2="506.7" y2="249" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
-<rect x="385.2" y="128" width="242.9" height="121" rx="12" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="milestone"/>
+<rect x="370.2" y="128" width="272.9" height="121" rx="12" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="milestone"/>
 <circle cx="506.7" cy="277" r="7" fill="#F54A45" stroke="#FFFFFF" stroke-width="2"/>
-<text x="401.2" y="156.6" font-size="13" fill="#D83931" font-weight="bold">2021-01~10</text>
-<text x="401.2" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">丢包扩缩与带内自锁</text>
-<text x="401.2" y="205.6" font-size="13" fill="#646A73">Slack 丢包盲扩 1200 台节点</text>
-<text x="401.2" y="225.6" font-size="13" fill="#646A73">Meta BGP 撤回锁死 NOC 门禁</text>
+<text x="386.2" y="156.6" font-size="13" fill="#D83931" font-weight="bold">2021-01~10</text>
+<text x="386.2" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">丢包扩缩与带内自锁</text>
+<text x="386.2" y="205.6" font-size="13" fill="#646A73">Slack 丢包盲扩 1200 台节点</text>
+<text x="386.2" y="225.6" font-size="13" fill="#646A73">Meta 骨干全断，带外网同时失联</text>
 <line x1="693.3" y1="285" x2="693.3" y2="305" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
-<rect x="571.9" y="305" width="242.9" height="121" rx="12" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="milestone"/>
+<rect x="556.9" y="305" width="272.9" height="121" rx="12" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="milestone"/>
 <circle cx="693.3" cy="277" r="7" fill="#F54A45" stroke="#FFFFFF" stroke-width="2"/>
-<text x="587.9" y="333.6" font-size="13" fill="#D83931" font-weight="bold">2020-11~2021-12</text>
-<text x="587.9" y="361.1" font-size="16" fill="#1F2329" font-weight="bold">同网拥塞与正则回溯</text>
-<text x="587.9" y="382.6" font-size="13" fill="#646A73">AWS Kinesis/us-east-1 致盲</text>
-<text x="587.9" y="402.6" font-size="13" fill="#646A73">Cloudflare 2019 PCRE 回溯</text>
+<text x="572.9" y="333.6" font-size="13" fill="#D83931" font-weight="bold">2020-11~2021-12</text>
+<text x="572.9" y="361.1" font-size="16" fill="#1F2329" font-weight="bold">同网拥塞与状态页失更</text>
+<text x="572.9" y="382.6" font-size="13" fill="#646A73">AWS Kinesis 2020-11 监控缺数</text>
+<text x="572.9" y="402.6" font-size="13" fill="#646A73">AWS us-east-1 2021-12 拥塞约 7 h</text>
 <line x1="880" y1="269" x2="880" y2="249" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
-<rect x="758.5" y="128" width="242.9" height="121" rx="12" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="milestone"/>
+<rect x="743.5" y="128" width="272.9" height="121" rx="12" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="milestone"/>
 <circle cx="880" cy="277" r="7" fill="#3370FF" stroke="#FFFFFF" stroke-width="2"/>
-<text x="774.5" y="156.6" font-size="13" fill="#245BDB" font-weight="bold">2023-03</text>
-<text x="774.5" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">遥测 SaaS 多区中断</text>
-<text x="774.5" y="205.6" font-size="13" fill="#646A73">Datadog 升级冲掉 Cilium 路由</text>
-<text x="774.5" y="225.6" font-size="13" fill="#646A73">5 区域遥测中断约 27 h</text>
+<text x="759.5" y="156.6" font-size="13" fill="#245BDB" font-weight="bold">2023-03</text>
+<text x="759.5" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">遥测 SaaS 多区中断</text>
+<text x="759.5" y="205.6" font-size="13" fill="#646A73">Datadog 升级冲掉 Cilium 路由</text>
+<text x="759.5" y="225.6" font-size="13" fill="#646A73">5 区域遥测中断约 27 h</text>
 <line x1="1066.7" y1="285" x2="1066.7" y2="305" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
-<rect x="917.1" y="305" width="242.9" height="121" rx="12" fill="#FFF1E0" stroke="#FF8800" stroke-width="2" data-role="milestone"/>
+<rect x="887.1" y="305" width="272.9" height="121" rx="12" fill="#FFF1E0" stroke="#FF8800" stroke-width="2" data-role="milestone"/>
 <circle cx="1066.7" cy="277" r="13" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1"/>
 <circle cx="1066.7" cy="277" r="7" fill="#FF8800" stroke="#FFFFFF" stroke-width="2"/>
-<text x="933.1" y="333.6" font-size="13" fill="#D46B08" font-weight="bold">2023-2024</text>
-<text x="933.1" y="361.1" font-size="16" fill="#1F2329" font-weight="bold">千万级账单与控面断电</text>
-<text x="933.1" y="382.6" font-size="13" fill="#646A73">Coinbase 单家年账单 $6500 万</text>
-<text x="933.1" y="402.6" font-size="13" fill="#646A73">Cloudflare PDX 断电与日志丢失</text>
+<text x="903.1" y="333.6" font-size="13" fill="#D46B08" font-weight="bold">2023-2024</text>
+<text x="903.1" y="361.1" font-size="16" fill="#1F2329" font-weight="bold">千万级账单与控面断电</text>
+<text x="903.1" y="382.6" font-size="13" fill="#646A73">Coinbase 单家年账单 $6500 万</text>
+<text x="903.1" y="402.6" font-size="13" fill="#646A73">Cloudflare PDX 断电与日志丢失</text>
 <text x="40" y="466" font-size="12" fill="#646A73" data-role="source">来源：SEC、AWS、Meta、Cloudflare、Datadog 等公开报告与工程机制归纳</text>
 </svg>

@@ -1,6 +1,6 @@
 {
   "type": "layers",
-  "title": "OTel GenAI 语义约定将多步 Agent 调用收敛为四层标准树",
+  "title": "按 OTel GenAI Span 类型把多步 Agent 调用归纳为四层树",
   "subtitle": "自顶向下按 ParentSpanId 嵌套；Baggage 贯穿租户身份与单轮美元预算上限",
   "arrows": true,
   "layers": [
@@ -71,5 +71,5 @@
     ],
     "tone": "main"
   },
-  "source": "来源：OpenTelemetry Semantic Conventions for GenAI Spans & Agentic Systems (v1.29+)"
+  "source": "来源：OpenTelemetry GenAI 语义约定（client spans 与 agent spans，代理 Span 自 v1.31 起）；分层与 agent.step_index、args_hash、rerank_score_p50 为本文自定义"
 }

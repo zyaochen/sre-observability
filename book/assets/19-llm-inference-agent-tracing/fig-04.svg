@@ -43,5 +43,5 @@
 <text x="670.6" y="330.3" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">1850.0 ms</text>
 <text x="813.1" y="330.3" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">65.0 ms</text>
 <text x="901.2" y="330.3" font-size="14" fill="#D83931" font-weight="bold">14850.0 ms (13.54 tok/s)</text>
-<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：SGLang RadixAttention (2024) 与 tools/arith.py llm_stream 精确复算</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：SGLang RadixAttention (2024) 与 tools/arith.py llm_stream 复算（各档 TTFT / TPOT 为示意输入）</text>
 </svg>

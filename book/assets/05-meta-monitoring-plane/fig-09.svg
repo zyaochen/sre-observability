@@ -48,6 +48,6 @@
 <polyline points="766.3,512.5 846.3,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <rect x="846.3" y="483" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
 <text x="966.3" y="507.9" font-size="14" fill="#1F2329" text-anchor="middle">恢复后 2.5x 限速排空</text>
-<text x="966.3" y="527.7" font-size="12" fill="#646A73" text-anchor="middle">防 2.84 h 积压冲垮中心集群</text>
+<text x="966.3" y="527.7" font-size="12" fill="#646A73" text-anchor="middle">防积压回放冲垮中心集群</text>
 <text x="40" y="582" font-size="12" fill="#646A73" data-role="source">来源：本文第 3 章带外逃生架构与第 5 章 12 项量化 Runbook</text>
 </svg>

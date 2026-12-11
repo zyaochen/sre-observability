@@ -9,7 +9,7 @@
   # Group 2 — Collector Queues & eBPF RingBuf
   python3 tools/arith.py collector_mem 100000 1500 2 10 1.25    # 100k spans/s, 1.5KB, 2s batch + 10s tail
   python3 tools/arith.py ringbuf 500000 200000 200 256          # 500k->200k/s burst 200ms * 256B -> pow2 MiB
-  python3 tools/arith.py wal_disk 50 20 4 2.5                   # 50 GiB disk, 20 MiB/s, 4:1 ZSTD, 2.5x replay
+  python3 tools/arith.py wal_disk 50 20 1 2.5                   # 50 GiB disk, 20 MiB/s, uncompressed queue, 2.5x replay
 
   # Group 3 — TSDB Internals & High Cardinality
   python3 tools/arith.py cardinality 3072 50 20 12 80           # 3072 B/series * (50*20*12*80) -> series & GiB

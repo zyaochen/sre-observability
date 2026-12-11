@@ -273,14 +273,14 @@ alerting:
 ![四层带外逃生平面剥离生产网络与身份认证耦合](assets/05-meta-monitoring-plane/fig-06.svg)
 
 1. **接入层（独立管理 ASN + FIDO2 跳板 + 静态 hosts）**：应急跳板宣告在独立管理自治系统号（ASN）与专用运营商线路上，认证采用离线可验签的 FIDO2 硬件安全密钥（OpenSSH 8.2 起支持的 `ed25519-sk` 密钥）绕开企业 OIDC/SSO [[16]](https://www.w3.org/TR/webauthn-2/)，本地预置静态 `/etc/hosts.oob` 免疫 CoreDNS 挂死。
-2. **节点层（本机 `:9100` 直抓与 `50 GiB` 本地 WAL）**：宿主机 `127.0.0.1:9100` 支持环回口直抓 [[14]](https://prometheus.io/docs/guides/node-exporter/)，OTel Collector（`OBS-03`）启用 `file_storage` 落盘持久化 WAL [[13]](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/extension/storage/filestorage)。用 `tools/arith.py wal_disk` 复算 `50 GiB` 配额、`20 MiB/s` 原始流速、`4:1` 压缩与 `2.5x` 恢复回放限速（`4:1` 与 `2.5x` 是本文假设：`file_storage` 与 `sending_queue` 本身没有落盘压缩或回放限速倍率配置，需另行实现）：
+2. **节点层（本机 `:9100` 直抓与 `50 GiB` 本地 WAL）**：宿主机 `127.0.0.1:9100` 支持环回口直抓 [[14]](https://prometheus.io/docs/guides/node-exporter/)，OTel Collector（`OBS-03`）启用 `file_storage` 落盘持久化 WAL [[13]](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/extension/storage/filestorage)。用 `tools/arith.py wal_disk` 复算 `50 GiB` 配额、`20 MiB/s` 原始流速与 `2.5x` 恢复回放限速。持久队列落盘的是序列化后的 protobuf、不做压缩，压缩比取 `1`（见 `OBS-03`）；`2.5x` 是本文假设，`sending_queue` 本身没有回放限速倍率配置，需另行实现：
 
 ```bash
-$ python3 tools/arith.py wal_disk 50 20 4 2.5
-disk write 5.00 MiB/s, outage buffer 2.84 h, catch-up drain 1.90 h
+$ python3 tools/arith.py wal_disk 50 20 1 2.5
+disk write 20.00 MiB/s, outage buffer 0.71 h, catch-up drain 0.47 h
 ```
 
-`5.00 MiB/s` 落盘速率让 `50 GiB` 磁盘在断网期完整留存 `2.84 h` 现场证据；网络抢通后按 `2.5x` 倍率限速回放，用 `1.90 h` 平稳排空积压而绝不冲垮中心 TSDB [[13]](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/extension/storage/filestorage)。
+`20.00 MiB/s` 落盘速率下，`50 GiB` 磁盘只够留存 `0.71 h` 现场证据；要撑过 `2 h` 断网需约 `141 GiB`（`140.625 GiB`），或先在节点上降采样、降低落盘流速。网络抢通后按 `2.5x` 倍率限速回放，`50 GiB` 积压用 `0.47 h` 排空，不冲垮中心 TSDB [[13]](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/extension/storage/filestorage)。
 
 3. **硬件层（BMC / Redfish、蜂窝卫星备线与机械钥匙）**：独立供电 BMC 经 DMTF Redfish [[15]](https://www.dmtf.org/standards/redfish) 导出内核串口崩溃栈，机房配 LTE/卫星备线与离线物理机械门禁钥匙，防止联网门禁断网锁人；Meta 2021 年骨干网断连时主网络与带外网络访问同时中断，只能派工程师到高安全机房现场，启用安全接入流程多花了时间 [[20]](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/)。
 
@@ -392,7 +392,7 @@ EOF
 - [ ] **7. 验证 Prometheus 双副本直推三可用区 Alertmanager 且剥离副本标**：检查 `prometheus.yml` 的 `alertmanagers.static_configs` 是否显式列出全部 `3` 个可用区静态 IP（严禁挂单点 LB），且 `alert_relabel_configs` 已 `labeldrop` 副本标签；检查 `amtool cluster show` 确认 `9094` 端口存活成员 `= 3`、失败节点 `= 0`。
 - [ ] **8. 开通 Grafana 与排障平台破窗本地应急凭证（Break-Glass Auth）**：在断开企业统一 OIDC/SSO 网络的演练条件下测试应急登录；预置硬件密钥保护的本地只读应急管理员登录成功率 `= 100%`（杜绝 `401/504` 锁门）。
 - [ ] **9. 巡检独立管理 ASN 跳板、静态 IP 表与物理门禁离线逃生**：使用手机热点配 FIDO2 硬件密钥直连带外管理网跳板；`/etc/hosts.oob` 静态资产表同步滞后 `< 24 h`，核心机房联网门禁断电/断网时机械钥匙或离线授权可用率 `= 100%`。
-- [ ] **10. 核算节点本地黑匣子 WAL 容量与回放限速倍率**：运行 `python3 tools/arith.py wal_disk <disk_gib> <raw_mib_s> 4 2.5` 审计采集器 `file_storage` 配额；要求中心断网缓冲续航 `>= 2.0 h`（标准 `50 GiB` 下达 `2.84 h`），且恢复期导出限速锁死在 `<= 2.5x` 常态吞吐。
+- [ ] **10. 核算节点本地黑匣子 WAL 容量与回放限速倍率**：运行 `python3 tools/arith.py wal_disk <disk_gib> <raw_mib_s> 1 2.5` 审计采集器 `file_storage` 配额；要求中心断网缓冲续航 `>= 2.0 h`（`20 MiB/s` 下 `50 GiB` 只有 `0.71 h`，达标需约 `141 GiB` 或先降落盘流速），且恢复期导出限速锁死在 `<= 2.5x` 常态吞吐。
 - [ ] **11. 增设自动化扩缩容与切流器的“遥测缺数熔断”**：审查 HPA、自定义弹性伸缩与自动摘流控制器在 Prometheus 返回空向量或样本丢失 `> 20%` 时的行为；强制退化为静态保持态（Fail-Static），违规盲目扩缩容控制器数 `= 0`。
 - [ ] **12. 实战演练主云全封禁下的异构静态 Status Page `60 s` 发布**：在完全断绝办公网、企业 SSO 与主云控制台访问权限的红蓝演练中，由值班员通过手机蜂窝网推送静态状态公告；从敲下命令到全球双 Anycast DNS 边缘刷新可见耗时 `<= 60 s`。
 

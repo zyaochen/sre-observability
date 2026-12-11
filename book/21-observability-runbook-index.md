@@ -164,7 +164,7 @@ $ clickhouse-client -q "SELECT service, change_type, rollback_url, suspicion_sco
 
 ### 3.2 症状 ②：看板报告的 P99 与真实抓包相差 `2x` 以上，或亚秒级毛刺频繁漏报
 
-1. **宽分桶线性过冲或 `+Inf` 截断**：遗留宽桶 `(100 ms, 1000 ms]` 在分位落于 `95%` 处时线性插值算出 `955 ms`（较 `100 ms` 下界过冲 `855.0%`，即 `9.55x`，`arith.py linear_hist 0.1 1.0 0.95`）；溢出落入 `+Inf` 又会低估 `2x`–`10x`。立即切 Native Histogram 或 `DDSketch`（[OBS-01](./01-telemetry-math-histograms.md)）。
+1. **宽分桶线性过冲或 `+Inf` 截断**：遗留宽桶 `(100 ms, 1000 ms]` 在分位落于 `95%` 处时线性插值算出 `955 ms`（较 `100 ms` 下界过冲 `855.0%`，即 `9.55x`，`arith.py linear_hist 0.1 1.0 0.95`）；分位落进 `+Inf` 桶时 `histogram_quantile` 只能返回最高有限桶上界，真实值被截断低估。立即切 Native Histogram 或 `DDSketch`（[OBS-01](./01-telemetry-math-histograms.md)）。
 2. **`15 s` 拉取盲区与双重置吞数**：`0.5 s` 微突发在 `15 s` Gauge 拉取下漏采率达 `96.67%`（`arith.py nyquist_scrape 15 0.5 60`）；崩溃循环单窗重启 `≥ 2` 次会吞没中间错误计数。微突发须改用累计阻塞 `Counter` 或高频环缓冲（[OBS-18](./18-gpu-rdma-hardware-telemetry.md)）。
 3. **分位数求均值与 `irate()` 漏峰**：对 `{quantile="0.99"}` 求 `avg()` 数学非法；`irate()` 仅看末尾 `2` 点，必漏窗口前半段尖峰（[OBS-09](./09-promql-recording-burnrate.md)）。
 

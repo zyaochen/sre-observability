@@ -47,7 +47,7 @@ CI 在每次推送与 PR 上运行 `ruff`、单测、`check_book.py --all`，并
 
 ## 限制
 
-- **事实只用公开来源**：W3C / OpenTelemetry / Prometheus / OpenMetrics 规范、VLDB / SIGMOD / OSDI / SOSP / NSDI 论文、Linux eBPF / ClickHouse / VictoriaMetrics / NVIDIA DCGM 官方文档，以及各家公开发布的监控失明与观测雪崩故障报告，不包含任何特定雇主或私有系统的未公开信息。各篇案例章节多数按公开文档描述的机制构造，场景与数字为示意，章首注明哪些是公开事故。
+- **事实只用公开来源**：W3C / OpenTelemetry / Prometheus / OpenMetrics 规范、VLDB / SIGMOD / OSDI / SOSP / NSDI 论文、Linux eBPF / ClickHouse / VictoriaMetrics / NVIDIA DCGM 官方文档，以及各家公开发布的监控失明与观测雪崩故障报告，不包含任何特定雇主或私有系统的未公开信息。所有案例小节标题均按统一口径标注来源类型：`【公开事故】`（运营方一手复盘）、`【公开事故·媒体报道】`（媒体或监管/执法文件）、`【厂商公告】`（厂商安全公告或官方工程实践）、`【公开事件·审计报告】`（独立测试/社区缺陷调查）、`【示意】`（按公开机制构造的推演）。
 - **算例为理论模型与示意参数**：可由 `tools/arith.py` 复算，正文已写明前提条件与失效边界，不替代真实流量回放压测。
 - **Runbook 命令上线前需演练**：不同 Collector 版本、TSDB/列式引擎参数、内核 eBPF 校验器与 GPU 固件的行为和阈值存在差异，生产变更前请先在隔离环境核验。
 - **配图排版引擎未随本仓开源**：渲染好的 SVG 已全部提交在 `book/assets/` 下，克隆即可离线阅读。

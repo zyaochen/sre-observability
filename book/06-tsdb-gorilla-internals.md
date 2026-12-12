@@ -6,7 +6,7 @@
 
 ## 导读 · 先给结论
 
-本篇开启全书第三维度高基数与存储引擎。前五篇解决了统计保真（`OBS-01`）、埋点传播（`OBS-02`）、网关背压（`OBS-03`）、内核探针（`OBS-04`）与元监控隔离（`OBS-05`）；全集群指标汇入存储底座后，核心矛盾转为内存驻留单价、磁盘 IOPS 放大与重启恢复时间（MTTR）。现代时序引擎（Prometheus TSDB v3、Mimir、Thanos）均构建于 Facebook Gorilla 块编码 [[1]](https://www.vldb.org/pvldb/vol8/p1816-teller.pdf) 与 LSM-Tree 不可变块归并之上 [[2]](https://web.archive.org/web/20211221235159/https://fabxc.org/tsdb/) [[21]](https://doi.org/10.1007/s002360050048)：
+本篇开启全书第三维度高基数与存储引擎。前五篇解决了统计保真（`OBS-01`）、埋点传播（`OBS-02`）、网关背压（`OBS-03`）、内核探针（`OBS-04`）与元监控隔离（`OBS-05`）；全集群指标汇入存储底座后，核心矛盾转为内存驻留单价、磁盘 IOPS 放大与重启恢复时间（MTTR）。现代时序引擎（Prometheus TSDB v3、Mimir、Thanos）均构建于 Facebook Gorilla 块编码 [[1]](https://www.vldb.org/pvldb/vol8/p1816-teller.pdf) 与 LSM-Tree 不可变块归并之上 [[2]](https://web.archive.org/web/20220205173824/https://fabxc.org/tsdb/) [[21]](https://doi.org/10.1007/s002360050048)：
 
 1. **Gorilla 靠周期采样的时间规律性与相邻浮点局部性压掉九成体积**：原始元组 `(int64 ts, float64 val)` 占 `16 B`（`128 bit`）。固定 `15 s` 拉取下，`96%` 样本二阶时间差 $`D = 0`$（写 `1 bit`），论文统计约 `51%` 的值与前值相同（写 `1 bit`）[[1]](https://www.vldb.org/pvldb/vol8/p1816-teller.pdf)；本书按 `59%` 同值、变化值均摊 `22 bit` 拟合出均摊 `10.93 bit`（`1.366 B/sample`，压缩比 `11.71x`），对上论文 `1.37 B/点`、约 `12x` 的总体结果；混入毫秒抖动与高熵尾数后膨胀至 `9.125 B/sample`（放大 `6.68x`）。
 2. **TSDB v3 用「单尾块驻堆 + 封口块 `mmap` + 指数级块归并」卸掉 Go GC 负担**：近 `2–3 h` 写入落入内存 Head，每条 `memSeries` 在堆内仅留当前未满 `120` 点的活跃 XOR 尾块 [[8]](https://ganeshvernekar.com/blog/prometheus-tsdb-the-head-block/)（尾块本身只有一两百字节，单序列常驻堆连同标签与索引按估算约 `3,072 B` [[22]](https://www.robustperception.io/how-much-ram-does-prometheus-2-x-need-for-cardinality-and-ingestion/)）；满 `120` 点即刷入 `chunks_head/` 交内核页缓存托管 [[10]](https://ganeshvernekar.com/blog/prometheus-tsdb-mmapping-head-chunks-from-disk/)，满 `3 h` 切出 `2h` 块并按 `2h → 6h → 18h → 54h` 流式归并 [[13]](https://ganeshvernekar.com/blog/prometheus-tsdb-compaction-and-retention/)。
@@ -95,7 +95,7 @@ $ python3 tools/arith.py gorilla 10000000 15 59 96 22
 
 ## 第 2 章 · Prometheus TSDB v3 存储架构：`2h` Head 内存块、`chunks_head` 映射与块合并
 
-Prometheus 1.x 的存储（原文称 V2 存储）按序列单建文件，百万序列加 Pod 轮转（Series Churn）会耗尽随机 IOPS 与 inode [[2]](https://web.archive.org/web/20211221235159/https://fabxc.org/tsdb/)。TSDB v3 改用类 LSM-Tree [[21]](https://doi.org/10.1007/s002360050048) 的时间分区不可变块架构 [[2]](https://web.archive.org/web/20211221235159/https://fabxc.org/tsdb/) [[3]](https://prometheus.io/docs/prometheus/latest/storage/)：所有近期写入由单个内存 Head Block 吸收、磁盘仅顺序写 WAL，每 `2 h` 冻结为只读块并由后台流式归并。
+Prometheus 1.x 的存储（原文称 V2 存储）按序列单建文件，百万序列加 Pod 轮转（Series Churn）会耗尽随机 IOPS 与 inode [[2]](https://web.archive.org/web/20220205173824/https://fabxc.org/tsdb/)。TSDB v3 改用类 LSM-Tree [[21]](https://doi.org/10.1007/s002360050048) 的时间分区不可变块架构 [[2]](https://web.archive.org/web/20220205173824/https://fabxc.org/tsdb/) [[3]](https://prometheus.io/docs/prometheus/latest/storage/)：所有近期写入由单个内存 Head Block 吸收、磁盘仅顺序写 WAL，每 `2 h` 冻结为只读块并由后台流式归并。
 
 ![Head 仅留活跃尾块驻堆，满 120 点即转储 mmap](assets/06-tsdb-gorilla-internals/fig-03.svg)
 
@@ -134,9 +134,9 @@ data/01J9Z8K4M2N6P8Q0R2S4T6V8W0/          # 不可变时间块目录 ([00:00, 02
 
 ## 第 3 章 · 倒排索引（Postings）解剖：微秒级有序整数求交 vs 未锚定正则缺页风暴
 
-把单样本压缩到 `1.366 B` 解决了顺序追加与容量问题，但监控查询从来不按固定主键读取单条序列，而是按任意多维标签组合做切片聚合——例如在 `10,000,000` 条序列中瞬间捞出 `{app="api", cluster="us-east-1", status=~"5.."}` 命中的 `240` 条时间线。若像早期关系型表那样建联合二级索引 `(app, cluster, status)`，一旦查询漏掉最左前缀 `app`（例如查全集群所有 `{status="503"}`），联合索引立即失效并退化为千万行全表扫描；Prometheus 1.x 基于 LevelDB 的索引也缺少可扩展的多标签组合查询能力 [[2]](https://web.archive.org/web/20211221235159/https://fabxc.org/tsdb/)。
+把单样本压缩到 `1.366 B` 解决了顺序追加与容量问题，但监控查询从来不按固定主键读取单条序列，而是按任意多维标签组合做切片聚合——例如在 `10,000,000` 条序列中瞬间捞出 `{app="api", cluster="us-east-1", status=~"5.."}` 命中的 `240` 条时间线。若像早期关系型表那样建联合二级索引 `(app, cluster, status)`，一旦查询漏掉最左前缀 `app`（例如查全集群所有 `{status="503"}`），联合索引立即失效并退化为千万行全表扫描；Prometheus 1.x 基于 LevelDB 的索引也缺少可扩展的多标签组合查询能力 [[2]](https://web.archive.org/web/20220205173824/https://fabxc.org/tsdb/)。
 
-Prometheus TSDB 借鉴全文检索的倒排索引思路（把序列当文档、标签对当词），在内存 Head 与每个持久化块的 `index` 文件中内置了一套面向定长整数 ID 的倒排索引（Inverted Index / Postings）[[2]](https://web.archive.org/web/20211221235159/https://fabxc.org/tsdb/) [[5]](https://github.com/prometheus/prometheus/blob/main/tsdb/docs/format/index.md)。
+Prometheus TSDB 借鉴全文检索的倒排索引思路（把序列当文档、标签对当词），在内存 Head 与每个持久化块的 `index` 文件中内置了一套面向定长整数 ID 的倒排索引（Inverted Index / Postings）[[2]](https://web.archive.org/web/20220205173824/https://fabxc.org/tsdb/) [[5]](https://github.com/prometheus/prometheus/blob/main/tsdb/docs/format/index.md)。
 
 ![磁盘块 index 四层结构把标签交集压进微秒级](assets/06-tsdb-gorilla-internals/fig-05.svg)
 
@@ -152,7 +152,7 @@ Prometheus TSDB 借鉴全文检索的倒排索引思路（把序列当文档、�
    - 全块所有序列的全集链表记为特殊键 `("", "")`（All Postings，供取反匹配器 `!=` 与 `!~` 做差集运算）。
 4. **倒排偏移目录层（Postings Offset Table & Label Index）**：位于文件尾部，记录每个 `(name, value)` 对应的倒排链表在文件中的起始偏移。为省内存，Prometheus 启动加载磁盘块时只把偏移目录的稀疏采样键（每个标签名下每 `32` 个值抽一个锚点，并保留首末值）读进内存，单次精确查表先在内存锚点二分定位 `4 KiB` 页，再在 `mmap` 页内顺序扫几十字节即可拿到目标 `Postings` 切片 [[11]](https://ganeshvernekar.com/blog/prometheus-tsdb-persistent-block-and-its-index/)。
 
-有了严格升序排列的 `32-bit SeriesRef` 定长数组，多标签组合查询在引擎内部（`tsdb/index/postings.go`）就化简成了教科书级的有序整数归并（Sorted Integer Set Operations）[[2]](https://web.archive.org/web/20211221235159/https://fabxc.org/tsdb/) [[12]](https://ganeshvernekar.com/blog/prometheus-tsdb-queries/)：
+有了严格升序排列的 `32-bit SeriesRef` 定长数组，多标签组合查询在引擎内部（`tsdb/index/postings.go`）就化简成了教科书级的有序整数归并（Sorted Integer Set Operations）[[2]](https://web.archive.org/web/20220205173824/https://fabxc.org/tsdb/) [[12]](https://ganeshvernekar.com/blog/prometheus-tsdb-queries/)：
 
 - **交集（`Intersect`，对应多标签逗号与运算 `,`）**：维护多个游标，每次取当前最大值 `target`，其余游标用双指针步进（或二分跳跃 `Seek(target)`）追平。两条分别长 $`M_1 = 15{,}000`$ 与 $`M_2 = 3{,}200`$ 的 `4 B` 整数数组在 CPU L1/L2 Cache 中顺序扫描，零字符串解码、零内存分配，时间复杂度 $`O(M_1 + M_2)`$（当长度悬殊时靠 `Seek` 逼近 $`O(M_{\min}\log M_{\max})`$），耗时在数十微秒量级（本书估算，约 `20–80 μs`）。
 - **并集（`Merge`，对应有限枚举正则 `status=~"500|502|504"`）**：最小堆多路归并去重。Prometheus 的 `FastRegexMatcher` 优化器（`model/labels/regexp.go`，基于 Go `regexp/syntax` 解析树做静态分析）在解析 `status=~"500|502|504"` 这类字面量枚举（至多 `256` 个）时，会自动将其改写为多条精确查表再做 `Merge` 并集，然后再与 `app="api"` 求 `Intersect` 交集。
@@ -261,7 +261,7 @@ promtool tsdb analyze /prometheus/data 01J9Z8K4M2N6P8Q0R2S4T6V8W0 --limit=15
 
 [1] Tuomas Pelkonen, Scott Franklin, Justin Teller, Paul Cavallaro, Qi Huang, Justin Meza & Kaushik Veeraraghavan. Gorilla: A Fast, Scalable, In-Memory Time Series Database. Proceedings of the VLDB Endowment, Vol. 8, No. 12, pp. 1816–1827 (2015) [https://www.vldb.org/pvldb/vol8/p1816-teller.pdf](https://www.vldb.org/pvldb/vol8/p1816-teller.pdf)
 
-[2] Fabian Reinartz. Writing a Time Series Database from Scratch (2017) [https://web.archive.org/web/20211221235159/https://fabxc.org/tsdb/](https://web.archive.org/web/20211221235159/https://fabxc.org/tsdb/)
+[2] Fabian Reinartz. Writing a Time Series Database from Scratch (2017) [https://web.archive.org/web/20220205173824/https://fabxc.org/tsdb/](https://web.archive.org/web/20220205173824/https://fabxc.org/tsdb/)
 
 [3] Prometheus Authors. Prometheus Storage Documentation — Operational Aspects, On-Disk Layout & Right-Sizing (2024) [https://prometheus.io/docs/prometheus/latest/storage/](https://prometheus.io/docs/prometheus/latest/storage/)
 

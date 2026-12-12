@@ -112,7 +112,7 @@ columnar 20.00 TB ($460.00/mo), raw cross-AZ $3,000.00/mo, ZSTD total $660.00/mo
 四家大规模互联网企业的公开迁移报告印证了列式收益：
 - **【公开事故】Uber（每个区域 `20+` 套 ELK 集群迁 ClickHouse，2021 年工程博客）**[[4]](https://www.uber.com/us/en/blog/logging/)：用无固定 Schema 的 ClickHouse 集群（`ReplicatedMergeTable` 双副本 + 类型化键值数组列 + 针对 `5%` 高频查询字段的自适应物化列）替代每个区域 `20+` 套 Elasticsearch 集群与 `50+` 条 Logstash 管道，获得 `3x–30x` 压缩比，单节点吞吐达 `300,000 logs/s`（约 ES 的 `10x`）。
 - **【公开事故】Cloudflare（`6,000,000 req/s` HTTP 分析管道，2018 年工程博客）**[[5]](https://blog.cloudflare.com/http-analytics-for-6m-requests-per-second-using-clickhouse/)：把 2014 年起基于 Citus（PostgreSQL）的 HTTP 分析管道换成 ClickHouse：每秒 `600 万` 请求的日志由 Go 消费者解析、提取 `100+` 个字段，写入 `36` 节点三副本 ClickHouse 集群，由物化视图生成聚合；全部管道合计平均每秒写入约 `1,100 万` 行。
-- **【公开事故·媒体报道】Shopee（分布式链路与观测列存演进，ClickHouse 官方用户案例）**[[6]](https://clickhouse.com/blog/seeing-the-big-picture-shopees-journey-to-distributed-tracing-with-clickhouse)：将大规模分布式链路追踪迁至 ClickHouse 后，在 SSD 上对超 `300 亿` 行数据按 `trace_id` 检索可在秒级返回。
+- **【厂商公告】Shopee（分布式链路与观测列存演进，ClickHouse 官方用户案例）**[[6]](https://clickhouse.com/blog/seeing-the-big-picture-shopees-journey-to-distributed-tracing-with-clickhouse)：将大规模分布式链路追踪迁至 ClickHouse 后，在 SSD 上对超 `300 亿` 行数据按 `trace_id` 检索可在秒级返回。
 - **【公开事故】eBay（每分钟 `10 亿` 事件 OLAP 迁 ClickHouse，2020 年工程博客）**[[7]](https://innovation.ebayinc.com/stories/ou-online-analytical-processing/)：将每分钟约 `10 亿` 条应用健康事件的实时分析管线从 Apache Druid 迁至 Kubernetes 上的 ClickHouse（配合分片与物化视图），基础设施规模缩减逾 `90%`。
 
 ---

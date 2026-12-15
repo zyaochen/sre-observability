@@ -68,7 +68,7 @@
 
 ## 与我其他系列的分工
 
-本书是八卷 SRE 工程书系中的可观测性卷（`SRE-Observability`），与其他七卷及大模型/GPU 系列严格错位、互为外链：
+本书是十一卷 SRE 工程书系中的可观测性卷（`SRE-Observability`），与其他十卷及大模型/GPU 系列严格错位、互为外链：
 
 | 主题 | 在这里（`SRE-Observability`） | 在别处 |
 |---|---|---|
@@ -79,6 +79,9 @@
 | 零信任 mTLS/PKI、KMS 密钥体系、Linux/K8s 运行时防线、供应链 SLSA 与机密计算 | 只覆盖遥测敏感字段脱敏、TLS 明文 uprobe 采集边界与带外元监控最小权限通道 | [SRE-Security](https://zyaochen.github.io/sre-security/) |
 | 限流、弃载、重试、熔断、自动扩缩、配置推送、渐进发布、功率封顶与全局切流的运行时控制 | OBS-07、OBS-16 只讲采集侧限流护栏与变更感知定界，弃载、金丝雀判定与自动回滚控制器外链 | [SRE-Control](https://zyaochen.github.io/sre-control/) |
 | 供电链、UPS 与柴发、制冷与热余量、物理故障域、硬件故障率与维修闭环 | OBS-05、OBS-18 只讲监控自身的独立故障域与硬件遥测采集，机房供电、制冷与硬件故障率外链 | [SRE-Facility](https://zyaochen.github.io/sre-facility/) |
+| GPU 算力池化、万卡训练容错、在线推理显存与 PD 分离、模型网关与 Agent 防失控 | OBS-18、OBS-19 聚焦 DCGM 与 GenAI 遥测采集规范，训练调度、推理引擎运维与 FinOps 决策外链 | [SRE-AI Infra](https://zyaochen.github.io/sre-ai-infra/) |
+| JVM/Go/Python/Node.js 内存与 GC、进程内并发、客户端 SDK 与单进程活体取证 | OBS-03、OBS-14 聚焦集群级持续剖析平台与采集管线，单故障进程活体安全取证外链 | [SRE-Runtime](https://zyaochen.github.io/sre-runtime/) |
+| IaC 状态与漂移、CI/CD 交付流水线、多集群治理、混沌工程与区域级冷启动 | OBS-16 聚焦变更感知定界，交付平台、多集群控制面与全栈冷启动自举外链 | [SRE-Platform](https://zyaochen.github.io/sre-platform/) |
 | GPU 体系结构、CUDA 算子优化、vLLM/SGLang 推理引擎内部页表与 AIOps Agent 架构 | OBS-18、OBS-19 专讲 DCGM 硬件/通信遥测、慢卡定位、流式 TTFT/TPOT 与 GenAI 追踪规范 | [从 0 开始 GPU 优化](https://zyaochen.github.io/zero-to-gpu/)、[从 0 开始 vLLM](https://zyaochen.github.io/zero-to-vllm/)、[从 0 开始 SGLang](https://zyaochen.github.io/zero-to-sglang/)、[LLM 系列](https://zyaochen.github.io/llm-atlas/) |
 
 ## 限制

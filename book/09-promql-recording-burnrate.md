@@ -1,25 +1,21 @@
 # OBS-09｜时序与高基数｜时序查询算术与慢查询治理：rate/increase 窗口盲区、子查询扫描放大、Recording Rule 分层与规则评估延迟
 
-> **一句话**：分布式时序底座把亿级序列存进廉价对象存储，但错误的 PromQL 求导窗口、细步长嵌套子查询与串行阻塞的规则组，随时能在故障现场令告警变为空集假绿灯、把 Querier 扫至 OOM，或让紧急呼起静默延迟数分钟；驾驭时序查询引擎的核心，是严守 `range ≥ 4 × scrape_interval` 底线、厘清 `StaleNaN` 与 `5 m` 回溯窗边界、用三级 Recording Rule 压缩扫描量 `100x`～`2000x`、落地长短双窗多燃烧率与门告警，并将快慢规则组物理拆离。
->
-> 🎯 **这篇文档解决什么问题**：线上底座容量充裕，值班却常踩五类查询评估陷阱：抓取间隔调至 `30 s`～`60 s` 后沿用 `rate(x[1m])`，单次丢包即令告警返回空向量；误用 `irate(x[5m])` 抹平跨周期错误尖峰，或用 `increase()` 统计低频失败算出 `1.333` 小数；看板写 `[1h:10s]` 子查询触发 `360` 次求值、累计在 `360,000,000`（`360M`）个窗口样本上重复计算，拖慢甚至打崩 Querier；SLO 告警因单 `1 h` 窗口在止血后拖尾卡死 `51.36 min`；将耗时 `145 s` 的重聚合与紧急告警混编入 `60 s` 规则组，串行排队跳过周期令雪崩晚报超 `3 min`。本篇从 PromQL 源码给出推导、复算与治理规范。
->
-> 使用方式：第 1 章推导 `rate`、`irate`、`increase` 与 `anchored` 修饰符的外推算术及 `4x` 窗口铁律；第 2 章拆解 `0x7ff0000000000002`（`StaleNaN`）与子查询 `360x` 放大；第 3 章用 `tools/arith.py recording_speedup` 核算 `level:metric:operations` 三级预聚合；第 4 章用 `tools/arith.py burn_alert` 推导 `99.9%` SLO 多窗口燃烧率矩阵；第 5 章剖析 Ruler 串行延迟与 `queries.active` 取证；排障直翻第 6 章 12 项量化 Runbook。参数核对于 Prometheus v2.55、Mimir v2.14 与 VictoriaMetrics v1.106（2026 年 12 月）。
+> 分布式时序系统虽能承载亿级序列，但错误的 PromQL 求导窗口、细步长嵌套子查询与串行阻塞的规则组，仍会导致告警返回空集、Querier 计算过载或紧急呼起静默延迟数分钟。本文以 Prometheus v2.55、Mimir v2.14 与 VictoriaMetrics v1.106 为基准，拆解 `rate/increase` 四倍窗口规则、`StaleNaN` 与子查询放大、三级 Recording Rule 预聚合、长短双窗多燃烧率告警及快慢规则组物理隔离。
 
-## 导读 · 先给结论
+## 核心结论
 
-- **`rate()` 与 `increase()` 硬性要求窗口内至少含 `2` 个样本，须满足 $`\text{range} \ge 4 \times \text{scrape\_interval}`$**。`30 s` 抓取配 `[1m]`（`2x`）时，单次丢包加 `1 s` 抖动即令 `[60 s, 120 s]` 仅剩 `1` 点而输出空向量 [[2]](https://prometheus.io/docs/prometheus/latest/querying/functions/) [[4]](https://www.robustperception.io/what-range-should-i-use-with-rate/)。须锁死 `15 s` 配 `≥ 1 m`、`30 s` 配 `≥ 2 m`（`120 s`）、`60 s` 配 `≥ 4 m`（`240 s`）；告警禁用仅取末尾 `2` 点的 `irate()` [[5]](https://www.robustperception.io/irate-graphs-are-better-graphs/)；低频计数可用 Prometheus 3.7 起实验性的 `increase(x[1m] anchored)`（需 `--enable-feature=promql-extended-range-selectors`，v2.55 没有）消除 `60 / 45 = 1.333x` 外推小数还原整数 `1` [[1]](https://prometheus.io/docs/prometheus/latest/querying/basics/)。
-- **瞬时查询默认回溯 `5 m`（`--query.lookback-delta`），子查询 `[1h:10s]` 触发 `360` 次求值与 `30x` 重复扫描**。优雅下线写入 `0x7ff0000000000002`（`StaleNaN`）秒级截断，意外断流则残留 `5 m` 幽灵值 [[7]](https://prometheus.io/docs/prometheus/latest/querying/basics/#staleness) [[8]](https://github.com/prometheus/prometheus/blob/v2.55.0/model/value/value.go)。`50,000` 条序列套 `[1h:10s]` 求 `rate(x[5m])` 累计要在 `360,000,000`（`360M`）个窗口样本上计算（较 `12,000,000` 原始点放大 `30x`）；`--query.max-samples`（默认 `50M`）按同时驻留内存的样本计，这类查询在 v2.55 峰值约 `18.5M`，不会触发熔断，代价落在 CPU 与延迟上 [[9]](https://prometheus.io/docs/prometheus/latest/querying/examples/#subquery) [[10]](https://prometheus.io/docs/prometheus/latest/command-line/prometheus/)。
-- **按 `level:metric:operations` 构建三级 Recording Rule 可将 `24 h` 扫描压缩 `100x`～`2000x`**。`200,000` 条 `15 s` 原始序列按 `60 s` 聚合为 `1,600` 条命名空间序列，`24 h` 扫点从 `1,152,000,000`（`1.152B`）降至 `2,304,000`（加速 `500.0x`）；再收敛至 `400` 条 SLO 序列仅扫 `576,000` 点（加速 `2000.0x`）[[11]](https://prometheus.io/docs/practices/rules/)。须独立保存分子分母速率与 `le` 桶 [[13]](https://prometheus.io/docs/practices/histograms/)。
+- **`rate()` 与 `increase()` 硬性要求窗口内至少含 `2` 个样本，须满足 $`\text{range} \ge 4 \times \text{scrape\_interval}`$**。`30 s` 抓取配 `[1m]`（`2x`）时，单次丢包加 `1 s` 抖动即令 `[60 s, 120 s]` 仅剩 `1` 点而输出空向量 [[2]](https://prometheus.io/docs/prometheus/latest/querying/functions/) [[4]](https://www.robustperception.io/what-range-should-i-use-with-rate/)。生产应锁死 `15 s` 配 `≥ 1 m`、`30 s` 配 `≥ 2 m`（`120 s`）、`60 s` 配 `≥ 4 m`（`240 s`），且告警禁用仅取末尾 `2` 点的 `irate()` [[5]](https://www.robustperception.io/irate-graphs-are-better-graphs/)。低频计数可用 Prometheus 3.7 起实验性的 `increase(x[1m] anchored)`（需开 `promql-extended-range-selectors`，v2.55 无此项）消除 `60 / 45 = 1.333x` 外推小数还原整数 `1` [[1]](https://prometheus.io/docs/prometheus/latest/querying/basics/)。
+- **瞬时查询默认回溯 `5 m`（`--query.lookback-delta`），子查询 `[1h:10s]` 触发 `360` 次求值与 `30x` 重复计算**。优雅下线写入 `0x7ff0000000000002`（`StaleNaN`）秒级截断，意外断流则残留 `5 m` 旧值 [[7]](https://prometheus.io/docs/prometheus/latest/querying/basics/#staleness) [[8]](https://github.com/prometheus/prometheus/blob/v2.55.0/model/value/value.go)。`50,000` 条序列套 `[1h:10s]` 求 `rate(x[5m])` 累计在 `360,000,000`（`360M`）个窗口样本上计算（较 `12,000,000` 原始点放大 `30x`）。`--query.max-samples`（默认 `50M`）按同时驻留内存的样本计，v2.55 峰值约 `18.5M`，不会触发熔断，代价落在 CPU 与延迟上 [[9]](https://prometheus.io/docs/prometheus/latest/querying/examples/#subquery) [[10]](https://prometheus.io/docs/prometheus/latest/command-line/prometheus/)。
+- **按 `level:metric:operations` 构建三级 Recording Rule 可将 `24 h` 扫描压缩 `100x`～`2000x`**。`200,000` 条 `15 s` 原始序列按 `60 s` 聚合为 `1,600` 条命名空间序列，`24 h` 扫点从 `1,152,000,000`（`1.152B`）降至 `2,304,000`（加速 `500.0x`）。再收敛至 `400` 条 SLO 序列仅扫 `576,000` 点（加速 `2000.0x`）[[11]](https://prometheus.io/docs/practices/rules/)，且须独立保存分子分母速率与 `le` 桶 [[13]](https://prometheus.io/docs/practices/histograms/)。
 - **`99.9%` `30 d` SLO（预算 `43.2 min`）须采用长短双窗（`1/12` 比例）多燃烧率与门（AND）告警**。Tier 1（`1 h + 5 m`，`14.4x`，耗 `2.00%` 预算）在 `100x`（`10%` 错误率）下 `8.64 min` 呼起，止血后 `4.28 min` 复位，消除单 `1 h` 窗 `51.36 min` 拖尾；配合 Tier 2（`6 h + 30 m`，`6x`）与 Tier 3（`3 d + 6 h`，`1x`）覆盖慢渗漏 [[14]](https://sre.google/workbook/alerting-on-slos/)。
-- **Ruler 组内严格串行执行，`last_duration > interval` 会漏轮并静默推迟 Page 告警** [[17]](https://github.com/prometheus/prometheus/blob/v2.55.0/rules/group.go) [[18]](https://grafana.com/docs/mimir/latest/references/architecture/components/ruler/)；须将直读预聚合的 `30 s` 告警组（`< 0.2 s`）与 `60 s` 重聚合组拆离，启用 `queries.active` 与查询日志治理慢查询 [[20]](https://prometheus.io/docs/guides/query-log/) [[21]](https://github.com/prometheus/prometheus/blob/v2.55.0/promql/query_logger.go)。
+- **Ruler 组内默认按序串行执行，`last_duration > interval` 会漏轮并静默推迟 Page 告警** [[17]](https://github.com/prometheus/prometheus/blob/v2.55.0/rules/group.go) [[18]](https://grafana.com/docs/mimir/latest/references/architecture/components/ruler/)。生产须将直读预聚合的 `30 s` 告警组（`< 0.2 s`）与 `60 s` 重聚合组拆离，并启用 `queries.active` 与查询日志治理慢查询 [[20]](https://prometheus.io/docs/guides/query-log/) [[21]](https://github.com/prometheus/prometheus/blob/v2.55.0/promql/query_logger.go)。
 
-四个工程维度在本篇落点：信号保真与口径校平 `4x` 求导窗、外推系数、`StaleNaN` 与双窗燃烧率；采集背压与隔离靠快慢拆组、`rule_query_offset` 与 `50M` 熔断护住告警面；高基数与存储引擎借分层预聚合剥离动态标签并消除 `30x` 重复解码；信噪比与单位成本剔除毛刺误报、恢复拖尾与高耗慢规则。
+四个工程维度在本篇落点：信号保真与口径校平 `4x` 求导窗、外推系数、`StaleNaN` 与双窗燃烧率；采集背压与隔离靠快慢拆组、`rule_query_offset` 与 `50M` 熔断护住告警面；高基数与存储引擎借分层预聚合剥离动态标签并消除 `30x` 重复计算；信噪比与单位成本剔除毛刺误报、恢复拖尾与高耗慢规则。
 
 | 章节 | 回答的线上核心问题 | 关键机制与量化指标 | 首选核查工具或命令 |
 |---|---|---|---|
-| 第 1 章 · 求导算术与窗口盲区 | 为何 `rate[1m]` 偶发空集漏报、`irate` 漏掉尖峰、`increase` 冒出 `1.333`？ | `range ≥ 4x` 铁律、外推比 `1.333x`、`anchored` 修饰符 | `promql/functions.go` 边界复算 |
-| 第 2 章 · 陈旧度与子查询爆炸 | 断流为何残留 `5 m` 幽灵值？`[1h:10s]` 如何扫出 `360M` 样本打崩 Querier？ | `0x7ff0000000000002`、`360` 次求值、`50M` 上限 | `--query.lookback-delta`、`max-samples` |
+| 第 1 章 · 求导算术与窗口盲区 | 为何 `rate[1m]` 偶发空集漏报、`irate` 漏掉尖峰、`increase` 冒出 `1.333`？ | `range ≥ 4x` 规则、外推比 `1.333x`、`anchored` 修饰符 | `promql/functions.go` 边界复算 |
+| 第 2 章 · 陈旧度与子查询爆炸 | 断流为何残留 `5 m` 旧值？`[1h:10s]` 如何扫出 `360M` 样本打崩 Querier？ | `0x7ff0000000000002`、`360` 次求值、`50M` 上限 | `--query.lookback-delta`、`max-samples` |
 | 第 3 章 · 分层预聚合金字塔 | 如何把 `24 h` 看板扫点从 `1.152B` 压至 `576,000` 点且不毁分位数口径？ | `level:metric:operations`、`500.0x`～`2000.0x` | `tools/arith.py recording_speedup` |
 | 第 4 章 · 多窗口多燃烧率算术 | 怎样在 `8.64 min` 抓出 `100x` 雪崩并在止血后 `4.28 min` 内消警？ | `1h+5m` `14.4x`、`6h+30m` `6x`、`3d+6h` `1x` | `tools/arith.py burn_alert` |
 | 第 5–6 章 · 评估延迟与慢查询治理 | 重规则如何静默阻塞同组 Page 告警？Querier OOM 后怎样秒抓元凶？ | `iterations_missed_total`、`queries.active` | 第 6 章 12 项量化 Runbook |
@@ -30,9 +26,9 @@
 
 在 [OBS-01](./01-telemetry-math-histograms.md) 中我们从奈奎斯特采样定理证明过，周期性拉取是对连续业务计数的离散快照；进入 PromQL 求值阶段，引擎只能截取 `[t - d, t]` 闭区间内的离散样本做差分与线性边界外推 [[1]](https://prometheus.io/docs/prometheus/latest/querying/basics/) [[3]](https://github.com/prometheus/prometheus/blob/v2.55.0/promql/functions.go)。线上不少「故障已发而告警静默」或「低频失败对不上日志」的悬案，源于违背了 `promql/functions.go` 的底层约束。
 
-### 1.1 【示意】`rate(x[1m])` 空向量陷阱与 `range ≥ 4 × scrape_interval` 铁律
+### 1.1 【示意】`rate(x[1m])` 空向量陷阱与 `range ≥ 4 × scrape_interval` 规则
 
-不少团队将 `scrape_interval` 调至 `30 s` 或 `60 s` 省存储后，仍在告警里写 `rate(http_requests_total{status=~"5.."}[1m]) > 10`。平峰期曲线看似正常，一旦发生单次 TCP 超时或 GC 卡顿，告警便在故障现场瞬间归为空集。查看 Prometheus v2.55 `promql/functions.go` 的 `extrapolatedRate` 实现 [[3]](https://github.com/prometheus/prometheus/blob/v2.55.0/promql/functions.go)：
+不少团队将 `scrape_interval` 调至 `30 s` 或 `60 s` 省存储后，仍在告警里写 `rate(http_requests_total{status=~"5.."}[1m]) > 10`。平峰期曲线看似正常，一旦发生单次 TCP 超时或 GC 卡顿，告警便在故障现场退化为空集。查看 Prometheus v2.55 `promql/functions.go` 的 `extrapolatedRate` 实现 [[3]](https://github.com/prometheus/prometheus/blob/v2.55.0/promql/functions.go)：
 
 ```go
 // prometheus/promql/functions.go: extrapolatedRate 核心前置判据（v2.55 原文是 switch 的 default 分支，此处为等价简化）
@@ -46,7 +42,7 @@ if len(samples.Floats) < 2 {
 
 ![采集周期 30 s 配 1 m 窗口时单次丢包即令 rate 返回空集](assets/09-promql-recording-burnrate/fig-01.svg)
 
-对照 `fig-01` 的 `0`～`180 s` 时间轴，推演 `scrape_interval = 30 s` 下单次网络抖动如何击穿 `[1m]`（`2x`）窗口：
+对照 `fig-01` 的 `0`～`180 s` 时间轴，推演 `scrape_interval = 30 s` 下单次网络抖动如何使 `[1m]`（`2x`）窗口失效：
 
 1. **稳态采样**：`0 s`、`30 s`、`60 s`（色块跨度 `0`～`8 s`、`30`～`38 s`、`60`～`68 s`）正常落盘，后续 `150 s`（`150`～`158 s`）恢复稳态。
 2. **单次丢包与抖动**：`90 s` 抓取超时丢包（`86`～`96 s` 虚线块）；`120 s` 抓取因 `1 s` 延迟于 `121 s`（`121`～`129 s`）才落盘。
@@ -55,29 +51,29 @@ if len(samples.Floats) < 2 {
    - **合规窗口 `[2m]`（`4x`，截取 `0..120 s`）**：稳含 `0 s`、`30 s`、`60 s` 共 `3` 点（`≥ 2`），正常外推求导 [[4]](https://www.robustperception.io/what-range-should-i-use-with-rate/)。
    - **低频采集（`60 s`）**：云账单网关或硬件巡检等 `60 s` 抓取目标，范围窗口须配 `≥ 4 m`（`240 s`）。
 
-由此立下全集群 PromQL 第一条门禁公式——四倍抓取周期准则 [[4]](https://www.robustperception.io/what-range-should-i-use-with-rate/)：
+由此立下全集群 PromQL 第一条门禁公式（四倍抓取周期准则）[[4]](https://www.robustperception.io/what-range-should-i-use-with-rate/)：
 
 $$\text{range\_window} \ge 4 \times \text{scrape\_interval}$$
 
-`4x` 裕量按 [[4]](https://www.robustperception.io/what-range-should-i-use-with-rate/) 的推演得来：凑够两个样本要 `1x`，最近一两次抓取可能尚未写入要放到约 `3x`，再容忍一次抓取失败到约 `4x`（`15 s` 配 `≥ 1 m`，`30 s` 配 `≥ 2 m`，`60 s` 配 `≥ 4 m`）。
+`4x` 裕量按 [[4]](https://www.robustperception.io/what-range-should-i-use-with-rate/) 的推演得来：凑够两个样本要 `1x`，最近一两次抓取可能尚未写入需放到约 `3x`，再容忍一次抓取失败即到 `4x`（`15 s` 配 `≥ 1 m`，`30 s` 配 `≥ 2 m`，`60 s` 配 `≥ 4 m`）。
 
 ### 1.2 `extrapolatedRate` 外推公式、`1.333` 小数与 `irate` 吞尖峰陷阱
 
-为何只报错 `1` 次的低频任务，`increase(job_failures_total[1m])` 算出 `1.333`？为何把 `rate(x[5m])` 换成 `irate(x[5m])` 后反而漏掉 `5 s` 错误洪峰？拆解 `extrapolatedRate` [[3]](https://github.com/prometheus/prometheus/blob/v2.55.0/promql/functions.go)：设求值窗 $`[T_{\text{start}},\, T_{\text{end}}]`$（宽 $`W`$）捕获 $`n`$ 个已补偿 Counter Reset 的样本 $`(t_1, v_1), \dots, (t_n, v_n)`$，首尾净增量 $`\Delta v = v_n - v_1`$，样本跨度 $`t_n - t_1`$，平均间隔 $`\bar{d} = (t_n - t_1)/(n - 1)`$。当首尾点距窗口边界均不超过 $`1.1 \times \bar{d}`$ 时，引擎将变化率线性外推至整窗宽度 $`W`$（超过 $`1.1 \times \bar{d}`$ 仅延伸 $`0.5 \times \bar{d}`$，刚初始化时截断于零点 `durationToZero`）：
+为何只报错 `1` 次的低频任务，`increase(job_failures_total[1m])` 算出 `1.333`？为何把 `rate(x[5m])` 换成 `irate(x[5m])` 后反而漏掉 `5 s` 错误洪峰？拆解 `extrapolatedRate` [[3]](https://github.com/prometheus/prometheus/blob/v2.55.0/promql/functions.go)：设求值窗 $`[T_{\text{start}},\, T_{\text{end}}]`$（宽 $`W`$）捕获 $`n`$ 个已补偿 Counter Reset 的样本 $`(t_1, v_1), \dots, (t_n, v_n)`$。记首尾净增量 $`\Delta v = v_n - v_1`$，样本跨度 $`t_n - t_1`$，平均间隔 $`\bar{d} = (t_n - t_1)/(n - 1)`$。当首尾点距窗口边界均不超过 $`1.1 \times \bar{d}`$ 时，引擎将变化率线性外推至整窗宽度 $`W`$；超过该阈值则仅延伸 $`0.5 \times \bar{d}`$，刚初始化时截断于零点 `durationToZero`：
 
 $$\text{increase}(v[W]) = \Delta v \times \frac{W}{t_n - t_1}, \qquad \text{rate}(v[W]) = \frac{\text{increase}(v[W])}{W} = \frac{\Delta v}{t_n - t_1}$$
 
-代入 `15 s` 抓取配 `W = 1 m`（`60 s`）：窗内通常落入 `4` 个样本，首尾跨度为 $`t_4 - t_1 = 45\text{ s}`$（v2.55 的范围是闭区间，求值时刻恰与抓取对齐时会落入 `5` 个样本、跨 `60 s`，不再外推）。若发生 `+1` 次失败（$`\Delta v = 1`$），乘上外推比 $`60 / 45 = \mathbf{1.333\text{x}}`$ 即输出 `1.333`（`[5m]` 窗 `20` 点跨 `285 s` 时外推比收窄为 `300 / 285 ≈ 1.0526x`）。
+代入 `15 s` 抓取配 `W = 1 m`（`60 s`）：窗内通常落入 `4` 个样本，首尾跨度 $`t_4 - t_1 = 45\text{ s}`$。v2.55 范围为闭区间，仅当求值时刻恰与抓取对齐时才会落入 `5` 个样本、跨 `60 s` 而不外推。发生 `+1` 次失败（$`\Delta v = 1`$）时，乘上外推比 $`60 / 45 = \mathbf{1.333\text{x}}`$ 即输出 `1.333`；`[5m]` 窗 `20` 点跨 `285 s` 时外推比收窄为 `300 / 285 ≈ 1.0526x`。
 
 ![rate、irate 与 anchored 修饰符在毛刺捕获与整数外推上各司其职](assets/09-promql-recording-burnrate/fig-02.svg)
 
 对照 `fig-02` 厘清三类算子边界：
 
-- **① `rate(v[5m])`（SLO 与告警首选）**：因 Counter 单调累加，窗口中间任意跨周期尖峰都会抬高终值 $`v_n`$ 并全额计入首尾差，兼顾抗抖动与不漏增量（但短尖峰会被摊薄到整窗平均） [[2]](https://prometheus.io/docs/prometheus/latest/querying/functions/)。
-- **② `irate(v[5m])`（仅取末尾 `2` 点，严禁用于告警）**：`5 m` 仅是向前寻点上限，找到后无视前序样本，永远只拿最后 `2` 点算 $`(v_n - v_{n-1})/(t_n - t_{n-1})`$ [[5]](https://www.robustperception.io/irate-graphs-are-better-graphs/)。若 `15 s` 抓取配 `60 s` 规则评估，第 `10 s`～`20 s` 爆发 `5,000` 次报错、第 `45 s`～`60 s` 归零，`60 s` 求值的 `irate` 只看末两点得出 `0`，前序尖峰被彻底抹平。
-- **③ `increase(v[1m] anchored)`（补前驱点还原精确整数）**：Prometheus 从未提供 `xincrease()` / `xrate()`（v2.55 也没有）；Prometheus 3.7 起开启 `--enable-feature=promql-extended-range-selectors` 可用实验性的 `anchored` 修饰符 [[1]](https://prometheus.io/docs/prometheus/latest/querying/basics/)（与 VictoriaMetrics MetricsQL 默认 `increase()` 一致 [[6]](https://docs.victoriametrics.com/metricsql/)），主动向前补齐窗口左边界外的紧邻前驱点 $`(t_0, v_0)`$，免除 `1.333` 小数直接返回整数 `1`。
+- **① `rate(v[5m])`（SLO 与告警首选）**：因 Counter 单调累加，窗口中间任意跨周期尖峰都会抬高终值 $`v_n`$ 并全额计入首尾差，兼顾抗抖动与不漏增量（但短尖峰会被摊薄到整窗平均）[[2]](https://prometheus.io/docs/prometheus/latest/querying/functions/)。
+- **② `irate(v[5m])`（仅取末尾 `2` 点，严禁用于告警）**：`5 m` 仅是向前寻点上限，找到后无视前序样本，只拿最后 `2` 点算 $`(v_n - v_{n-1})/(t_n - t_{n-1})`$ [[5]](https://www.robustperception.io/irate-graphs-are-better-graphs/)。若 `15 s` 抓取配 `60 s` 规则评估，第 `10 s`～`20 s` 爆发 `5,000` 次报错、第 `45 s`～`60 s` 归零，`60 s` 求值的 `irate` 只看末两点得出 `0`，前序尖峰被抹平。
+- **③ `increase(v[1m] anchored)`（补前驱点还原精确整数）**：Prometheus 从未提供 `xincrease()` / `xrate()`（v2.55 亦无）；Prometheus 3.7 起开启 `--enable-feature=promql-extended-range-selectors` 可用实验性的 `anchored` 修饰符 [[1]](https://prometheus.io/docs/prometheus/latest/querying/basics/)。它与 VictoriaMetrics MetricsQL 默认 `increase()` 逻辑一致 [[6]](https://docs.victoriametrics.com/metricsql/)，主动向前补齐左边界外的紧邻前驱点 $`(t_0, v_0)`$，免除 `1.333` 小数直接返回整数 `1`。
 
-### 1.3 先求导再聚合：`sum(rate(x[5m]))` 与 `rate(sum(x)[5m])` 重置灾难
+### 1.3 先求导再聚合：`sum(rate(x[5m]))` 与 `rate(sum(x)[5m])` 重置误判
 
 跨实例汇聚时严禁把算子写反：
 
@@ -88,11 +84,11 @@ rate((sum by (service) (http_requests_total))[5m:15s])
 sum by (service) (rate(http_requests_total[5m]))
 ```
 
-设 `10` 个 Pod 各累计 `1,000,000`（总和 `10,000,000`）；下一刻 `1` 个 Pod 销毁，其余 `9` 个各增 `5,000`，`sum` 跌至 `9,045,000`。外层 `rate()` 误判整条序列归零重启，把 `9,045,000` 全算作窗口内增量；`[5m:15s]` 窗口把它摊到约 `285`～`300 s`，仍喷出约 `30,000`～`35,000 req/s` 假巨刺（真实仅 `3,000 req/s`，放大约 `10x`；若窗口只含这一跳的 `15 s`，则是 `603,000 req/s`、`201x`）。因此一切 Counter（含 `_bucket`）必须先在单实例序列上完成 `rate()` 再做跨维聚合 [[11]](https://prometheus.io/docs/practices/rules/)。
+设 `10` 个 Pod 各累计 `1,000,000`（总和 `10,000,000`）；下一刻 `1` 个 Pod 销毁，其余 `9` 个各增 `5,000`，`sum` 跌至 `9,045,000`。外层 `rate()` 误判整条序列归零重启，将 `9,045,000` 全算作窗口内增量。`[5m:15s]` 窗口把它摊到约 `285`～`300 s`，仍输出约 `30,000`～`35,000 req/s` 假尖峰（真实仅 `3,000 req/s`，放大约 `10x`；若窗口只含这一跳的 `15 s`，则高达 `603,000 req/s` 即 `201x`）。因此一切 Counter（含 `_bucket`）必须先在单实例序列上完成 `rate()` 再做跨维聚合 [[11]](https://prometheus.io/docs/practices/rules/)。
 
 ---
 
-## 第 2 章 · 陈旧度标记（Staleness）与子查询扫描爆炸：从 5 m 幽灵尾迹到 360x 求值雪崩
+## 第 2 章 · 陈旧度标记（Staleness）与子查询扫描爆炸：从 5 m 残留尾迹到 360x 求值放大
 
 除了范围求导，PromQL 求值引擎还有两块高频排障深水区：瞬时向量选择器如何判定序列过期，以及子查询 `[1h:10s]` 为何会把 Querier 的计算量放大数十倍。
 
@@ -118,10 +114,10 @@ const (
 对照 `fig-03` 的四步链路，线上呈现三类不同表征：
 
 - **优雅下线或抓取失败（秒级截断）**：Pod 从服务发现注销、`/metrics` 抓取失败（`up == 0`）或规则不再产出某标签集时，引擎自动补写 `0x7ff0000000000002`（`StaleNaN`），`sum(memory)` 下一秒立即剔除旧 Pod。
-- **意外断流或网关残留（`5 m` 幽灵值）**：边缘采集器经 `Remote Write` 推流遭遇宿主机断电或断网时，无机会发送 `StaleNaN`，旧样本会在 `5 m` 内反复回显，令 `absent()` 告警晚报 `5 m`；而未清理的 `Pushgateway` 分组更会每 `15 s` 被抓走死数据，形成永久假绿灯。
-- **长间隔丢包（`> 5 m` 误判过期断崖）**：若抓取间隔设为 `> 2 m`（如 `2 m`～`3 m`），`3 m` 抓取一旦单次丢包，间距拉至 `6 m` 突破 `5 m` 回溯上限，曲线即刻断裂。确需低频采集时须调大 `--query.lookback-delta` 至 `≥ 3 × scrape_interval` 或改用 `last_over_time(metric[10m])` [[2]](https://prometheus.io/docs/prometheus/latest/querying/functions/)。
+- **意外断流或网关残留（`5 m` 残留旧值）**：边缘采集器经 `Remote Write` 推流遭遇宿主机断电或断网时，无机会发送 `StaleNaN`，旧样本会在 `5 m` 内反复回显，令 `absent()` 告警晚报 `5 m`。未清理的 `Pushgateway` 分组更会每 `15 s` 被抓走死数据，形成永久失真绿灯。
+- **长间隔丢包（`> 5 m` 误判过期断崖）**：若抓取间隔设为 `> 2 m`（如 `2 m`～`3 m`），`3 m` 抓取一旦单次丢包，间距拉至 `6 m` 突破 `5 m` 回溯上限，曲线随即断裂。确需低频采集时须调大 `--query.lookback-delta` 至 `≥ 3 × scrape_interval` 或改用 `last_over_time(metric[10m])` [[2]](https://prometheus.io/docs/prometheus/latest/querying/functions/)。
 
-### 2.2 【示意】子查询 `1h:10s` 的展开机制与 `360x` 扫描放大灾难
+### 2.2 【示意】子查询 `1h:10s` 的展开机制与 `360x` 扫描放大
 
 子查询 `<instant_query>[<range>:<resolution>]` [[9]](https://prometheus.io/docs/prometheus/latest/querying/examples/#subquery) 常在大盘中被滥用来求「过去 `1 h` 各服务最高 `5 m` 请求率」：
 
@@ -137,8 +133,8 @@ sum by (service) (max_over_time(rate(http_requests_total[5m])[1h:10s]))
 对照 `fig-04`，以 `50,000`（`50k`）条活跃序列（`15 s` 抓取）核算 `1 h` 样本加载开销：
 
 1. **原始 `1 h` 范围扫描（`12.0M`）**：每序列 `240` 点，物理样本仅 $`50{,}000 \times 240 = \mathbf{12{,}000{,}000}`$（`12.0M`）。
-2. **粗步长子查询 `[1h:1m]`（`60` 次求值，`60.0M`）**：每次 `rate[5m]` 扫 `20` 点，累计计算 $`50{,}000 \times 60 \times 20 = \mathbf{60{,}000{,}000}`$（`60.0M` / `60M`）个窗口样本；但默认 `--query.max-samples=50000000`（`50M`）限制的是同时载入内存的样本数，v2.55 实测这类查询峰值约每序列 `62` 点，`50,000` 条约 `3.1M`，不会报错 [[10]](https://prometheus.io/docs/prometheus/latest/command-line/prometheus/)。
-3. **细步长子查询 `[1h:10s]`（`360` 次求值，`360.0M`）**：相邻步长 `96.7%` 区间重叠，总扫点达 $`50{,}000 \times 360 \times 20 = \mathbf{360{,}000{,}000}`$（`360.0M` / `360M`，同一批物理点被重复计算 `30x`；引擎在相邻步之间复用重叠窗口的样本，并不重复解码）；子查询结果约 `50,000 × 360 = 18M` 点要同时驻留内存（v2.55 实测峰值每序列约 `369` 点），多块大盘并发刷新时内存与 CPU 压力成倍叠加。
+2. **粗步长子查询 `[1h:1m]`（`60` 次求值，`60.0M`）**：每次 `rate[5m]` 扫 `20` 点，累计计算 $`50{,}000 \times 60 \times 20 = \mathbf{60{,}000{,}000}`$（`60.0M` / `60M`）个窗口样本。默认 `--query.max-samples=50000000`（`50M`）限制的是同时载入内存的样本数，v2.55 实测峰值约每序列 `62` 点（`50,000` 条约 `3.1M`），不会报错 [[10]](https://prometheus.io/docs/prometheus/latest/command-line/prometheus/)。
+3. **细步长子查询 `[1h:10s]`（`360` 次求值，`360.0M`）**：相邻步长 `96.7%` 区间重叠，总扫点达 $`50{,}000 \times 360 \times 20 = \mathbf{360{,}000{,}000}`$（`360.0M` / `360M`），同一批物理点被重复计算 `30x`（引擎在相邻步间复用重叠样本，不重复解码）。子查询结果约 `50,000 × 360 = 18M` 点须同时驻留内存（v2.55 实测峰值每序列约 `369` 点），多块大盘并发刷新时内存与 CPU 压力成倍叠加。
 4. **预聚合规则直查（`0.03M`）**：后台每 `60 s` 落盘 `500` 条 `cluster_service:http_requests:rate5m`，执行 `max_over_time(...[1h])` 仅扫 $`500 \times 60 = \mathbf{30{,}000}`$ 点（`0.03M`），削减 `12,000x`。
 
 ### 2.3 `@` 时间锚定修饰符：无子查询锁定 Top N 连续曲线
@@ -157,7 +153,7 @@ topk(10, cluster_service:http_requests:rate5m @ end())
 
 大盘与告警反复扫描同一批底层 Gorilla 块时，根治慢查询的正道是用后台周期运行的 Recording Rule 提前剥离高基数标签，落盘为低基数派生序列 [[11]](https://prometheus.io/docs/practices/rules/) [[12]](https://prometheus.io/docs/prometheus/latest/configuration/recording_rules/)。
 
-### 3.1 `level:metric:operations` 三段式命名契约与聚合可加性铁律
+### 3.1 `level:metric:operations` 三段式命名契约与聚合可加性约束
 
 Prometheus 最佳实践定义以英文冒号 `:` 分隔的 `level:metric:operations` 命名法 [[11]](https://prometheus.io/docs/practices/rules/)（冒号在原始指标中属保留字符，可一眼识别派生序列）：
 
@@ -167,9 +163,9 @@ Prometheus 最佳实践定义以英文冒号 `:` 分隔的 `level:metric:operati
 
 ![三级 Recording Rule 金字塔将 24 h 大盘扫点量压缩 500 至 2000 倍](assets/09-promql-recording-burnrate/fig-05.svg)
 
-对照 `fig-05` 右侧红线，分层规则必须死守两条代数可加性铁律：
+对照 `fig-05` 右侧红线，分层规则必须守住两条代数可加性约束：
 
-1. **禁对单实例比率求均值（`avg(rate/rate)`），须独立预聚合分子与分母速率**：设实例 A 跑 `10,000 req/s` 零报错，冷实例 B 跑 `1 req/s` 且报 `500`（单机错误率 `100%`）。全局真实错误率仅 `0.01%`，若算单机比率再 `avg()` 会得出荒谬的 `50%`。L2 层须分别落盘分子与分母速率，在 L1 层执行 `sum(rate) / sum(rate)` [[11]](https://prometheus.io/docs/practices/rules/)。
+1. **禁对单实例比率求均值（`avg(rate/rate)`），须独立预聚合分子与分母速率**：设实例 A 跑 `10,000 req/s` 零报错，冷实例 B 跑 `1 req/s` 且报 `500`（单机错误率 `100%`）。全局真实错误率仅 `0.01%`，若算单机比率再 `avg()` 会得出 `50%`；L2 层须分别落盘分子与分母速率，在 L1 层执行 `sum(rate) / sum(rate)` [[11]](https://prometheus.io/docs/practices/rules/)。
 2. **禁对分位数求均值，Classic Histogram 预聚合须保留 `le` 桶标签**：分位数不可加 [[13]](https://prometheus.io/docs/practices/histograms/)。须先按 `sum by (cluster, service, le) (rate(..._bucket[5m]))` 落盘各桶速率再调 `histogram_quantile`；Native Histogram 则直接 `sum by (cluster, service) (rate(...[5m]))` 落盘单条指数桶序列 [[2]](https://prometheus.io/docs/prometheus/latest/querying/functions/) [[13]](https://prometheus.io/docs/practices/histograms/)。
 
 可直接投产的三级分层规则配置（`rules/http_hierarchy.yaml`）：
@@ -212,13 +208,13 @@ $$N_{\text{raw}} = S_{\text{raw}} \times \frac{3600 H}{\Delta t_{\text{scrape}}}
 
 SLO 签约治理详见 [`SRE-RunBook`](https://zyaochen.github.io/sre-runbook/)；本章聚焦《The Site Reliability Workbook》第 5 章的多窗口多燃烧率算术 [[14]](https://sre.google/workbook/alerting-on-slos/)，根治阈值告警「毛刺误报」与「恢复后挂死一小时」的两难。
 
-### 4.1 燃烧率（Burn Rate）定义与三档预算矩阵
+### 4.1 燃烧率（Burn Rate）定义与三档预算参数表
 
 设周期 $`P = \mathbf{30\text{ d}}`$（$`43{,}200\text{ min}`$）可用性目标 $`\text{SLO} = \mathbf{99.9\%}`$，允许错误率 $`1 - \text{SLO} = \mathbf{0.1\%}`$（`0.001`），月度总错误预算仅 `43.2 min`：
 
 $$\text{Burn Rate } B = \frac{\text{窗口实测错误率 } e}{1 - \text{SLO}}$$
 
-$`B = \mathbf{1\text{x}}`$（错误率 `0.10%`）恰好 `30 d` 耗尽预算；$`B = \mathbf{14.4\text{x}}`$（`1.44%`）每持续 `1 h` 烧掉整月预算的 `2.00%`；局部雪崩达 `10%` 错误率时 $`B_{\text{actual}} = \mathbf{100\text{x}}`$，`7.2 h` 即烧穿整月配额。Google SRE 按单次触发消耗预算占比划分三档，并引入宽为长窗 `1/12` 的短窗构成与门（`AND`）[[14]](https://sre.google/workbook/alerting-on-slos/)。
+$`B = \mathbf{1\text{x}}`$（错误率 `0.10%`）恰好 `30 d` 耗尽预算；$`B = \mathbf{14.4\text{x}}`$（`1.44%`）每持续 `1 h` 消耗整月预算的 `2.00%`；局部故障达 `10%` 错误率时 $`B_{\text{actual}} = \mathbf{100\text{x}}`$，`7.2 h` 耗尽整月配额。Google SRE 按单次触发消耗预算占比划分三档，并引入宽为长窗 `1/12` 的短窗构成与门（`AND`）[[14]](https://sre.google/workbook/alerting-on-slos/)。
 
 ![99.9% 月度 SLO 三档多窗口燃烧率告警参数与响应矩阵](assets/09-promql-recording-burnrate/fig-06.svg)
 
@@ -226,7 +222,7 @@ $`B = \mathbf{1\text{x}}`$（错误率 `0.10%`）恰好 `30 d` 耗尽预算；$`
 
 $$T_{\text{fire}} = W_{\text{long}} \times \frac{B_{\text{thresh}}}{B_{\text{actual}}}, \qquad \Delta \text{Budget} = \frac{B_{\text{actual}} \times T_{\text{fire}}}{1440 P} = \frac{W_{\text{long}} B_{\text{thresh}}}{1440 P}, \qquad T_{\text{reset}} = W_{\text{short}} \times \left(1 - \frac{B_{\text{thresh}}}{B_{\text{actual}}}\right)$$
 
-代数消元后，触发瞬间已耗预算比例 $`\Delta \text{Budget}`$ 与实际故障烈度无关，恒等于档位设计常数。对照 `fig-06` 调用 `tools/arith.py` 核验：
+代数消元后，触发时刻已耗预算比例 $`\Delta \text{Budget}`$ 与实际故障烈度无关，恒等于档位设计常数。对照 `fig-06` 调用 `tools/arith.py` 核验：
 
 1. **Tier 1 紧急呼起（`1 h + 5 m`，`14.4x`，错误率 `1.44%`，耗预算 `2.00%`）**：`14.4x` 压线故障 `60.00 min` 呼起；遭遇 `100x`（`10%` 错误率）雪崩时，`burn_alert 99.9 30 14.4 60 5 100` → `8.64 min` 准点呼起（耗预算 `2.00%`），止血后 `4.28 min` 自动复位。
 2. **Tier 2 严重呼起（`6 h + 30 m`，`6x`，错误率 `0.60%`，耗预算 `5.00%`）**：遭遇 `10x`（`1.0%` 错误率）时，`burn_alert 99.9 30 6 360 30 10` → `216.00 min` 呼起（耗预算 `5.00%`），止血后 `12.00 min` 复位。
@@ -242,7 +238,7 @@ $$T_{\text{fire}} = W_{\text{long}} \times \frac{B_{\text{thresh}}}{B_{\text{act
 
 - **`0` → `5` → `8.64 min`（触发）**：`5 min` 时短窗达 `100.0x`，长窗仅 `8.33x`（若 `3 min` 自愈绝不误报）；`8.64 min` 长窗跨过 `14.4x`，双窗与门成立触发呼起。
 - **`10 min` → `14.28 min`（快速复位）**：`10 min` 止血时长窗停在 `16.67x`；仅过 `4.28 min` 至 `14.28 min`，`5 m` 短窗跌至 `14.4x` 并迅速归零（`30 min`、`60 min` 为 `0.0x`），与门立即断开消警。
-- **单 `1 h` 长窗 `51.36 min` 致盲拖尾**：橙色 `1 h` 曲线在 `10 min`～`60 min` 死卡在 `16.67x`，直至 `61.36 min`（止血后 `51.36 min`）才跌破 `14.4x`（`68.64 min` 降至 `2.27x`），期间二次故障将彻底漏通知。
+- **单 `1 h` 长窗 `51.36 min` 致盲拖尾**：橙色 `1 h` 曲线在 `10 min`～`60 min` 停留在 `16.67x`，直至 `61.36 min`（止血后 `51.36 min`）才跌破 `14.4x`（`68.64 min` 降至 `2.27x`），期间二次故障将漏发通知。
 
 生产可用 Sloth [[15]](https://sloth.dev/introduction/) 或 Pyrra [[16]](https://github.com/prometheus-community/pyrra) 自动编译多窗口规则（切勿再叠加长 `for:` 延迟）：
 
@@ -260,7 +256,7 @@ or
 
 ---
 
-## 第 5 章 · Ruler 评估组串行延迟与 PromQL 慢查询治理闭环
+## 第 5 章 · Ruler 评估组串行延迟与 PromQL 慢查询治理
 
 写对双窗燃烧率后，若评估引擎（Prometheus Rule Manager、Thanos Ruler 或 Mimir Ruler）在调度层阻塞，设计 `8.64 min` 触发的紧急告警仍会无声晚报数分钟。
 
@@ -270,20 +266,20 @@ or
 
 ![同组慢规则串行阻塞致告警漏轮，快慢拆组守住秒级评估](assets/09-promql-recording-burnrate/fig-08.svg)
 
-对照 `fig-08` 上半支：当重聚合规则因 Store 抖动耗时 `145 s`（`prometheus_rule_group_last_duration_seconds > 60`）混编在 `60 s` 组内时，调度器每轮跳过 `1`～`2` 个评估周期（单次 `145 s` 只跳过 `1` 个），`prometheus_rule_group_iterations_missed_total` 持续累加 [[17]](https://github.com/prometheus/prometheus/blob/v2.55.0/rules/group.go)，不仅使组尾 Page 告警静默延迟 `> 3 m`（`> 3 min`），还令预聚合序列出现 `120`～`180 s` 断档而诱发假恢复。
+对照 `fig-08` 上半支：当重聚合规则因 Store 抖动耗时 `145 s`（`prometheus_rule_group_last_duration_seconds > 60`）混编在 `60 s` 组内时，调度器每轮跳过 `1`～`2` 个评估周期（单次 `145 s` 跳过 `1` 个），`prometheus_rule_group_iterations_missed_total` 持续累加 [[17]](https://github.com/prometheus/prometheus/blob/v2.55.0/rules/group.go)。这既使组尾 Page 告警静默延迟 `> 3 m`（`> 3 min`），又令预聚合序列出现 `120`～`180 s` 断档而诱发假恢复。
 
 对照 `fig-08` 下半支，生产须落地三项硬隔离 [[18]](https://grafana.com/docs/mimir/latest/references/architecture/components/ruler/) [[19]](https://thanos.io/tip/components/rule.md/)：
 
-- **快慢双组拆离**：紧急 SLO 告警独立编入 `30 s` 组，仅读预聚合指标，单轮耗时 `< 0.2 s`（远低于周期 `50%` 即 `last_duration < 15 s`，严控 `< 1 s`）；重聚合留在 `60 s` 组，开启 `--enable-feature=concurrent-rule-eval` 并把 `--rules.max-concurrent-evals`（默认 `4`）调到 `8`（只对组内互不依赖的规则并发），或用 Mimir Ruler 按规则组分片 [[18]](https://grafana.com/docs/mimir/latest/references/architecture/components/ruler/)。
-- **异步写入偏移（`rule_query_offset`）**：针对 Remote Write 推流在途延迟，配置 Prometheus（v2.53+）全局 `rule_query_offset: 1m` 或规则组 `query_offset`、Thanos Ruler `--rule-query-offset=1m`，Mimir 则用租户级 `ruler_evaluation_delay_duration`（默认即 `1m`），向过去平移 `60 s` 防止右边缘空洞 [[12]](https://prometheus.io/docs/prometheus/latest/configuration/recording_rules/) [[23]](https://grafana.com/docs/mimir/latest/configure/configuration-parameters/) [[19]](https://thanos.io/tip/components/rule.md/)。
+- **快慢双组拆离**：紧急 SLO 告警独立编入 `30 s` 组，仅读预聚合指标，单轮耗时 `< 0.2 s`（低于周期 `50%` 即 `last_duration < 15 s`，目标 `< 1 s`）。重聚合留在 `60 s` 组，开启 `--enable-feature=concurrent-rule-eval` 并将 `--rules.max-concurrent-evals`（默认 `4`）调至 `8`（仅对组内无依赖规则并发），或用 Mimir Ruler 按规则组分片 [[18]](https://grafana.com/docs/mimir/latest/references/architecture/components/ruler/)。
+- **异步写入偏移（`rule_query_offset`）**：针对 Remote Write 推流在途延迟，应将规则评估向过去平移 `60 s` 以防右边缘空洞 [[12]](https://prometheus.io/docs/prometheus/latest/configuration/recording_rules/) [[23]](https://grafana.com/docs/mimir/latest/configure/configuration-parameters/) [[19]](https://thanos.io/tip/components/rule.md/)。Prometheus（v2.53+）配置全局 `rule_query_offset: 1m` 或组级 `query_offset`，Thanos Ruler 用 `--rule-query-offset=1m`，Mimir 用租户级 `ruler_evaluation_delay_duration`（默认 `1m`）。
 - **部分响应策略分流**：Thanos Ruler 规则组可设 `partial_response_strategy`，大盘类规则可设 `warn`，告警保持默认 `abort` [[19]](https://thanos.io/tip/components/rule.md/)，而核心自治告警应如 [OBS-08](./08-distributed-tsdb-ha.md) 下沉边缘本地评估。
 
-### 5.2 慢查询取证与防雪崩护栏：`queries.active`、Query Log 与静态审计
+### 5.2 慢查询取证与防过载限制：`queries.active`、Query Log 与静态审计
 
-当 Querier 反复 OOM 重启时，靠三件利器 `30 s` 定界真凶：
+当 Querier 反复 OOM 重启时，靠三件工具 `30 s` 定界真凶：
 
 1. **崩溃黑匣子 `queries.active`**：`ActiveQueryTracker` 通过 `mmap` 维护定长文件 `data/queries.active`（受 `--query.max-concurrency=20` 控制）[[21]](https://github.com/prometheus/prometheus/blob/v2.55.0/promql/query_logger.go)；毒查询触发 `SIGKILL` 后槽位未擦除，重启日志自动打印 `These queries didn't finish in prometheus' last run:` 锁定元凶。
-2. **慢查询日志（`query_log_file`）**：在 `prometheus.yml` 的 `global` 段配置 `query_log_file` 并热加载（Prometheus 没有 `--query.log-file` 命令行参数）[[20]](https://prometheus.io/docs/guides/query-log/)，用 `jq` 抓出加载超 `10M` 样本或拉取超 `200k`（`200,000`） 原始序列的无界正则 `=~".*"`：
+2. **慢查询日志（`query_log_file`）**：在 `prometheus.yml` 的 `global` 段配置 `query_log_file` 并热加载（Prometheus 无 `--query.log-file` 命令行参数）[[20]](https://prometheus.io/docs/guides/query-log/)，用 `jq` 抓出加载超 `10M` 样本或拉取超 `200k`（`200,000`）原始序列的无界正则 `=~".*"`：
 
 ```bash
 jq -r 'select(.stats.samples.totalQueryableSamples > 10000000 or .stats.timings.evalTotalTime > 5) |
@@ -295,34 +291,34 @@ jq -r 'select(.stats.samples.totalQueryableSamples > 10000000 or .stats.timings.
 
 ![PromQL 空向量漏报、慢查询 OOM 与规则延迟三路定界树](assets/09-promql-recording-burnrate/fig-09.svg)
 
-对照 `fig-09` 三路定界树：曲线断崖或漏报查 `< 4x` 窗口（`30 s` 配 `[1m]`）、`irate` 仅取末 `2` 点与长间隔超 `5 m` `lookback`；Querier 超时或 OOM 查 `queries.active`、`:10s` 子查询 `360` 次求值扫 `360M` 样本与 `=~.*` 无界正则；告警晚报数分钟查 `last_duration > 60 s`、缺 `5 m` 短窗卡死 `51.36 m`（`51.36 min`）及缺 `rule_query_offset`。
+对照 `fig-09` 三路定界树：曲线断崖或漏报查 `< 4x` 窗口（`30 s` 配 `[1m]`）、`irate` 仅取末 `2` 点与长间隔超 `5 m` `lookback`。Querier 超时或 OOM 查 `queries.active`、`:10s` 子查询 `360` 次求值扫 `360M` 样本与 `=~.*` 无界正则；告警晚报数分钟查 `last_duration > 60 s`、缺 `5 m` 短窗卡死 `51.36 m`（`51.36 min`）及缺 `rule_query_offset`。
 
 ---
 
 ## 第 6 章 · Runbook：PromQL 查询口径、Recording Rule 与规则延迟排障清单
 
-线上遭遇告警漏报假绿灯、看板刷出 `50M` 样本熔断报错、Querier 频繁 OOM 或紧急故障晚报时，按以下 12 项量化清单逐条核验：
+线上遭遇告警漏报失灵、看板刷出 `50M` 样本熔断报错、Querier 频繁 OOM 或紧急故障晚报时，按以下 12 项量化清单逐条核验：
 
-- [ ] **1. 门禁强校验 `rate / increase` 四倍抓取周期准则**：扫描所有 Ruler YAML 与 Grafana 面板 JSON 中的范围向量选择器。判据：严格满足 `range ≥ 4 × scrape_interval`（`15 s` 抓取配 `≥ 1 m`，`30 s` 抓取配 `≥ 2 m`，`60 s` 抓取配 `≥ 4 m`），彻底消灭单次丢包引发的 `< 2` 样本空向量漏报。
+- [ ] **1. 门禁强校验 `rate / increase` 四倍抓取周期准则**：扫描所有 Ruler YAML 与 Grafana 面板 JSON 中的范围向量选择器。判据：严格满足 `range ≥ 4 × scrape_interval`（`15 s` 配 `≥ 1 m`，`30 s` 配 `≥ 2 m`，`60 s` 配 `≥ 4 m`），消除单次丢包引发的 `< 2` 样本空向量漏报。
 - [ ] **2. 清退告警规则与大跨度面板中的 `irate()`**：全局检索告警配置中的 `irate(` 调用。判据：告警表达式中 `irate()` 出现次数恒为 `0`（一律改用 `rate()`），防止跨抓取周期的瞬时错误洪峰在末尾 `2` 个样本间滑脱。
-- [ ] **3. 校准低频整数事件计数算子（`anchored` 修饰符）与「先 `rate` 后 `sum`」顺序**：核查重启次数、批处理失败等低频指标查询及跨 Pod 求和表达式。判据：杜绝 `rate(sum(x)[5m:15s])` 反模式（防止单 Pod 重启引发 `10x` 以上假尖峰）；需要精确整数增量时升级到 Prometheus 3.7 及以上，启用 `--enable-feature=promql-extended-range-selectors` 并改用 `increase(x[1m] anchored)`（或 VictoriaMetrics 默认的 `increase()`）消除 `1.333x` 外推小数。
+- [ ] **3. 校准低频整数事件计数算子（`anchored` 修饰符）与「先 `rate` 后 `sum`」顺序**：核查重启次数、批处理失败等低频指标查询及跨 Pod 求和表达式。判据：杜绝 `rate(sum(x)[5m:15s])` 反模式（防止单 Pod 重启引发 `10x` 以上假尖峰）。需精确整数增量时可升级至 Prometheus 3.7+ 并开启 `promql-extended-range-selectors`，改用 `increase(x[1m] anchored)` 或 VictoriaMetrics 默认 `increase()` 消除 `1.333x` 外推小数。
 - [ ] **4. 对齐低频采集任务的 `--query.lookback-delta` 回溯窗**：排查抓取周期 `> 2 m` 的自定义 Exporter 或云监控拉取任务。判据：若存在 `2 m`～`3 m` 抓取任务，需将查询端 `lookback-delta` 调至 `≥ 3 × scrape_interval` 或显式包覆 `last_over_time(x[10m])`，并清查未设 TTL 的 Pushgateway 僵尸分组。
-- [ ] **5. 封杀高基数原始序列上的细步长子查询（`[1h:10s]`）**：在 Query Log 中检索包含 `:[0-9]+s]` 的慢查询。判据：严禁对 `> 1,000` 条原始序列直接运行 `:10s` 子查询（规避 `360` 次重复求值冲击 `360M` 样本）；一律下沉为 `60 s` 步长的 Recording Rule 后再套用 `max_over_time()`，Top N 趋势筛选改用 `@ end()` 修饰符。
+- [ ] **5. 封杀高基数原始序列上的细步长子查询（`[1h:10s]`）**：在 Query Log 中检索包含 `:[0-9]+s]` 的慢查询。判据：严禁对 `> 1,000` 条原始序列直接运行 `:10s` 子查询（规避 `360` 次重复求值扫描 `360M` 样本）。一律下沉为 `60 s` 步长的 Recording Rule 后再套用 `max_over_time()`，Top N 趋势筛选改用 `@ end()` 修饰符。
 - [ ] **6. 按 `level:metric:operations` 规范核验三级预聚合覆盖率**：审查战情室 L0/L1 核心大盘数据源查询。判据：`24 h` 及以上跨度面板 `100%` 命中冒号命名的预聚合指标，经 `tools/arith.py recording_speedup` 核算扫描样本压缩比达到 `100x`～`2000x`。
 - [ ] **7. 审计比率与直方图预聚合的代数可加性**：检查所有包含 `/` 或 `histogram_quantile` 的规则文件。判据：严禁落盘单实例比率再求 `avg()`（必须分别落盘分子与分母 `sum(rate)`，分母带 `> 0` 防零除），Classic Histogram 聚合必须完整保留 `le` 标签。
-- [ ] **8. 用 `tools/arith.py burn_alert` 校验多窗口多燃烧率与门配置**：核对核心服务 SLO 告警规则。判据：`99.9%` `30 d` SLO 必须同时具备长短双窗 `AND` 条件（Tier 1：`1 h + 5 m` `14.4x` 耗 `2.00%` 预算，`100x` 雪崩 `8.64 min` 报、`4.28 min` 复；Tier 2：`6 h + 30 m` `6x` 耗 `5.00%` 预算），且剥离多余的长 `for:` 延迟。
+- [ ] **8. 用 `tools/arith.py burn_alert` 校验多窗口多燃烧率与门配置**：核对核心服务 SLO 告警规则。判据：`99.9%` `30 d` SLO 必须具备长短双窗 `AND` 条件，Tier 1 配 `1 h + 5 m` `14.4x`（耗 `2.00%` 预算，`100x` 故障 `8.64 min` 报、`4.28 min` 复），Tier 2 配 `6 h + 30 m` `6x`（耗 `5.00%` 预算），并剥离多余的长 `for:` 延迟。
 - [ ] **9. 监控规则组评估耗时水位与 `iterations_missed_total` 零增长**：对 Ruler 自身配置元监控告警。判据：`rate(prometheus_rule_group_iterations_missed_total[5m]) == 0`，且所有规则组满足 `prometheus_rule_group_last_duration_seconds < 0.5 * prometheus_rule_group_interval_seconds`（核心告警组硬控 `< 1 s`）。
 - [ ] **10. 物理拆离 `fast-slo-alerts` 与重度聚合 Recording Rule 组**：巡检单组规则条数与依赖拓扑。判据：紧急 Page 告警独立成组（`interval: 30s`）且仅允许读取预聚合序列，严禁与耗时 `> 5 s` 的原始扫描规则同组混编阻塞串行队列。
-- [ ] **11. 为远程推流底座配置 `rule_query_offset: 1m` 消除右边缘空洞**：核查 Mimir Ruler 或 Thanos Ruler 评估偏移参数。判据：凡经由 `Remote Write` 跨网络汇聚的中心 Ruler，必须配置 `30 s`～`60 s` 查询偏移量，覆盖采集器批量攒批与网络传输延迟。
-- [ ] **12. 启用 `queries.active` 追踪、慢查询日志与 `50M` 样本熔断护栏**：核查 Querier 启动标志。判据：锁死 `--query.max-samples=50000000`（`50M`）、`--query.timeout=2m`、`--query.max-concurrency=20`，挂载持久化目录保存 `queries.active` 并在 OOM 后第一时间取证崩溃前未完结查询。
+- [ ] **11. 为远程推流集群配置 `rule_query_offset: 1m` 消除右边缘空洞**：核查 Mimir Ruler 或 Thanos Ruler 评估偏移参数。判据：凡经由 `Remote Write` 跨网络汇聚的中心 Ruler，必须配置 `30 s`～`60 s` 查询偏移量，覆盖采集器批量攒批与网络传输延迟。
+- [ ] **12. 启用 `queries.active` 追踪、慢查询日志与 `50M` 样本熔断限制**：核查 Querier 启动标志。判据：锁死 `--query.max-samples=50000000`（`50M`）、`--query.timeout=2m`、`--query.max-concurrency=20`，挂载持久化目录保存 `queries.active` 并在 OOM 后第一时间取证崩溃前未完结查询。
 
 ## 延伸阅读
 
-- 📎 [OBS-01｜信号与采集｜遥测数学底座：Counter 外推陷阱、均值失真、线性分桶误差与 Native Histogram / DDSketch 算术](./01-telemetry-math-histograms.md)：Counter Reset 补偿条件、奈奎斯特采样盲区与直方图插值误差上界。
-- 📎 [OBS-05｜信号与采集｜观测系统自身的独立故障域：Dead Man's Switch 心跳、带外控制面解耦、断网逃生通道与公开监控失明复盘](./05-meta-monitoring-plane.md)：Ruler 至 Alertmanager 告警投递链路的独立心跳与静默失明防护。
-- 📎 [OBS-06｜时序与高基数｜时序引擎内部解剖：Gorilla 双重增量与 XOR 压缩、倒排索引（Postings）、WAL 回放内存峰值与块合并](./06-tsdb-gorilla-internals.md)：无界正则 `=~".*"` 如何拖垮符号表与 Postings 交并求值。
-- 📎 [OBS-07｜时序与高基数｜高基数内存爆炸与限流护栏：动态标签乘法放大、Series Churn 序列抖动、Relabel 拦截与多租户配额](./07-cardinality-explosion.md)：从源头拦截动态标签爆炸以压低底层查询扫描基数。
-- 📎 [OBS-08｜时序与高基数｜分布式时序底座架构：Thanos/Mimir/VictoriaMetrics 读写分片、对象存储块去重、查询扇出保护与预聚合](./08-distributed-tsdb-ha.md)：Query Frontend 按天切分、结果缓存与跨可用区边缘预聚合拓扑。
+- [OBS-01｜信号与采集｜遥测数学底座：Counter 外推陷阱、均值失真、线性分桶误差与 Native Histogram / DDSketch 算术](./01-telemetry-math-histograms.md)：Counter Reset 补偿条件、奈奎斯特采样盲区与直方图插值误差上界。
+- [OBS-05｜信号与采集｜观测系统自身的独立故障域：Dead Man's Switch 心跳、带外控制面解耦、断网逃生通道与公开监控失明复盘](./05-meta-monitoring-plane.md)：Ruler 至 Alertmanager 告警投递链路的独立心跳与静默失明防护。
+- [OBS-06｜时序与高基数｜时序引擎内部解剖：Gorilla 双重增量与 XOR 压缩、倒排索引（Postings）、WAL 回放内存峰值与块合并](./06-tsdb-gorilla-internals.md)：无界正则 `=~".*"` 如何拖垮符号表与 Postings 交并求值。
+- [OBS-07｜时序与高基数｜高基数内存爆炸与限流护栏：动态标签乘法放大、Series Churn 序列抖动、Relabel 拦截与多租户配额](./07-cardinality-explosion.md)：从源头拦截动态标签爆炸以压低底层查询扫描基数。
+- [OBS-08｜时序与高基数｜分布式时序底座架构：Thanos/Mimir/VictoriaMetrics 读写分片、对象存储块去重、查询扇出保护与预聚合](./08-distributed-tsdb-ha.md)：Query Frontend 按天切分、结果缓存与跨可用区边缘预聚合拓扑。
 
 ## 参考文献
 

@@ -1,19 +1,15 @@
 # OBS-18｜AI 遥测与成本｜万卡硬件与通信遥测：DCGM SM 有效利用率、毫秒级功率/PFC 微突发高频采样与训练慢节点（Straggler）定位
 
-> **一句话**：万卡预训练集群里 `nvidia-smi` 显示 `GPU-Util = 100%` 时，`132` 个 SM 可能仅剩 `1`–`2` 个 Warp 在 `ncclAllReduce` 同步屏障上空转轮询，示意算例中真实 Tensor Core 激活率跌至 `2.4%`（`MFU` 仅 `1.8%`）；下沉到 DCGM 硬件 PMU 剖析指标、用边缘 `50 ms` 环存补齐 `15 s` 抓取漏掉 `99.33%` 的功率/PFC 微突发，并联合 `CUDA Event` 入障偏斜与 NCCL `Flight Recorder` 解开同步屏障反转假象，才能在 `16,384` 张 GPU 中 `10 s` 内揪出那 `1` 张过热降频慢卡或那 `1` 根高误码光模块。
->
-> 🎯 **这篇文档解决什么问题**：通用微服务可观测体系搬上万卡训练集群会面临三重盲区：① 粗粒度 `DCGM_FI_DEV_GPU_UTIL` 把通信死锁与屏障自旋统统标成 `100%` 满载，掩盖算力退化；② 常规 `15 s` Prometheus 抓取对 `100 ms` 同步功率阶跃（`600 W`→`1000 W`）漏检率达 `99.33%`，对 `50 ms` RoCEv2 PFC 微突发漏检率达 `99.67%`，而全量 `50 ms` 序列直推中心 TSDB 又会制造 `696.25 GB/day` 的写入洪峰；③ 批量同步并行（`BSP`）屏障会把 `1` 张慢卡的计算延迟复制成其余 `16,383` 张健康卡的通信等待。本文结合 NVIDIA DCGM/NVML、Linux `mlx5` 硬件计数器、Meta Llama-3 万卡集群与 `MegaScale`（NSDI 2024）公开实践，给出完整的硬件—网络—框架协同遥测方案。
->
-> 使用方式：第 1 章拆解 `GPU-Util = 100%` 假象与 DCGM `1001`–`1012` 剖析指标；第 2 章用 `arith.py` 推演毫秒级功率阶跃漏检率与双轨环存架构；第 3 章深挖 RoCEv2 `mlx5`、光模块 DOM 与交换机 PFC/ECN 传导链；第 4 章详解 `16,384` 卡同步屏障反转、`CUDA Event` 与 `Flight Recorder` 慢卡定位；线上值班直翻第 5 章 12 项量化 Runbook。公开资料核对于 2026 年 12 月（算子与页表见 [`从 0 开始 GPU 优化`](https://zyaochen.github.io/zero-to-gpu/)，RoCEv2 组网见 [`SRE-Network`](https://zyaochen.github.io/sre-network/)）。
+> 万卡预训练集群里 `nvidia-smi` 显示 `GPU-Util = 100%` 时，`132` 个 SM 可能仅剩 `1`–`2` 个 Warp 在 `ncclAllReduce` 同步屏障上空转，真实 Tensor Core 激活率跌至 `2.4%`。常规 `15 s` 抓取还会漏掉 `99.33%` 的 `100 ms` 功率阶跃与 `99.67%` 的 `50 ms` PFC 微突发；本篇结合 DCGM 硬件剖析计数器、边缘 `50 ms` 双轨环存、`mlx5` 计数器与 `Flight Recorder`，在 `16,384` 卡集群中 `10 s` 内锁定单卡慢节点或故障光模块。公开资料核对于 2026 年 12 月。
 
-## 导读 · 先给结论
+## 核心结论
 
-- **不宜单用 `DCGM_FI_DEV_GPU_UTIL`（Field `203`）衡量训练算力效率，应采硬件 PMU 级 `DCGM_FI_PROF_PIPE_TENSOR_ACTIVE`（Field `1004`）**。只要 GPU 上有任意 `1` 个核函数驻留，哪怕每个 SM 上仅剩 `1`–`2` 个 Warp 轮询显存标志位，`DEV_GPU_UTIL` 仍报 `100.0%` [[2]](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceQueries.html)；第 1 章示意算例中真实 `PIPE_TENSOR_ACTIVE` [[1]](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/feature-overview.html) 仅 `2.4%`（`< 3%`），`MFU` [[4]](https://jmlr.org/papers/v24/22-1144.html) 从 `46.5%` 降至 `1.8%`。
-- **`15 s` 抓取对 `100 ms` 功率阶跃漏检 `99.33%`，对 `50 ms` PFC 微突发漏检 `99.67%`，需靠节点 `50 ms` 环形缓冲原地提取峰值包络**。经 `arith.py nyquist_scrape`（见 [OBS-01](./01-telemetry-math-histograms.md)）复算，`100 ms` 与 `50 ms` 瞬态包络的 Nyquist 下限分别为 $`f_s \ge 20.00\text{ Hz}`$ 与 $`f_s \ge 40.00\text{ Hz}`$；「边缘 `50 ms` 环存 + 稳态 `15 s` 摘要 + 越限触发毫秒波形转储」双轨架构，将万卡 `294,912` 序列中心存储从 `696.25 GB/day` 压回 `2.32 GB/day`（`300x` 降载），Head 内存稳锁 `864.0 MiB`。
-- **RoCEv2 无损训练网须联查光模块 `Pre-FEC BER`、交换机 MMU 水位与 `mlx5` 硬件计数器**。以第 3 章示例阈值（CMIS 光模块 [[14]](https://www.oiforum.com/wp-content/uploads/OIF-CMIS-05.2.pdf) 收光 `< -8.5 dBm` 或 `Pre-FEC BER > 1e-5`，400G ToR 越过 `200 KiB` DCQCN ECN [[11]](https://dl.acm.org/doi/10.1145/2785956.2787484) / `600 KiB` PFC [[15]](https://web.archive.org/web/20261110125255/https://1.ieee802.org/dcb/802-1qbb/) 水位）为例，接收端 `np_cnp_sent`、`tx_prio_pause`、`out_of_buffer` 与发送端 `rp_cnp_handled`、`rx_prio_pause`、`packet_seq_err` [[13]](https://docs.kernel.org/networking/device_drivers/ethernet/mellanox/mlx5/counters.html) [[25]](https://raw.githubusercontent.com/torvalds/linux/master/drivers/infiniband/hw/mlx5/counters.c) 联动限速重传（算例中单卡 `AllReduce` 带宽从 `45.0 GB/s` 跌至 `6.2 GB/s`）。
-- **`BSP` 同步并行存在「好卡显慢、真慢卡零等待」的屏障反转陷阱，定界核心是比较各 Rank 入障时刻 $`t_{\text{enter}}(r)`$ 极差**。以单卡热降频（SM 频率从 `1980 MHz` 跌至 `1125 MHz`）使前反向计算从 `145 ms` 拖至 `385 ms` 为例：示意算例中其余 `16,383` 张健康卡在 `145 ms` 入障后被迫空等 `240 ms`，而迟到的 `Rank 7142` 屏障等待恰为 `0 ms`（`BSP` 屏障传播机制见 [[8]](https://www.usenix.org/conference/nsdi24/presentation/jiang-ziheng) [[21]](https://dl.acm.org/doi/10.1145/79173.79181)）。联合异步 `CUDA Event` 与 `Flight Recorder` [[17]](https://docs.pytorch.org/tutorials/unstable/flight_recorder_tutorial.html)，可在极低开销下秒级锁定慢卡或慢边。
+- **不宜单用 `DCGM_FI_DEV_GPU_UTIL`（Field `203`）衡量训练算力效率，应采硬件 PMU 级 `DCGM_FI_PROF_PIPE_TENSOR_ACTIVE`（Field `1004`）**。只要 GPU 上有任意 `1` 个核函数驻留，哪怕每个 SM 上仅剩 `1`–`2` 个 Warp 轮询显存标志位，`DEV_GPU_UTIL` 仍报 `100.0%` [[2]](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceQueries.html)。第 1 章示意算例中真实 `PIPE_TENSOR_ACTIVE` [[1]](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/feature-overview.html) 仅 `2.4%`（`< 3%`），`MFU` [[4]](https://jmlr.org/papers/v24/22-1144.html) 从 `46.5%` 降至 `1.8%`。
+- **`15 s` 抓取对 `100 ms` 功率阶跃漏检 `99.33%`，对 `50 ms` PFC 微突发漏检 `99.67%`，需靠节点 `50 ms` 环形缓冲原地提取峰值包络**。经 `arith.py nyquist_scrape`（见 [OBS-01](./01-telemetry-math-histograms.md)）复算，`100 ms` 与 `50 ms` 瞬态包络的 Nyquist 下限分别为 $`f_s \ge 20.00\text{ Hz}`$ 与 $`f_s \ge 40.00\text{ Hz}`$。采用「边缘 `50 ms` 环存 + 稳态 `15 s` 摘要 + 越限触发毫秒波形转储」双轨架构，可将万卡 `294,912` 序列中心存储从 `696.25 GB/day` 压回 `2.32 GB/day`（`300x` 降载），Head 内存稳锁 `864.0 MiB`。
+- **RoCEv2 无损训练网须联查光模块 `Pre-FEC BER`、交换机 MMU 水位与 `mlx5` 硬件计数器**。按第 3 章示例阈值，当 CMIS 光模块 [[14]](https://www.oiforum.com/wp-content/uploads/OIF-CMIS-05.2.pdf) 收光 `< -8.5 dBm` 或 `Pre-FEC BER > 1e-5`，且 400G ToR 越过 `200 KiB` DCQCN ECN [[11]](https://dl.acm.org/doi/10.1145/2785956.2787484) 与 `600 KiB` PFC [[15]](https://web.archive.org/web/20261110125255/https://1.ieee802.org/dcb/802-1qbb/) 水位时，网卡计数器会同步异动。具体表现为接收端 `np_cnp_sent`、`tx_prio_pause`、`out_of_buffer` 与发送端 `rp_cnp_handled`、`rx_prio_pause`、`packet_seq_err` [[13]](https://docs.kernel.org/networking/device_drivers/ethernet/mellanox/mlx5/counters.html) [[25]](https://raw.githubusercontent.com/torvalds/linux/master/drivers/infiniband/hw/mlx5/counters.c) 联动限速重传，算例中单卡 `AllReduce` 带宽从 `45.0 GB/s` 跌至 `6.2 GB/s`。
+- **`BSP` 同步并行存在「好卡显慢、真慢卡零等待」的屏障反转陷阱，定界核心是比较各 Rank 入障时刻 $`t_{\text{enter}}(r)`$ 极差**。当单卡热降频（SM 频率从 `1980 MHz` 跌至 `1125 MHz`）使前反向计算从 `145 ms` 拖至 `385 ms` 时，其余 `16,383` 张健康卡在 `145 ms` 入障后被迫空等 `240 ms`，而迟到的 `Rank 7142` 屏障等待恰为 `0 ms`（`BSP` 屏障传播机制见 [[8]](https://www.usenix.org/conference/nsdi24/presentation/jiang-ziheng) [[21]](https://dl.acm.org/doi/10.1145/79173.79181)）。联合异步 `CUDA Event` 与 `Flight Recorder` [[17]](https://docs.pytorch.org/tutorials/unstable/flight_recorder_tutorial.html)，可在低开销下秒级锁定慢卡或慢边。
 
-本文把全书四维度锚定在万卡集群：信号保真与口径穿透 `GPU-Util = 100%` 假象与 `15 s` 欠采样；采集背压与隔离严守单机守护进程 `< 0.5%` CPU 并绑核隔离；高基数与存储引擎拦截 `step_id` 与 `qp_num` 标签爆炸（从 `216.0 GiB` 压至 `864.0 MiB`）；信噪比与单位成本配合自动化健康门禁与作业恢复（如 Llama-3 万卡集群通过自动诊断与快速 Checkpointing 维持 `> 90%` 有效训练时间 [[7]](https://arxiv.org/abs/2407.21783)），缩短故障定位与止血耗时。
+四维工程权衡落点如下：信号保真与口径穿透 `GPU-Util = 100%` 假象与 `15 s` 欠采样；采集背压与隔离严守单机守护进程 `< 0.5%` CPU 并绑核隔离。高基数与存储引擎拦截 `step_id` 与 `qp_num` 标签爆炸，把 Head 内存从 `216.0 GiB` 压至 `864.0 MiB`；信噪比与单位成本配合自动化健康门禁与作业恢复，如 Llama-3 万卡集群借自动诊断与快速 Checkpointing 维持 `> 90%` 有效训练时间 [[7]](https://arxiv.org/abs/2407.21783)，缩短故障定位与止血耗时。
 
 | 章节 | 回答的线上问题 | 核心机制与关键参数 | 首选核查手段 |
 |---|---|---|---|
@@ -27,7 +23,7 @@
 
 ## 第 1 章 · `nvidia-smi 100%` 的算力假象：从粗粒度状态采样到 DCGM 硬件剖析计数器
 
-大模型预训练值班中常见的监控假象是：训练日志里的 `tokens/s` 与 `MFU` 下降九成甚至停滞在集体通信上，Grafana 上的集群平均 `GPU-Util` 却画着 `100.0%` 绿线。消除这一假绿灯，须拆清 NVML 状态采样与 GPU 硬件性能监控单元（PMU / GPM）的物理口径差异 [[1]](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/feature-overview.html)。
+大模型预训练值班中常见的监控假象是：训练日志里的 `tokens/s` 与 `MFU` 下降九成甚至停滞在集体通信上，Grafana 上的集群平均 `GPU-Util` 却画着 `100.0%` 绿线。消除这一虚高绿线，须拆清 NVML 状态采样与 GPU 硬件性能监控单元（PMU / GPM）的物理口径差异 [[1]](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/feature-overview.html)。
 
 ### 1.1 双 Warp 屏障自旋如何把 `DCGM_FI_DEV_GPU_UTIL` 骗成 `100.0%`
 
@@ -44,19 +40,19 @@
 3. **Warp 占用与显存层显露异常**：单 SM 仅 `2` 个轮询 Warp 自旋（$`2 / 64 \approx 3.125\%`$），`DCGM_FI_PROF_SM_OCCUPANCY`（Field `1003`）跌至 `3.1%`；轮询命中 L2 Cache，HBM3 激活率 `DCGM_FI_PROF_DRAM_ACTIVE`（Field `1005`）仅 `4.2%`。
 4. **Tensor 管线暴露真相**：矩阵管线停摆，算例中 `DCGM_FI_PROF_PIPE_TENSOR_ACTIVE`（Field `1004`）跌至 `2.4%`（`< 3%`），有效 `MFU` [[4]](https://jmlr.org/papers/v24/22-1144.html) 从正常步 `46.5%` 降至 `1.8%`。
 
-### 1.2 DCGM 硬件剖析指标矩阵（Field `1001`–`1012`）与 MFU 口径对焦
+### 1.2 DCGM 硬件剖析指标体系（Field `1001`–`1012`）与 MFU 口径对焦
 
-NVIDIA 自 Volta 起在 GPC、SM 调度器、Tensor 管线与 NVLink/PCIe 控制器内集成硬件 PMU（Hopper 升级为 GPM 引擎），由 DCGM Field `1001`–`1012` 导出（DCGM 4.x 头文件中亦提供 `DCGM_FI_PROF_*_UTIL_RATIO` 同义宏）[[1]](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/feature-overview.html) [[3]](https://github.com/NVIDIA/dcgm-exporter)。
+NVIDIA 自 Volta 起在 GPC、SM 调度器、Tensor 管线与 NVLink/PCIe 控制器内集成硬件 PMU（Hopper 升级为 GPM 引擎），由 DCGM Field `1001`–`1012` 导出；DCGM 4.x 头文件也提供 `DCGM_FI_PROF_*_UTIL_RATIO` 同义宏 [[1]](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/feature-overview.html) [[3]](https://github.com/NVIDIA/dcgm-exporter)。
 
 ![DCGM 硬件剖析指标穿透粗粒度假象，直指算子与通信瓶颈](assets/18-gpu-rdma-hardware-telemetry/fig-02.svg)
 
 图 `fig-02` 给出了六组核心指标的物理口径与故障指纹：
 
-- **`DEV_GPU_UTIL`（`203`）vs `PROF_SM_ACTIVE`（`1002`）**：前者单 SM 跑核函数也报 `100%`（常态 `95%–100%`）；后者对 `132` 个 SM 求活跃周期均值（健康 `85%–98%`）。若前者 `100%` 而后者 `< 20%` 属网格过小的尾部波次效应；若同处 `98.5%`–`100%` 高位而吞吐大幅下降，需核查下两项。
-- **`PROF_SM_OCCUPANCY`（`1003`）与 `PIPE_TENSOR_ACTIVE`（`1004`）**：前者为驻留 Warp 除以上限 `64`（健康 `35%–65%`，屏障轮询跌至 `3.1%`）；后者统计 `HMMA`/`WGMMA` 指令发射周期比（BF16/FP8 预训练健康 `50%–75%`，通信阻塞骤降至 `< 3%` 如 `2.4%`）。
-- **`PROF_DRAM_ACTIVE`（`1005`）与 `NVLINK_TX_BYTES` / `PCIE_TX_BYTES`（`1011` / `1009`）**：`DRAM_ACTIVE` 度量 HBM3 总线激活比（正常 `40%–70%`；未融合访存受限算子 `> 80%`；屏障期 `4.2%`），慢边重传时 `NVLINK_TX` / `PCIE_TX` 跌破正常峰值的 `20%`。
+- **`DEV_GPU_UTIL`（`203`）vs `PROF_SM_ACTIVE`（`1002`）**：前者单 SM 跑核函数也报 `100%`（常态 `95%–100%`）；后者对 `132` 个 SM 求活跃周期均值（健康 `85%–98%`）。若前者 `100%` 而后者 `< 20%`，属网格过小的尾部波次效应；若同处 `98.5%`–`100%` 高位而吞吐骤降，需核查下两项。
+- **`PROF_SM_OCCUPANCY`（`1003`）与 `PIPE_TENSOR_ACTIVE`（`1004`）**：前者为驻留 Warp 除以上限 `64`，健康区间为 `35%–65%`，屏障轮询时跌至 `3.1%`。后者统计 `HMMA`/`WGMMA` 指令发射周期比，BF16/FP8 预训练健康区间为 `50%–75%`，通信阻塞时骤降至 `< 3%`（如 `2.4%`）。
+- **`PROF_DRAM_ACTIVE`（`1005`）与 `NVLINK_TX_BYTES` / `PCIE_TX_BYTES`（`1011` / `1009`）**：`DRAM_ACTIVE` 度量 HBM3 总线激活比，正常为 `40%–70%`，未融合访存受限算子 `> 80%`，屏障期跌至 `4.2%`。慢边重传时 `NVLINK_TX` 与 `PCIE_TX` 跌破正常峰值的 `20%`。
 
-设模型参数量为 $`P`$，单步全局词元数为 $`B_{\text{tok}}`$，卡数为 $`N_{\text{gpu}}`$，单卡峰值算力为 $`F_{\text{peak}}`$（H100 BF16 为 `989 TFLOPS`），步长为 $`T_{\text{step}}`$，重计算因子 $`\kappa_{\text{recomp}} \in [1.0, 1.33]`$，主频折扣 $`\eta_{\text{clock}} = f_{\text{actual}} / f_{\text{boost}}`$，结合 `MFU` 主项近似式 [[4]](https://jmlr.org/papers/v24/22-1144.html)、激活重计算对 `HFU` 的放大关系 [[5]](https://proceedings.mlsys.org/paper_files/paper/2023/hash/80083951326cf5b35e5100260d64ed81-Abstract-mlsys2023.html) 与本书硬件管线上界推导，有：
+设模型参数量为 $`P`$，单步全局词元数为 $`B_{\text{tok}}`$，卡数为 $`N_{\text{gpu}}`$，单卡峰值算力为 $`F_{\text{peak}}`$（H100 BF16 为 `989 TFLOPS`），步长为 $`T_{\text{step}}`$。再设重计算因子 $`\kappa_{\text{recomp}} \in [1.0, 1.33]`$、主频折扣 $`\eta_{\text{clock}} = f_{\text{actual}} / f_{\text{boost}}`$。结合 `MFU` 主项近似式 [[4]](https://jmlr.org/papers/v24/22-1144.html)、激活重计算对 `HFU` 的放大关系 [[5]](https://proceedings.mlsys.org/paper_files/paper/2023/hash/80083951326cf5b35e5100260d64ed81-Abstract-mlsys2023.html) 与硬件管线上界，可得：
 
 $$\text{MFU} = \frac{6 P \cdot B_{\text{tok}}}{N_{\text{gpu}} \cdot F_{\text{peak}} \cdot T_{\text{step}}}, \qquad \text{HFU} = \kappa_{\text{recomp}} \cdot \text{MFU} \le u_{\text{tensor}} \cdot \eta_{\text{clock}}$$
 
@@ -105,7 +101,7 @@ groups:
         for: 1m
 ```
 
-在 Meta Llama-3 `16,384` 卡 H100 连续 `54` 天预训练复盘中，`419` 次意外中断里有 `78.0%` 归因于已确认或疑似硬件故障（其中 GPU 含 HBM3/SRAM 子项共 `268` 次占 `64.0%`，散热与电源故障共 `9` 次占 `2.1%`，另有正午高温致 `1%`–`2%` 吞吐波动）[[7]](https://arxiv.org/abs/2407.21783)。除直接终止进程的 `Xid 79`（掉卡）、`Xid 48`/`94`（ECC）、`Xid 119`（GSP 超时）外 [[19]](https://docs.nvidia.com/deploy/xid-errors/latest/index.html)，更隐蔽的是不报错的亚健康慢退化：`PCIE_REPLAY_COUNTER` 持续递增，或水冷微堵触发 `SW_THERMAL_SLOWDOWN`（`0x20`，新版 NVML API 命名为 `nvmlClocksEventReasonSwThermalSlowdown`；硬件热保护 `HW_THERMAL_SLOWDOWN` 为 `0x40`）把 SM 主频从 `1980 MHz` 压至 `1125 MHz` [[20]](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlClocksEventReasons.html)，单卡即可拉慢万卡步频。
+在 Meta Llama-3 `16,384` 卡 H100 连续 `54` 天预训练复盘中，`419` 次意外中断里有 `78.0%` 归因于已确认或疑似硬件故障 [[7]](https://arxiv.org/abs/2407.21783)。其中 GPU 含 HBM3/SRAM 子项共 `268` 次占 `64.0%`，散热与电源故障共 `9` 次占 `2.1%`，正午高温还造成 `1%`–`2%` 吞吐波动。除直接终止进程的 `Xid 79`（掉卡）、`Xid 48`/`94`（ECC）与 `Xid 119`（GSP 超时）外 [[19]](https://docs.nvidia.com/deploy/xid-errors/latest/index.html)，更隐蔽的是不报错的亚健康慢退化：`PCIE_REPLAY_COUNTER` 持续递增，或水冷微堵触发软件热节流 `SW_THERMAL_SLOWDOWN`（`0x20`）。该标志在新版 NVML API 中命名为 `nvmlClocksEventReasonSwThermalSlowdown`，硬件热保护 `HW_THERMAL_SLOWDOWN` 为 `0x40` [[20]](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlClocksEventReasons.html)；一旦触发，SM 主频从 `1980 MHz` 压至 `1125 MHz`，单卡即可拉慢万卡步频。
 
 ---
 
@@ -132,8 +128,8 @@ detect 0.13%, miss 99.87%, Nyquist >= 100.00 Hz, >=2 resets/scrape 2.65%
 
 对照图 `fig-03` 中采样周期从 `15 s` 收紧至 `5 s`、`1 s`、`500 ms` 与 `200 ms` 的漏检曲线：
 
-- **`100 ms` 功率阶跃（`600 W`→`1000 W`，Nyquist $`\ge 20.00\text{ Hz}`$ 即周期 $`\le 50\text{ ms}`$）**：`15 s` 抓取检出率仅 `0.67%`、漏检 `99.33%`；收紧至 `5 s`、`1 s`、`500 ms`、`200 ms` 仍分别漏检 `98.0%`、`90.0%`、`80.0%` 与 `50.0%`。节点侧采样周期压至 `<= 100 ms` 才能保证理论点采样下每个 `100 ms` 脉冲至少落入 `1` 点，压至 `<= 50 ms`（$`\ge 20\text{ Hz}`$）才满足 Nyquist 无混叠下限。
-- **`50 ms` PFC 微突发（Nyquist $`\ge 40.00\text{ Hz}`$）与 `20 ms` 掉压尖峰（Nyquist $`\ge 100.00\text{ Hz}`$）**：前者在 `15 s`–`200 ms` 下漏检 `99.67%`、`99.0%`、`95.0%`、`90.0%`、`75.0%`；后者漏检 `99.87%`（检出 `0.13%`）、`99.6%`、`98.0%`、`96.0%`、`90.0%`；PromQL `rate()`/`increase()` 虽会自动补偿单次计数器归零 [[24]](https://prometheus.io/docs/prometheus/latest/querying/functions/)，但若计数器按均值 `60 s` 异常重置，单个 `15 s` 抓取间隔内发生 $`\ge 2`$ 次重置吞掉中间增量的泊松概率为 `2.65%`（见 [OBS-01](./01-telemetry-math-histograms.md)）。同时须弃用 Ampere（除 GA100）及更新架构上默认返回 `1 s` 均值的 `nvmlDeviceGetPowerUsage` [[2]](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceQueries.html)，改读瞬时功耗字段 `DCGM_FI_DEV_POWER_USAGE_INSTANT`（Field `157` [[26]](https://docs.nvidia.com/datacenter/dcgm/latest/dcgm-api/dcgm-api-field-ids.html)）。
+- **`100 ms` 功率阶跃（`600 W`→`1000 W`）**：Nyquist 下限为 $`\ge 20.00\text{ Hz}`$（周期 $`\le 50\text{ ms}`$）。`15 s` 抓取检出率仅 `0.67%`、漏检 `99.33%`；收紧至 `5 s`、`1 s`、`500 ms`、`200 ms` 仍分别漏检 `98.0%`、`90.0%`、`80.0%` 与 `50.0%`。节点采样周期压至 `<= 100 ms` 才可保证每个 `100 ms` 脉冲至少落入 `1` 点，压至 `<= 50 ms`（$`\ge 20\text{ Hz}`$）才满足 Nyquist 无混叠下限。
+- **`50 ms` PFC 微突发与 `20 ms` 掉压尖峰**：两者 Nyquist 下限分别为 $`\ge 40.00\text{ Hz}`$ 与 $`\ge 100.00\text{ Hz}`$。前者在 `15 s`–`200 ms` 下漏检 `99.67%`、`99.0%`、`95.0%`、`90.0%`、`75.0%`；后者漏检 `99.87%`（检出 `0.13%`）、`99.6%`、`98.0%`、`96.0%`、`90.0%`。PromQL `rate()`/`increase()` 虽能补偿单次计数器归零 [[24]](https://prometheus.io/docs/prometheus/latest/querying/functions/)，但若计数器按均值 `60 s` 异常重置，单 `15 s` 窗口内发生 $`\ge 2`$ 次重置吞掉中间增量的泊松概率为 `2.65%`（见 [OBS-01](./01-telemetry-math-histograms.md)）。同时须弃用 Ampere（除 GA100）及更新架构上默认返回 `1 s` 均值的 `nvmlDeviceGetPowerUsage` [[2]](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceQueries.html)，改读瞬时功耗字段 `DCGM_FI_DEV_POWER_USAGE_INSTANT`（Field `157` [[26]](https://docs.nvidia.com/datacenter/dcgm/latest/dcgm-api/dcgm-api-field-ids.html)）。
 
 ### 2.2 万卡高频采样的写入洪峰算术：为什么不宜把 `50 ms` 全量推向中心 TSDB
 
@@ -210,18 +206,18 @@ func (r *GPURing) Record(s FastSample, dumpCh chan<- int, gpuID int) {
 
 ## 第 3 章 · RDMA 网卡与交换机微突发遥测：`mlx5` 硬件计数器、光模块 DOM 与 PFC/ECN 传导链
 
-当 `PIPE_TENSOR_ACTIVE` 证实在集体通信期空转后，排障切入连接万卡集群的双平面/轨道优化 200G/400G（及新一代 800G）RoCEv2 无损网络（如 Alibaba HPN `15K` 卡双平面网 [[9]](https://dl.acm.org/doi/10.1145/3651890.3672265) 与 Meta 400G RoCE 训练网 [[10]](https://dl.acm.org/doi/10.1145/3651890.3672233)）。RDMA 硬件卸载绕过内核，Socket 探针（见 [OBS-04](./04-ebpf-zero-code-telemetry.md)）看不到流量；且因 PFC 逐跳流控存在 [[12]](https://dl.acm.org/doi/10.1145/2934872.2934908)，交换机拥塞时常规丢包率仍可显示 `0.00%`，但单卡 `AllReduce` 吞吐可跌去 85% 以上（如下文 `45.0`→`6.2 GB/s` 算例）。
+当 `PIPE_TENSOR_ACTIVE` 证实在集体通信期空转后，排障切入连接万卡集群的双平面或轨道优化 200G/400G（及 800G）RoCEv2 无损网络，例如 Alibaba HPN `15K` 卡双平面网 [[9]](https://dl.acm.org/doi/10.1145/3651890.3672265) 与 Meta 400G RoCE 训练网 [[10]](https://dl.acm.org/doi/10.1145/3651890.3672233)。RDMA 硬件卸载绕过内核，Socket 探针（见 [OBS-04](./04-ebpf-zero-code-telemetry.md)）看不到流量。受 PFC 逐跳流控影响 [[12]](https://dl.acm.org/doi/10.1145/2934872.2934908)，交换机拥塞时常规丢包率仍可显示 `0.00%`，但单卡 `AllReduce` 吞吐可跌去 85% 以上（如下文 `45.0`→`6.2 GB/s` 算例）。
 
 ### 3.1 RoCEv2 拥塞与物理误码四层传导：为什么零丢包下带宽从 `45.0 GB/s` 跌至 `6.2 GB/s`
 
-ConnectX-7（`mlx5`）RoCEv2 依赖两道防线：端到端 DCQCN 在交换机队列越过标记起始水位 $`K_{\min}`$ 时按概率打 `ECN CE` 标记，由接收端（`NP`）回发 `CNP` 令发送端（`RP`）降速 [[11]](https://dl.acm.org/doi/10.1145/2785956.2787484)；逐跳 IEEE 802.1Qbb PFC 在入端口无损缓冲逼近 `XOFF` 阈值时发送 `PAUSE` 帧冻结上游队列 [[15]](https://web.archive.org/web/20261110125255/https://1.ieee802.org/dcb/802-1qbb/)（下文以 400G ToR 示例水位 `200 KiB` ECN 与 `600 KiB` PFC 推演；DCQCN 原文 40G 实验实配为 $`K_{\min}=5\text{ KB}, K_{\max}=200\text{ KB}`$）。
+ConnectX-7（`mlx5`）RoCEv2 依赖两道流控机制：端到端 DCQCN 在交换机队列越过标记起始水位 $`K_{\min}`$ 时按概率打 `ECN CE` 标记，由接收端（`NP`）回发 `CNP` 令发送端（`RP`）降速 [[11]](https://dl.acm.org/doi/10.1145/2785956.2787484)；逐跳 IEEE 802.1Qbb PFC 在入端口无损缓冲逼近 `XOFF` 阈值时发送 `PAUSE` 帧冻结上游队列 [[15]](https://web.archive.org/web/20261110125255/https://1.ieee802.org/dcb/802-1qbb/)。下文以 400G ToR 示例水位 `200 KiB` ECN 与 `600 KiB` PFC 推演；DCQCN 原文 40G 实验实配为 $`K_{\min}=5\text{ KB}, K_{\max}=200\text{ KB}`$。
 
 ![RoCEv2 拥塞与物理误码沿四层传导，拖垮集体通信吞吐](assets/18-gpu-rdma-hardware-telemetry/fig-05.svg)
 
-对照图 `fig-05`，三类异常沿硬件计数器链把单卡 400G `NCCL AllReduce` 带宽从 `45.0 GB/s` 打穿至 `6.2 GB/s`：
+对照图 `fig-05`，三类异常沿硬件计数器链把单卡 400G `NCCL AllReduce` 带宽从 `45.0 GB/s` 压低至 `6.2 GB/s`：
 
 1. **交换机微突发 → CNP 降速与 PFC 暂停**：ToR MMU 越过 `200 KiB` 触发接收端 `np_cnp_sent` 与发送端 `rp_cnp_handled` [[25]](https://raw.githubusercontent.com/torvalds/linux/master/drivers/infiniband/hw/mlx5/counters.c) 降速；冲破 `600 KiB` 时 ToR 发 `XOFF`，发送端收到暂停帧后 `rx_prio_pause` 激增并停发 [[13]](https://docs.kernel.org/networking/device_drivers/ethernet/mellanox/mlx5/counters.html)。
-2. **接收端主机拥塞 → 反向吐出 PFC**：本机 PCIe 争用、ACS 误开绕行 CPU 或 WQ 耗尽前，网卡主动向 ToR 发送 PFC 暂停帧（`tx_prio_pause` 突增——注意 `tx_prio_pause` 代表本机网卡拥塞向外发送暂停帧，是反压源头；`rx_prio_pause` 代表本机收到对端暂停帧被迫停发，是受害者）[[13]](https://docs.kernel.org/networking/device_drivers/ethernet/mellanox/mlx5/counters.html)；缓冲耗尽则递增 `out_of_buffer` [[25]](https://raw.githubusercontent.com/torvalds/linux/master/drivers/infiniband/hw/mlx5/counters.c) 丢包。
+2. **接收端主机拥塞 → 反向吐出 PFC**：本机 PCIe 争用、ACS 误开绕行 CPU 或 WQ 耗尽前，网卡主动向 ToR 发送 PFC 暂停帧，导致 `tx_prio_pause` 突增 [[13]](https://docs.kernel.org/networking/device_drivers/ethernet/mellanox/mlx5/counters.html)。其中 `tx_prio_pause` 代表本机网卡拥塞向外发送暂停帧，是反压源头；`rx_prio_pause` 代表本机收到对端暂停帧被迫停发，是受害者。缓冲耗尽则会递增 `out_of_buffer` [[25]](https://raw.githubusercontent.com/torvalds/linux/master/drivers/infiniband/hw/mlx5/counters.c) 丢包。
 3. **800G 光模块衰耗 → Go-Back-N 重传**：端面脏污令 CMIS DOM/VDM 寄存器 [[14]](https://www.oiforum.com/wp-content/uploads/OIF-CMIS-05.2.pdf) 读出接收光功率跌破告警线（如 `< -8.5 dBm`）、纠错前误码率越限（如 `Pre-FEC BER > 1e-5`）；偶发坏帧引发 PSN 跳号递增 `packet_seq_err`，未开选择性重传或乱序接收（OOO）时触发整窗重传。
 
 ### 3.2 `mlx5` 计数器、光模块 CMIS DOM 与交换机 PFC Watchdog 采集
@@ -243,7 +239,7 @@ Module Info: Temp = 54 C, Rx Power Lane 0..7 = -9.1 dBm (WARN < -8.5 dBm)
 Effective Errors: Raw Physical BER (Pre-FEC) = 3.8e-05 (WARN > 1e-05), Effective BER = 0
 ```
 
-交换机侧（SONiC）除订阅端口共享缓冲峰值水位外，需显式开启默认关闭的 PFC Watchdog（检测窗按官方建议设在百毫秒量级，如 `200 ms`）：单队列在检测窗内持续处于 `XOFF` 且零转发时自动切为丢包（`drop`）斩断环形风暴，并将 `COUNTERS_DB` 中队列状态 `PFC_WD_QUEUE_STATUS` 置为 `stormed`、递增死锁计数 `PFC_WD_QUEUE_STATS_DEADLOCK_DETECTED` [[23]](https://github.com/sonic-net/SONiC/wiki/PFC-Watchdog)。
+交换机侧（SONiC）除订阅端口共享缓冲峰值水位外，需显式开启默认关闭的 PFC Watchdog（检测窗按官方建议设在百毫秒量级，如 `200 ms`）。当单队列在检测窗内持续处于 `XOFF` 且零转发时，交换机自动切为丢包（`drop`）斩断环形风暴，并将 `COUNTERS_DB` 中队列状态 `PFC_WD_QUEUE_STATUS` 置为 `stormed`、递增死锁计数 `PFC_WD_QUEUE_STATS_DEADLOCK_DETECTED` [[23]](https://github.com/sonic-net/SONiC/wiki/PFC-Watchdog)。
 
 ---
 
@@ -266,11 +262,11 @@ $$D_{\text{coll}}^{(k)}(r) = \underbrace{\left(\max_{j \in G} t_{\text{enter}}^{
 
 ### 4.2 异步 `CUDA Event` 与 NCCL `Flight Recorder` 协同实现
 
-常驻 `7×24` 开启全量 Kineto / `nsys` 算子追踪往往带来可观吞吐损耗与每天数十 TB 追踪文件（下文图 `fig-08` 按 `3%–12%`、`> 80 TB/day`、离线解析 `> 30 min` 估算对比）。`MegaScale` [[8]](https://www.usenix.org/conference/nsdi24/presentation/jiang-ziheng) 使用流内异步 `CUDA Event` [[18]](https://docs.pytorch.org/docs/stable/generated/torch.cuda.Event.html) 记录各阶段耗时（原文称开销可忽略），PyTorch `Flight Recorder` [[17]](https://docs.pytorch.org/tutorials/unstable/flight_recorder_tutorial.html) 则用内存环形缓冲（默认 `2000` 槽，下文设 `2048` 槽）记录集体通信事件，工程上可将采集损耗控制在 `< 0.5%` 量级：
+常驻 `7×24` 开启全量 Kineto 或 `nsys` 算子追踪往往带来高昂吞吐损耗与数十 TB 追踪文件；图 `fig-08` 按 `3%–12%` 损耗、`> 80 TB/day` 写入与 `> 30 min` 离线解析估算对比。`MegaScale` [[8]](https://www.usenix.org/conference/nsdi24/presentation/jiang-ziheng) 使用流内异步 `CUDA Event` [[18]](https://docs.pytorch.org/docs/stable/generated/torch.cuda.Event.html) 记录各阶段耗时（开销可忽略），PyTorch `Flight Recorder` [[17]](https://docs.pytorch.org/tutorials/unstable/flight_recorder_tutorial.html) 则用内存环形缓冲（默认 `2000` 槽，下文设 `2048` 槽）记录集体通信事件，整体采集损耗可控制在 `< 0.5%` 量级：
 
 ![CUDA Event 拆解入障偏斜，Flight Recorder 秒级锁定慢卡](assets/18-gpu-rdma-hardware-telemetry/fig-07.svg)
 
-如图 `fig-07`（以 `seq=8042` 为例）：阶段一在计算流与通信流交界记录 `CUDA Event`，滞后一步通过 `event.query()` 无阻塞回收 $`t_{\text{compute}}`$ 与 $`t_{\text{enter}}`$，同时 `TORCH_NCCL_TRACE_BUFFER_SIZE=2048` 持续记录最近 `2048` 次集体通信状态；阶段二当步长 `420 ms` 越过 `220 ms` 阈值时，定界引擎按 `seq=8042` 锁定晚到 `+240 ms` 的 `Rank 7142`，或在 `600 s` Watchdog 超时转储环存后，比对各 Rank 的 `collective_seq_id`（及 `pg_status`）定位未入障的掉卡节点。
+如图 `fig-07`（以 `seq=8042` 为例）：阶段一在计算流与通信流交界记录 `CUDA Event`，滞后一步通过 `event.query()` 无阻塞回收 $`t_{\text{compute}}`$ 与 $`t_{\text{enter}}`$，同时 `TORCH_NCCL_TRACE_BUFFER_SIZE=2048` 持续记录最近 `2048` 次集体通信状态。阶段二当步长 `420 ms` 越过 `220 ms` 阈值时，定界引擎按 `seq=8042` 锁定晚到 `+240 ms` 的 `Rank 7142`；若触发 `600 s` Watchdog 超时转储环存，则比对各 Rank 的 `collective_seq_id` 与 `pg_status` 定位未入障的掉卡节点。
 
 ```python
 # 启动注入: TORCH_NCCL_TRACE_BUFFER_SIZE=2048 TORCH_NCCL_DUMP_ON_TIMEOUT=1 TORCH_NCCL_HEARTBEAT_TIMEOUT_SEC=600
@@ -301,7 +297,7 @@ class NonBlockingStepTimer:
 
 ![边缘毫秒采样配 Flight Recorder，兼顾万卡零干扰与秒级定界](assets/18-gpu-rdma-hardware-telemetry/fig-08.svg)
 
-对照图 `fig-08`：方案 ① 常规 `15 s` 轮询（`< 0.1%` 损耗，`2.32 GB/day`）因 `GPU-Util` 虚标 `100%`、漏检 `99.33%` 的 `100 ms` 尖峰且误判网络而失明；方案 ② `7×24` 全量算子追踪损耗 `3%–12%`、日增 `> 80 TB/day`、解析 `> 30 min`；方案 ③ 凭边缘 `50 ms` 环存（全捕获 $`\ge 50\text{ ms}`$ 瞬态峰值、满足 $`\ge 100\text{ ms}`$ 脉冲 Nyquist 下限）+ `2048` 槽 `Flight Recorder`，以约 `< 0.5%` 估算损耗与 `2.32 GB/day` 稳态存储实现秒级定界。此外，大规模芯片存在不触发硬件报错的静默数据损坏（`SDC` [[22]](https://arxiv.org/abs/2102.11245)，Llama-3 万卡预训练亦记录 `6` 次 `SDC` 中断 [[7]](https://arxiv.org/abs/2407.21783)）；工程实践中遇非预期 Loss `NaN` 回滚 Checkpoint 时，可在全部 GPU 并行执行短时确定性 Golden GEMM 哈希比对筛查坏卡。
+对照图 `fig-08`：方案 ① 常规 `15 s` 轮询（`< 0.1%` 损耗，`2.32 GB/day`）因 `GPU-Util` 虚标 `100%`、漏检 `99.33%` 的 `100 ms` 尖峰且误判网络而失明；方案 ② `7×24` 全量算子追踪损耗 `3%–12%`、日增 `> 80 TB/day`、解析 `> 30 min`。方案 ③ 凭边缘 `50 ms` 环存配合 `2048` 槽 `Flight Recorder`，既能捕获 $`\ge 50\text{ ms}`$ 瞬态峰值并满足 $`\ge 100\text{ ms}`$ 脉冲 Nyquist 下限，又能以 `< 0.5%` 估算损耗与 `2.32 GB/day` 稳态存储实现秒级定界。此外，大规模芯片存在不触发硬件报错的静默数据损坏（`SDC` [[22]](https://arxiv.org/abs/2102.11245)），Llama-3 万卡预训练亦记录 `6` 次 `SDC` 中断 [[7]](https://arxiv.org/abs/2407.21783)。遇非预期 Loss `NaN` 回滚 Checkpoint 时，可在全部 GPU 并行执行短时确定性 Golden GEMM 哈希比对筛查坏卡。
 
 ---
 
@@ -309,7 +305,7 @@ class NonBlockingStepTimer:
 
 ![万卡训练吞吐跌落（MFU 骤降或通信超时）自动定界决策树](assets/18-gpu-rdma-hardware-telemetry/fig-09.svg)
 
-当监控中心收到训练单步耗时从基线 `180 ms` 恶化至 `> 220 ms`（`MFU` 骤降）或触发 `600 s` NCCL Watchdog 告警时，遵循图 `fig-09` 的分流决策树（核查入障极差 $`\Delta t_{\text{enter}} > 20\text{ ms}`$ vs $`< 5\text{ ms}`$、归约传输 $`> 80\text{ ms}`$、SM 降频 `1125 MHz`、光模块 `BER > 1e-5` 及 `Xid 79/119`），按以下 12 项量化 Runbook 逐条执行：
+当监控中心收到训练单步耗时从基线 `180 ms` 恶化至 `> 220 ms`（`MFU` 骤降）或触发 `600 s` NCCL Watchdog 告警时，遵循图 `fig-09` 的分流决策树依次核查入障极差 $`\Delta t_{\text{enter}} > 20\text{ ms}`$ 与 $`< 5\text{ ms}`$、归约传输 $`> 80\text{ ms}`$、SM 降频 `1125 MHz`、光模块 `BER > 1e-5` 及 `Xid 79/119`。具体按以下 12 项量化 Runbook 逐条执行：
 
 - [ ] **1. 废止单一 `GPU-Util` 告警，上线 `PIPE_TENSOR_ACTIVE` 屏障空转检测**：执行 `dcgmi dmon -e 203,1002,1003,1004,1005 -d 1000` 核对采集字段。判据：生产 `dcgm-exporter` 必须开启 Field `1002`–`1012`；当作业平均 `DCGM_FI_DEV_GPU_UTIL > 95%` 但 `DCGM_FI_PROF_PIPE_TENSOR_ACTIVE * 100 < 3%` 且 `SM_OCCUPANCY * 100 < 8%` 持续 `2 min` 时，立即判定为集体通信屏障空转而非算力饱和。
 - [ ] **2. 校准节点侧瞬时功率与微突发采样周期满足 Nyquist 门限**：运行 `python3 tools/arith.py nyquist_scrape <scrape_s> 0.1 60` 复算漏检率并核查节点边缘代理配置。判据：必须采集瞬时寄存器 `DCGM_FI_DEV_POWER_USAGE_INSTANT`（禁用仅看 `1 s` 均值指标），节点内存环采样间隔须 `<= 100 ms`（推荐 `50 ms` 即 `20 Hz`），并在 `15 s` 导出窗口同时暴露 `max` 与 `p99` 包络序列。
@@ -321,17 +317,17 @@ class NonBlockingStepTimer:
 - [ ] **8. 审计 `mlx5` 协议层错误计数器拦截缓冲区溢出与乱序重传**：在慢通信组节点读取 `/sys/class/infiniband/mlx5_*/ports/1/hw_counters/`。判据：训练期间 `out_of_buffer`、`local_ack_timeout_err`、`rnr_nak_retry_err` 速率必须严格为 `0`；若 `packet_seq_err` 每分钟增量 `> 10`，立即核查对端光模块误码率及交换机动态路由与网卡乱序接收（OOO）配置匹配性。
 - [ ] **9. 区分 `tx_prio_pause` 与 `rx_prio_pause` 揪出 PFC 流控风暴源头**：执行 `ethtool -S <rdma_netdev> | grep pause` 并比对 ToR 交换机端口水位。判据：若某节点 `tx_prio3_pause` 速率持续 `> 1,000 frames/s`（而同轨发送节点 `rx_prio3_pause` 被动飙升），表明该节点自身接收侧拥塞正在向外狂发 PAUSE 反向阻塞交换机，立即隔离该 `tx_prio3_pause` 源头网卡；同时核验交换机 SONiC 已显式开启默认关闭的 `PFC Watchdog`（如 `200 ms` 检测窗自动丢包熔断）。
 - [ ] **10. 巡检 400G/800G 光模块 CMIS DOM 光功率与 `Pre-FEC BER` 衰减**：执行 `mlxlink -d mlx5_<N> -m -c` 采集模块光功率与物理层误码率指标。判据：各通道接收光功率 `Rx Power` 须 `>= -8.5 dBm`、模块温度 `< 68 °C`；一旦 `Pre-FEC BER > 1e-5`（哪怕 `Post-FEC Effective BER` 仍为 `0`）或 `Uncorrected Codewords > 0`，在下次保存 Checkpoint 窗口预防性下线清洁或更换光模块。
-- [ ] **11. 解析 NCCL `Flight Recorder` 环存定界 `600 s` 集体通信挂死**：确认训练容器已注入 `TORCH_NCCL_TRACE_BUFFER_SIZE=2048` 与 `TORCH_NCCL_DUMP_ON_TIMEOUT=1`。判据：超时转储后比对各 Rank 最新 `collective_seq_id`（及 `pg_status`）——缺失最新 `collective_seq_id` 的 Rank 联查 `dmesg` 是否抛出致命 `Xid 48` / `79` / `94` / `119` 或 `DCGM_FI_DEV_ROW_REMAP_FAILURE == 1`；全员同停在 `"started"` 状态则定位跨轨骨干链路中断或 PFC 死锁。
+- [ ] **11. 解析 NCCL `Flight Recorder` 环存定界 `600 s` 集体通信挂死**：确认训练容器已注入 `TORCH_NCCL_TRACE_BUFFER_SIZE=2048` 与 `TORCH_NCCL_DUMP_ON_TIMEOUT=1`。判据：超时转储后比对各 Rank 最新 `collective_seq_id` 与 `pg_status`。缺失最新 `collective_seq_id` 的 Rank 联查 `dmesg` 是否抛出严重 `Xid 48` / `79` / `94` / `119` 或 `DCGM_FI_DEV_ROW_REMAP_FAILURE == 1`；全员同停在 `"started"` 状态则定位跨轨骨干链路中断或 PFC 死锁。
 - [ ] **12. 部署 `NaN` 触发式 Golden GEMM 校验拦截静默数据损坏（SDC）**：监控训练步 `grad_norm` 与 Loss 有限性。判据：当单步突发非预期 `NaN/Inf` 且排除学习率溢出后，恢复训练前自动在作业全部 GPU 上执行 `15 s` 标准 FP16/BF16 大矩阵乘确定性哈希比对，算术校验不一致的 GPU 立即打污点（Taint）下线送修 RMA。
 
 ## 延伸阅读
 
-- 📎 [OBS-01｜信号与采集｜遥测数学底座：Counter 外推陷阱、均值失真、线性分桶误差与 Native Histogram / DDSketch 算术](./01-telemetry-math-histograms.md)：回溯第 2 章 `arith.py nyquist_scrape` 的点采样检测概率与计数器重置数学推导。
-- 📎 [OBS-06｜时序与高基数｜时序引擎内部解剖：Gorilla 双重增量与 XOR 压缩、倒排索引（Postings）、WAL 回放内存峰值与块合并](./06-tsdb-gorilla-internals.md) 与 [OBS-07｜时序与高基数｜高基数内存爆炸与限流护栏：动态标签乘法放大、Series Churn 序列抖动、Relabel 拦截与多租户配额](./07-cardinality-explosion.md)：理解为什么万卡 `50 ms` 原始序列不能直写中心 TSDB，以及 `qp_num` 标签如何瞬间撑爆 `216.0 GiB` Head 内存。
-- 📎 [OBS-14｜持续剖析与关联｜全集群持续性能剖析：PMU 硬件采样、Frame Pointer vs DWARF/ORC/eBPF 栈回溯、JIT 符号化与低开销证明](./14-continuous-profiling-ebpf.md)：当第 4 章定位出某 Rank 属于宿主机 CPU 或 DataLoader 阻塞型慢节点时，无缝衔接 eBPF On-CPU / Off-CPU 剖析抓取宿主机内核与 Python 调用栈。
-- 📎 [OBS-16｜持续剖析与关联｜变更感知与自动定界工程：发布/配置/开关事件接入、对照窗口统计检验与依赖拓扑上游根因收敛](./16-change-aware-triage.md)：将固件升级、NCCL 版本切换与交换机 QoS 水位调整纳入统一变更事件流，秒级关联训练吞吐退化（GPU 内核优化详见 [`从 0 开始 GPU 优化`](https://zyaochen.github.io/zero-to-gpu/)，无损网络架构详见 [`SRE-Network`](https://zyaochen.github.io/sre-network/)）。
-- 📎 [CTL-18｜GPU 功耗墙与热降频](https://zyaochen.github.io/sre-control/18-gpu-power-thermal-throttling/)（SRE-Control）：降频原因字段背后的功率与时钟控制
-- 📎 [FAC-18｜GPU 机群硬件故障统计](https://zyaochen.github.io/sre-facility/18-gpu-fleet-hardware-failures/)（SRE-Facility）：GPU 机群硬件故障的统计口径
+- [OBS-01｜信号与采集｜遥测数学底座：Counter 外推陷阱、均值失真、线性分桶误差与 Native Histogram / DDSketch 算术](./01-telemetry-math-histograms.md)：回溯第 2 章 `arith.py nyquist_scrape` 的点采样检测概率与计数器重置数学推导。
+- [OBS-06｜时序与高基数｜时序引擎内部解剖：Gorilla 双重增量与 XOR 压缩、倒排索引（Postings）、WAL 回放内存峰值与块合并](./06-tsdb-gorilla-internals.md) 与 [OBS-07｜时序与高基数｜高基数内存爆炸与限流护栏：动态标签乘法放大、Series Churn 序列抖动、Relabel 拦截与多租户配额](./07-cardinality-explosion.md)：说明万卡 `50 ms` 原始序列为何不能直写中心 TSDB，以及 `qp_num` 标签如何迅速撑爆 `216.0 GiB` Head 内存。
+- [OBS-14｜持续剖析与关联｜全集群持续性能剖析：PMU 硬件采样、Frame Pointer vs DWARF/ORC/eBPF 栈回溯、JIT 符号化与低开销证明](./14-continuous-profiling-ebpf.md)：当第 4 章定位出某 Rank 属于宿主机 CPU 或 DataLoader 阻塞型慢节点时，衔接 eBPF On-CPU / Off-CPU 剖析抓取宿主机内核与 Python 调用栈。
+- [OBS-16｜持续剖析与关联｜变更感知与自动定界工程：发布/配置/开关事件接入、对照窗口统计检验与依赖拓扑上游根因收敛](./16-change-aware-triage.md)：将固件升级、NCCL 版本切换与交换机 QoS 水位调整纳入统一变更事件流，秒级关联训练吞吐退化。GPU 内核优化详见 [`从 0 开始 GPU 优化`](https://zyaochen.github.io/zero-to-gpu/)，无损网络架构详见 [`SRE-Network`](https://zyaochen.github.io/sre-network/)。
+- [CTL-18｜GPU 功耗墙与热降频](https://zyaochen.github.io/sre-control/18-gpu-power-thermal-throttling/)（SRE-Control）：降频原因字段背后的功率与时钟控制。
+- [FAC-18｜GPU 机群硬件故障统计](https://zyaochen.github.io/sre-facility/18-gpu-fleet-hardware-failures/)（SRE-Facility）：GPU 机群硬件故障的统计口径。
 
 ## 参考文献
 

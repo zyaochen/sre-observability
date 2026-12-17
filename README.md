@@ -37,6 +37,7 @@
 | `tools/check_book.py` | 全书门禁检查：标题格式、内联引用与参考文献一一对应、配图标题对账、Runbook 清单、篇幅与禁用词 |
 | `tools/build_figures.py` | 从 spec 生成 SVG；`--check` 校验已提交的 SVG 是否与 spec 一致 |
 | `tools/arith.py` | 复算书里的七组可观测算术（直方图与采样保真、Collector 队列与 eBPF RingBuf、Gorilla 压缩与高基数、PromQL 预聚合与多窗口燃烧率、列式日志成本与尾部采样、拨测多数派与统计定界、LLM 流式遥测与可观测 FinOps），仅依赖 Python 标准库 |
+| `calc/NN.py` | 全书 20 篇正文的逐章独立可执行算例脚本（`calc/01.py`–`calc/20.py`），每篇提取至少 3 个正文定量算例，支持无参报告、`--selftest` 严格对账断言与 `--json` 结构化输出，纯 Python 3 标准库 |
 | `mkdocs.yml`、`docs-site/` | 在线阅读站配置、构建钩子与锁定依赖，与我的其他书稿仓库共用 |
 
 ## 怎么检查
@@ -47,6 +48,7 @@ python3 -m unittest discover -s docs-site                    # MkDocs 构建钩�
 python3 tools/check_book.py --all                            # 全部 23 份 Markdown 门禁检查
 python3 tools/arith.py ddsketch 0.01 0.001 60                # 复算示例：1% 相对误差跨越 6 万倍量程的桶数
 python3 tools/arith.py burn_alert 99.9 30 14.4 60 5 100      # 复算示例：99.9% SLO 在 100x 燃烧率下的触发与恢复时间
+for f in calc/[0-9][0-9].py; do python3 "$f" --selftest; done # 逐章复算 20 份独立算例断言（单章支持无参报告与 --json）
 ```
 
 CI 在每次推送与 PR 上运行 `ruff`、单测、`check_book.py --all`，并用 `mkdocs build --strict` 构建在线版。

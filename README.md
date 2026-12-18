@@ -1,6 +1,6 @@
 # SRE-Observability
 
-我写的一本面向 SRE 的可观测性工程电子书，用来把从单机遥测数学与 OpenTelemetry 采集背压、eBPF 零侵入探针、亿级时间线分布式 TSDB 与高基数治理、PB 级列式日志与尾部采样链路、全集群持续剖析与信号关联，到万卡 GPU/RDMA 毫秒遥测、大模型/Agent 追踪与可观测 FinOps 治理的知识串成一套可排障、可复算的工程体系。全书贯穿四个核心维度：信号保真与口径、采集背压与隔离、高基数与存储引擎、信噪比与单位成本；与讲可靠性闭环的 [SRE-RunBook](https://zyaochen.github.io/sre-runbook/)、讲通信网络的 [SRE-Network](https://zyaochen.github.io/sre-network/)、讲单机与集群系统的 [SRE-System](https://zyaochen.github.io/sre-system/)、讲有状态存储与共识的 [SRE-Data](https://zyaochen.github.io/sre-data/)、讲基础设施安全防线的 [SRE-Security](https://zyaochen.github.io/sre-security/)、讲运行时控制器的 [SRE-Control](https://zyaochen.github.io/sre-control/) 和讲机房设施与硬件机群的 [SRE-Facility](https://zyaochen.github.io/sre-facility/) 共同组成八卷 SRE 工程书系。每篇末尾附一份可直接照做的排障/验收清单；最后两篇是索引卷：OBS-21 汇总全书清单与监控失明案例，OBS-22 汇总七组可观测性工程公式与标准库复算脚本。
+我写的一本面向 SRE 的可观测性工程电子书，用来把从单机遥测数学与 OpenTelemetry 采集背压、eBPF 零侵入探针、亿级时间线分布式 TSDB 与高基数治理、PB 级列式日志与尾部采样链路、全集群持续剖析与信号关联，到万卡 GPU/RDMA 毫秒遥测、大模型/Agent 追踪与可观测 FinOps 治理的知识串成一套可排障、可复算的工程体系。全书贯穿四个核心维度：信号保真与口径、采集背压与隔离、高基数与存储引擎、信噪比与单位成本，是十二卷 SRE 工程书系中的可观测性卷（全套分工见下文）。每篇末尾附一份可直接照做的排障/验收清单；最后两篇是索引卷：OBS-21 汇总全书清单与监控失明案例，OBS-22 汇总七组可观测性工程公式与标准库复算脚本。
 
 正文在 [`book/`](book/README.md)，从总览 OBS-00 读起；各篇末尾有上一篇、目录、下一篇的链接。
 
@@ -23,18 +23,21 @@
 - [SRE-Platform](https://zyaochen.github.io/sre-platform/)（IaC 状态与漂移、CI/CD 自依赖、GitOps 多集群、压测 FinOps、混沌工程与区域级冷启动）
 - [SRE-Edge](https://zyaochen.github.io/sre-edge/)（全球 Anycast/DNS/多 CDN 调度、多级缓存护源、边缘计算与抗 DDoS、移动端弱网/离线韧性与 95 计费 FinOps）
 
+延伸姊妹卷：[分布式算法演进录](https://zyaochen.github.io/distributed-algorithms/)（1978–2026 分布式共识、复制、事务与形式化验证算法的理论推演与仿真，与本系列工程排障互为表里）。
+
 ## 目录结构
 
 | 路径 | 内容 |
 |---|---|
 | `book/README.md` | OBS-00 总览：全书五层四维地图、22 篇清单、按线上可观测症状跳读路径 |
 | `book/NN-slug.md` | 第 NN 篇正文，文件名编号与标题里的 `OBS-NN` 一致 |
-| `book/assets/NN-slug/fig-KK.svg` | 配图 SVG（规划共 200 张），提交在仓库中，直接可用 |
+| `book/assets/NN-slug/fig-KK.svg` | 配图 SVG（共 200 张），提交在仓库中，直接可用 |
 | `figures/NN-slug/KK.json` | 配图 spec：只写一句判断标题、要素、数字与来源，几何版式由排版引擎生成 |
 | `book.json` | 篇号前缀、阶段名与门禁阈值，由 `tools/check_book.py` 读取；检查脚本、配图构建、站点钩子和 CI 与我的其他书稿仓库共用同一份 |
 | `tools/check_book.py` | 全书门禁检查：标题格式、内联引用与参考文献一一对应、配图标题对账、Runbook 清单、篇幅与禁用词 |
 | `tools/build_figures.py` | 从 spec 生成 SVG；`--check` 校验已提交的 SVG 是否与 spec 一致 |
 | `tools/arith.py` | 复算书里的七组可观测算术（直方图与采样保真、Collector 队列与 eBPF RingBuf、Gorilla 压缩与高基数、PromQL 预聚合与多窗口燃烧率、列式日志成本与尾部采样、拨测多数派与统计定界、LLM 流式遥测与可观测 FinOps），仅依赖 Python 标准库 |
+| `calc/NN.py` | 全书 20 篇正文的逐章独立可执行算例脚本（`calc/01.py`–`calc/20.py`），每篇提取至少 3 个正文定量算例，支持无参报告、`--selftest` 严格对账断言与 `--json` 结构化输出，纯 Python 3 标准库 |
 | `mkdocs.yml`、`docs-site/` | 在线阅读站配置、构建钩子与锁定依赖，与我的其他书稿仓库共用 |
 
 ## 怎么检查
@@ -45,6 +48,7 @@ python3 -m unittest discover -s docs-site                    # MkDocs 构建钩�
 python3 tools/check_book.py --all                            # 全部 23 份 Markdown 门禁检查
 python3 tools/arith.py ddsketch 0.01 0.001 60                # 复算示例：1% 相对误差跨越 6 万倍量程的桶数
 python3 tools/arith.py burn_alert 99.9 30 14.4 60 5 100      # 复算示例：99.9% SLO 在 100x 燃烧率下的触发与恢复时间
+for f in calc/[0-9][0-9].py; do python3 "$f" --selftest; done # 逐章复算 20 份独立算例断言（单章支持无参报告与 --json）
 ```
 
 CI 在每次推送与 PR 上运行 `ruff`、单测、`check_book.py --all`，并用 `mkdocs build --strict` 构建在线版。

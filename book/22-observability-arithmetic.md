@@ -1,6 +1,6 @@
 # OBS-22｜索引｜可观测性算术速查：七组公式、适用条件与复算脚本
 
-> 多数可观测性事故源于定量口径失算：把宽桶线性插值当成真实 `P99`、按瞬时序列而非 `2.0 h` 抖动驻留配 TSDB 内存、漏算 `64` 分片扇出将 `1%` 慢分片放大为 `47.44%` 根慢查，或任由 `60%` 零查询指标占去 `9.00%` 基础设施预算。本篇将 `OBS-01` 至 `OBS-20` 的 `20` 条定量模型与失效边界收拢为七组公式、2026 耗时速查表与 `tools/arith.py` 复算入口（数据与脚本核对于 2026 年 12 月）。
+> 多数可观测性事故源于定量口径失算：把宽桶线性插值当成真实 `P99`、按瞬时序列而非 `2.0 h` 抖动驻留配 TSDB 内存、漏算 `64` 分片扇出将 `1%` 慢分片放大为 `47.44%` 根慢查，或任由 `60%` 零查询指标占去 `9.00%` 基础设施预算。本篇将 `OBS-01` 至 `OBS-20` 的 `20` 条定量模型与失效边界收拢为七组公式、2026 耗时速查表与 `tools/arith.py` 复算入口；全部 `20` 篇正文另配备逐章独立脚本 `calc/01.py` 至 `calc/20.py`，支持无参可读报告、`--selftest` 严格断言与 `--json` 结构化输出（数据与脚本核对于 2026 年 12 月）。
 
 ## 核心结论
 
@@ -33,6 +33,7 @@
 | 六 | `cohen_d <m1> <sd1> <n1> <m2> <sd2> <n2>` | 效应量 $`d`$、Welch $`t`$ | 重尾须对数或分位数检验 | [OBS-16](./16-change-aware-triage.md) |
 | 七 | `llm_stream <ttft> <tpot> <out> [prompt] [kv_kib] [hit%]` | 总耗时、吞吐、省显存 | 断流截断致幸存者偏差 | [OBS-19](./19-llm-inference-agent-tracing.md) |
 | 七 | `obs_roi <infra_usd> <obs_usd> <zombie%> [drop%] [ds%]` | 税率、僵尸浪费、净占比 | 禁直接删低频合规灾备指标 | [OBS-20](./20-observability-finops.md) |
+| 逐章 | `python3 calc/<NN>.py [--selftest \| --json]`（`01`–`20`） | 复算单章全部定量算例与对账断言 | 纯标准库；批量运行 `for f in calc/[0-9][0-9].py; do python3 "$f" --selftest; done` | [OBS-01](./01-telemetry-math-histograms.md)–[OBS-20](./20-observability-finops.md) |
 
 ---
 

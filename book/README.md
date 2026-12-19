@@ -84,6 +84,7 @@
 | IaC 状态与漂移、CI/CD 交付流水线、多集群治理、混沌工程与区域级冷启动 | OBS-16 聚焦变更感知定界，交付平台、多集群控制面与全栈冷启动自举外链 | [SRE-Platform](https://zyaochen.github.io/sre-platform/) |
 | 全球 RUM/W3C NEL/住宅拨测四维观测、边缘日志采样降本、多 CDN 切换与端侧发版监控 | OBS-01..20 聚焦中心观测采集与存储底座，跨洲端到端 RUM 幸存者偏差与边缘日志管道外链 | [SRE-Edge](https://zyaochen.github.io/sre-edge/) |
 | GPU 体系结构、CUDA 算子优化、vLLM/SGLang 推理引擎内部页表与 AIOps Agent 架构 | OBS-18、OBS-19 专讲 DCGM 硬件/通信遥测、慢卡定位、流式 TTFT/TPOT 与 GenAI 追踪规范 | [从 0 开始 GPU 优化](https://zyaochen.github.io/zero-to-gpu/)、[从 0 开始 vLLM](https://zyaochen.github.io/zero-to-vllm/)、[从 0 开始 SGLang](https://zyaochen.github.io/zero-to-sglang/)、[LLM 系列](https://zyaochen.github.io/llm-atlas/) |
+| 分布式算法演进史、22 起跨层大停机逐分钟解剖、50 道开放架构推演题与 TLA+/DES 形式化仿真 | 本书聚焦一线值班排障、定量算术与 Runbook，协议理论、跨层全栈事故、评审推演与形式化仿真外链四卷编外体系 | [分布式算法演进录](https://zyaochen.github.io/distributed-algorithms/)、[世界级生产事故解剖录](https://zyaochen.github.io/outage-anatomy/)、[SRE 架构评审与故障推演](https://zyaochen.github.io/sre-review-drills/)、[可靠性形式化验证与故障仿真](https://zyaochen.github.io/reliability-verification/) |
 
 ## 限制
 

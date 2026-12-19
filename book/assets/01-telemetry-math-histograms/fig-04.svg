@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 672" width="1200" height="672">
 <rect x="0" y="0" width="1200" height="672" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">闭环压测协同漏记排队请求，真实 P99 被低估百倍</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">100 req/s（每 10 ms 一笔）运行 100 s，服务端发生一次 2,000 ms GC 停顿时的闭环与开环观测差异</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">完整链路压测协同漏记排队请求，真实 P99 被低估百倍</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">100 req/s（每 10 ms 一笔）运行 100 s，服务端发生一次 2,000 ms GC 停顿时的完整链路与开环观测差异</text>
 <line x1="226.7" y1="186" x2="226.7" y2="608" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
 <rect x="126.7" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
-<text x="226.7" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">闭环压测器</text>
+<text x="226.7" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">完整链路压测器</text>
 <text x="226.7" y="172" font-size="12" fill="#646A73" text-anchor="middle">等响应再发下一笔</text>
 <line x1="600" y1="186" x2="600" y2="608" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
 <rect x="500" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
@@ -14,9 +14,9 @@
 <rect x="873.3" y="128" width="200" height="58" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="actor"/>
 <text x="973.3" y="153" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">被测服务端</text>
 <text x="973.3" y="172" font-size="12" fill="#646A73" text-anchor="middle">常态 10 ms / 停顿 2,000 ms</text>
-<rect x="40" y="204" width="330.8" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
-<text x="205.4" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">闭环压测（Coordinated Omission）：停顿期主动停发</text>
-<line x1="378.8" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<rect x="40" y="204" width="356.2" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="218.1" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">完整链路压测（Coordinated Omission）：停顿期主动停发</text>
+<line x1="404.2" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
 <text x="236.7" y="254.6" font-size="13" fill="#1F2329">t=50.00 s 发第 5,001 笔，撞上 2,000 ms GC</text>
 <polyline points="226.7,263 961.3,263" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="961.3,257 971.3,263 961.3,269" fill="#8F959E"/>

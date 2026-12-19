@@ -2,7 +2,7 @@
   "type": "flow",
   "title": "memory_limiter 必须排在处理器首位拦截洪峰",
   "subtitle": "OTel Collector 严格按 processors 数组声明顺序串行执行；前置缓冲或正则处理器会使背压闸门彻底失效",
-  "source": "来源：OpenTelemetry Collector memorylimiterprocessor 源码契约",
+  "source": "来源：OpenTelemetry Collector memorylimiterprocessor 源码约定",
   "direction": "right",
   "numbered": true,
   "steps": [

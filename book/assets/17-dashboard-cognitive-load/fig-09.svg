@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 606" width="1200" height="606">
 <rect x="0" y="0" width="1200" height="606" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">战情看板失真排障与认知减负门禁决策树</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">战情看板失真排障与认知减负校验机制决策树</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">当线上遭遇「监控全绿但用户白屏」或首屏卡死时，按平滑失真、坐标视错觉与分层越界三路收敛</text>
 <rect x="119.2" y="305.5" width="200" height="59" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
 <text x="219.2" y="330.4" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">看板失真或定界卡顿</text>
@@ -49,5 +49,5 @@
 <rect x="851.2" y="483" width="229.6" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
 <text x="966" y="507.9" font-size="14" fill="#1F2329" text-anchor="middle">直扫 ＞ 10,000 原始序列</text>
 <text x="966" y="527.7" font-size="12" fill="#646A73" text-anchor="middle">切换 slo:* 预聚合规则加速</text>
-<text x="40" y="582" font-size="12" fill="#646A73" data-role="source">来源：本文第 2–5 章看板工程契约与第 6 章排障 Runbook</text>
+<text x="40" y="582" font-size="12" fill="#646A73" data-role="source">来源：本文第 2–5 章看板工程约定与第 6 章排障 Runbook</text>
 </svg>

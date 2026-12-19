@@ -15,7 +15,7 @@
   },
   "quadrants": [
     {
-      "title": "失明但业务未连坐（4 起）",
+      "title": "失明但业务未连带受波及（4 起）",
       "items": [
         "① AWS S3 状态页管理台依赖 S3 失更",
         "⑥ Cloudflare PDX-04 断电致控面中断",

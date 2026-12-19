@@ -49,5 +49,5 @@
 <text x="852.8" y="369" font-size="12" fill="#245BDB">10%</text>
 <text x="852.8" y="445.5" font-size="13" fill="#2EA121" font-weight="bold">Tracepoint 套接字 (150 ns/请求)</text>
 <text x="852.8" y="461.5" font-size="12" fill="#2EA121">0.75%</text>
-<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：本文 8 vCPU 节点探针开销算例（红线门禁为整机 2.0% CPU）</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：本文 8 vCPU 节点探针开销算例（红线校验机制为整机 2.0% CPU）</text>
 </svg>

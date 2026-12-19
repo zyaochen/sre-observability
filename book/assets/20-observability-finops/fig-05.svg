@@ -19,7 +19,7 @@
 <circle cx="751.8" cy="265" r="3" fill="#3370FF"/>
 <text x="763.8" y="269.9" font-size="14" fill="#1F2329">链路走 Tail Sampling 保慢错请求 100%</text>
 <rect x="283.6" y="314" width="432.2" height="150" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="quadrant"/>
-<text x="303.6" y="354.3" font-size="18" fill="#D46B08" font-weight="bold">低频长尾底座：降采样冷存备查</text>
+<text x="303.6" y="354.3" font-size="18" fill="#D46B08" font-weight="bold">低频长尾基础设施：降采样冷存备查</text>
 <circle cx="307.6" cy="383" r="3" fill="#FF8800"/>
 <text x="319.6" y="387.9" font-size="14" fill="#1F2329">典型：内核冷门计数器与合规审计日志</text>
 <circle cx="307.6" cy="405" r="3" fill="#FF8800"/>

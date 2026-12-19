@@ -1,7 +1,7 @@
 {
   "type": "flow",
   "title": "SDK 路由收敛与 OTel Views 在进程内砍掉 99% 动态维",
-  "subtitle": "在指标进入导出器前完成路径参数归一化、未匹配兜底与属性白名单裁剪，源头消灭无界字符串",
+  "subtitle": "在指标进入导出器前完成路径参数归一化、未匹配备用保障与属性白名单裁剪，源头消灭无界字符串",
   "source": "来源：OpenTelemetry HTTP Semantic Conventions v1.27+ 与 Metrics SDK View 规范",
   "direction": "right",
   "numbered": true,

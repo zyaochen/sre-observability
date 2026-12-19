@@ -63,7 +63,7 @@
     }
   ],
   "side": {
-    "title": "跨层守恒护栏",
+    "title": "跨层守恒保护机制",
     "items": [
       "W3C traceparent",
       "SHA-256 指纹去重",

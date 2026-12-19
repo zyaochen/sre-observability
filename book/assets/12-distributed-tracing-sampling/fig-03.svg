@@ -5,7 +5,7 @@
 <text x="144" y="153.7" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">多机业务源</text>
 <text x="448" y="153.7" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">Tier-1 无状态层</text>
 <text x="752" y="153.7" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">Tier-2 有状态池</text>
-<text x="1056" y="153.7" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">链路存储底座</text>
+<text x="1056" y="153.7" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">链路存储基础设施</text>
 <polyline points="252,201.2 330,201.2" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="330,195.2 340,201.2 330,207.2" fill="#8F959E"/>
 <polyline points="252,286.2 330,286.2" fill="none" stroke="#8F959E" stroke-width="2"/>

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 464" width="1200" height="464">
 <rect x="0" y="0" width="1200" height="464" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">全文倒排索引膨胀至原始体积 1.5 倍并在百 TB 撞穿堆内存墙</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">全文倒排索引膨胀至原始体积 1.5 倍并在百 TB 超出堆内存墙</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">100 TB/day 原始 JSON 日志写入 Elasticsearch（1 主 + 1 副、保留 30 d）的四级资源放大链路</text>
 <rect x="40" y="128" width="1120" height="46" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="callout"/>
 <rect x="40" y="128" width="4" height="46" rx="2" fill="#F54A45"/>

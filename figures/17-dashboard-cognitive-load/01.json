@@ -10,9 +10,18 @@
       "note": "≤ 6 张面板",
       "tone": "good",
       "items": [
-        { "label": "用户旅程与拨测", "sub": "多数派 3/5 POP 判据" },
-        { "label": "SLO 烧钱率", "sub": "14.4x / 6x 双窗告警" },
-        { "label": "区域爆炸半径", "sub": "15 s 回答谁受损" }
+        {
+          "label": "用户旅程与拨测",
+          "sub": "多数派 3/5 POP 判据"
+        },
+        {
+          "label": "SLO 烧钱率",
+          "sub": "14.4x / 6x 双窗告警"
+        },
+        {
+          "label": "区域爆炸半径",
+          "sub": "15 s 回答谁受损"
+        }
       ]
     },
     {
@@ -20,9 +29,18 @@
       "note": "≤ 12 张面板",
       "tone": "main",
       "items": [
-        { "label": "入站 RED 黄金信号", "sub": "QPS / 5xx% / P99" },
-        { "label": "出站依赖拆分", "sub": "区分自身与下游超时" },
-        { "label": "5 s 变更竖线标注", "sub": "发布 / 配置 / 开关" }
+        {
+          "label": "入站 RED 黄金信号",
+          "sub": "QPS / 5xx% / P99"
+        },
+        {
+          "label": "出站依赖拆分",
+          "sub": "区分自身与下游超时"
+        },
+        {
+          "label": "5 s 变更竖线标注",
+          "sub": "发布 / 配置 / 开关"
+        }
       ]
     },
     {
@@ -30,14 +48,23 @@
       "note": "≤ 18 张面板",
       "tone": "contrast",
       "items": [
-        { "label": "USE 饱和度矩阵", "sub": "CPU / 内存 / 队列深度" },
-        { "label": "Exemplar 慢链路", "sub": "P99 毛刺一跳进 Trace" },
-        { "label": "eBPF 持续火焰图", "sub": "99 Hz 栈回溯抓锁竞争" }
+        {
+          "label": "USE 饱和度矩阵",
+          "sub": "CPU / 内存 / 队列深度"
+        },
+        {
+          "label": "Exemplar 慢链路",
+          "sub": "P99 毛刺一跳进 Trace"
+        },
+        {
+          "label": "eBPF 持续火焰图",
+          "sub": "99 Hz 栈回溯抓锁竞争"
+        }
       ]
     }
   ],
   "side": {
-    "title": "认知负荷四条护栏",
+    "title": "认知负荷四条保护机制",
     "tone": "main",
     "items": [
       "首屏 ≤ 6 张面板防过载",

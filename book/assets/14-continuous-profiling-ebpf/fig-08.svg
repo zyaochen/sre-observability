@@ -5,7 +5,7 @@
 <text x="144" y="162.2" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">双窗采样</text>
 <text x="448" y="162.2" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">归一化对齐</text>
 <text x="752" y="162.2" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">红蓝着色</text>
-<text x="1056" y="162.2" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">止血闭环</text>
+<text x="1056" y="162.2" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">止血完整链路</text>
 <polyline points="252,209.7 293,209.7 293,252.2 330,252.2" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="330,246.2 340,252.2 330,258.2" fill="#8F959E"/>
 <polyline points="252,294.7 293,294.7 293,252.2 330,252.2" fill="none" stroke="#8F959E" stroke-width="2"/>

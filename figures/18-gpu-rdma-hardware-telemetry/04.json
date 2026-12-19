@@ -10,9 +10,18 @@
       "note": "864 MiB 稳态",
       "tone": "good",
       "items": [
-        { "label": "分布式 TSDB", "sub": "294,912 序列 · 2.32 GB/day" },
-        { "label": "ClickHouse 波形表", "sub": "仅存异常前后 60 s 毫秒点" },
-        { "label": "调度器健康门禁", "sub": "联动热备节点隔离与驱逐" }
+        {
+          "label": "分布式 TSDB",
+          "sub": "294,912 序列 · 2.32 GB/day"
+        },
+        {
+          "label": "ClickHouse 波形表",
+          "sub": "仅存异常前后 60 s 毫秒点"
+        },
+        {
+          "label": "调度器健康校验机制",
+          "sub": "联动热备节点隔离与驱逐"
+        }
       ]
     },
     {
@@ -20,9 +29,18 @@
       "note": "300x 降载",
       "tone": "main",
       "items": [
-        { "label": "稳态 15 s 摘要流", "sub": "上报窗口 max / p99 / mean" },
-        { "label": "硬件越限触发器", "sub": "> 850 W 或降频位触发冻结" },
-        { "label": "瞬态 50 ms 转储流", "sub": "异步压缩上传完整阶跃波形" }
+        {
+          "label": "稳态 15 s 摘要流",
+          "sub": "上报窗口 max / p99 / mean"
+        },
+        {
+          "label": "硬件越限触发器",
+          "sub": "> 850 W 或降频位触发冻结"
+        },
+        {
+          "label": "瞬态 50 ms 转储流",
+          "sub": "异步压缩上传完整阶跃波形"
+        }
       ]
     },
     {
@@ -30,9 +48,18 @@
       "note": "60 s 无锁窗",
       "tone": "contrast",
       "items": [
-        { "label": "内存 RingBuffer", "sub": "单机 8 卡仅占 4.00 MiB" },
-        { "label": "峰值包络保持器", "sub": "拦截 600 W→1000 W 尖峰" },
-        { "label": "标签基数门禁", "sub": "严禁拼接 step_id 与 qp_num" }
+        {
+          "label": "内存 RingBuffer",
+          "sub": "单机 8 卡仅占 4.00 MiB"
+        },
+        {
+          "label": "峰值包络保持器",
+          "sub": "拦截 600 W→1000 W 尖峰"
+        },
+        {
+          "label": "标签基数校验机制",
+          "sub": "严禁拼接 step_id 与 qp_num"
+        }
       ]
     },
     {
@@ -40,9 +67,18 @@
       "note": "50–100 ms",
       "tone": "base",
       "items": [
-        { "label": "GPU GPM / NVML", "sub": "100 ms 读功率/频率/Tensor" },
-        { "label": "ConnectX mlx5", "sub": "50 ms 读 sysfs 硬件计数器" },
-        { "label": "光模块 CMIS DOM", "sub": "秒级读收发光功率与误码率" }
+        {
+          "label": "GPU GPM / NVML",
+          "sub": "100 ms 读功率/频率/Tensor"
+        },
+        {
+          "label": "ConnectX mlx5",
+          "sub": "50 ms 读 sysfs 硬件计数器"
+        },
+        {
+          "label": "光模块 CMIS DOM",
+          "sub": "秒级读收发光功率与误码率"
+        }
       ]
     }
   ],

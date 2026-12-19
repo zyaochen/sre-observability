@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
 <rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">四层护栏叠加自适应预聚合，稳态内存从 37.77 压至 10.57 GiB</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">四层保护机制叠加自适应预聚合，稳态内存从 37.77 压至 10.57 GiB</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">同一 50 服务集群逐步上线四层防御后，稳态与滚动发布期（50%/h 轮转）Head 内存变化（GiB）</text>
 <text x="40" y="140" font-size="12" fill="#646A73">Head 内存（GiB）</text>
 <line x1="79.6" y1="452" x2="1056" y2="452" stroke="#C9CDD4" stroke-width="1"/>

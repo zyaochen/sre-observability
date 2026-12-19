@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 748" width="1200" height="748">
 <rect x="0" y="0" width="1200" height="748" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">可观测底座换了五轮，SRE 始终死守四个工程维度</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">可观测基础设施换了五轮，SRE 始终死守四个工程维度</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">从下往上是从单机信号采集到 AI 遥测与 FinOps 的五层演进；右侧是贯穿全书的四个工程维度</text>
 <rect x="40" y="128" width="926.4" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
 <text x="60" y="168.8" font-size="18" fill="#245BDB" font-weight="bold">AI 遥测成本</text>
@@ -21,7 +21,7 @@
 <text x="292.9" y="267" font-size="14" fill="#1F2329" text-anchor="middle">持续性能剖析</text>
 <text x="292.9" y="287" font-size="12" fill="#646A73" text-anchor="middle">PMU / eBPF 栈回溯</text>
 <rect x="393.7" y="244" width="177.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
-<text x="482.5" y="267" font-size="14" fill="#1F2329" text-anchor="middle">信号一跳闭环</text>
+<text x="482.5" y="267" font-size="14" fill="#1F2329" text-anchor="middle">信号一跳完整链路</text>
 <text x="482.5" y="287" font-size="12" fill="#646A73" text-anchor="middle">Exemplar / 火焰图</text>
 <rect x="583.3" y="244" width="177.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
 <text x="672" y="267" font-size="14" fill="#1F2329" text-anchor="middle">变更自动定界</text>
@@ -34,7 +34,7 @@
 <text x="60" y="390.2" font-size="12" fill="#646A73">10–13 · 4 篇</text>
 <rect x="204.1" y="344" width="177.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
 <text x="292.9" y="367" font-size="14" fill="#1F2329" text-anchor="middle">高吞吐日志</text>
-<text x="292.9" y="387" font-size="12" fill="#646A73" text-anchor="middle">防阻塞 / 字段门禁</text>
+<text x="292.9" y="387" font-size="12" fill="#646A73" text-anchor="middle">防阻塞 / 字段校验机制</text>
 <rect x="393.7" y="344" width="177.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
 <text x="482.5" y="367" font-size="14" fill="#1F2329" text-anchor="middle">列式日志引擎</text>
 <text x="482.5" y="387" font-size="12" fill="#646A73" text-anchor="middle">稀疏索引 / 冷热分层</text>
@@ -51,7 +51,7 @@
 <text x="292.9" y="467" font-size="14" fill="#1F2329" text-anchor="middle">Gorilla 引擎</text>
 <text x="292.9" y="487" font-size="12" fill="#646A73" text-anchor="middle">XOR 压缩 / Postings</text>
 <rect x="393.7" y="444" width="177.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
-<text x="482.5" y="467" font-size="14" fill="#1F2329" text-anchor="middle">高基数护栏</text>
+<text x="482.5" y="467" font-size="14" fill="#1F2329" text-anchor="middle">高基数保护机制</text>
 <text x="482.5" y="487" font-size="12" fill="#646A73" text-anchor="middle">序列抖动 / 配额拦截</text>
 <rect x="583.3" y="444" width="177.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
 <text x="672" y="467" font-size="14" fill="#1F2329" text-anchor="middle">分布式 TSDB</text>
@@ -63,7 +63,7 @@
 <text x="60" y="602.8" font-size="18" fill="#646A73" font-weight="bold">信号与采集</text>
 <text x="60" y="624.2" font-size="12" fill="#646A73">01–05 · 5 篇</text>
 <rect x="204.1" y="544" width="177.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
-<text x="292.9" y="567" font-size="14" fill="#1F2329" text-anchor="middle">遥测数学底座</text>
+<text x="292.9" y="567" font-size="14" fill="#1F2329" text-anchor="middle">遥测数学基础设施</text>
 <text x="292.9" y="587" font-size="12" fill="#646A73" text-anchor="middle">DDSketch / 桶插值</text>
 <rect x="393.7" y="544" width="177.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
 <text x="482.5" y="567" font-size="14" fill="#1F2329" text-anchor="middle">OTel 上下文</text>
@@ -73,7 +73,7 @@
 <text x="672" y="587" font-size="12" fill="#646A73" text-anchor="middle">内存限制 / 磁盘队列</text>
 <rect x="772.8" y="544" width="177.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
 <text x="861.6" y="567" font-size="14" fill="#1F2329" text-anchor="middle">eBPF 零侵入</text>
-<text x="861.6" y="587" font-size="12" fill="#646A73" text-anchor="middle">RingBuf / 开销门禁</text>
+<text x="861.6" y="587" font-size="12" fill="#646A73" text-anchor="middle">RingBuf / 开销校验机制</text>
 <rect x="204.1" y="612" width="746.3" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
 <text x="577.3" y="635" font-size="14" fill="#1F2329" text-anchor="middle">元监控独立面</text>
 <text x="577.3" y="655" font-size="12" fill="#646A73" text-anchor="middle">心跳告警 / 逃生通道</text>

@@ -17,7 +17,7 @@
 <text x="199.5" y="155" font-size="14" fill="#1F2329" font-weight="bold">服务 A 首写样本</text>
 <text x="379.5" y="155" font-size="14" fill="#1F2329" font-weight="bold">服务 B 后写样本</text>
 <text x="576.9" y="155" font-size="14" fill="#1F2329" font-weight="bold">索引写入后果</text>
-<text x="885.7" y="155" font-size="14" fill="#1F2329" font-weight="bold">Schema 门禁契约</text>
+<text x="885.7" y="155" font-size="14" fill="#1F2329" font-weight="bold">Schema 校验机制约定</text>
 <text x="58" y="196.9" font-size="14" fill="#D83931" font-weight="bold">数值 vs 字</text>
 <text x="58" y="218.9" font-size="14" fill="#D83931" font-weight="bold">符串</text>
 <text x="199.5" y="196.9" font-size="14" fill="#D83931" font-weight="bold">"status": 200</text>

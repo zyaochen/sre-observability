@@ -1,6 +1,6 @@
 {
   "type": "flow",
-  "title": "全文倒排索引膨胀至原始体积 1.5 倍并在百 TB 撞穿堆内存墙",
+  "title": "全文倒排索引膨胀至原始体积 1.5 倍并在百 TB 超出堆内存墙",
   "subtitle": "100 TB/day 原始 JSON 日志写入 Elasticsearch（1 主 + 1 副、保留 30 d）的四级资源放大链路",
   "source": "来源：Apache Lucene 9 段格式规范与 Elasticsearch 32 GiB 压缩指针堆内存指南",
   "direction": "right",

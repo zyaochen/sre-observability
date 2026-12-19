@@ -33,7 +33,7 @@
 <circle cx="710.9" cy="405" r="3" fill="#3370FF"/>
 <text x="722.9" y="409.9" font-size="14" fill="#1F2329">t=+6.32 显著但 d=+0.040</text>
 <circle cx="710.9" cy="427" r="3" fill="#3370FF"/>
-<text x="722.9" y="431.9" font-size="14" fill="#1F2329">效应量门禁拦截无效假回滚</text>
+<text x="722.9" y="431.9" font-size="14" fill="#1F2329">效应量校验拦截无效假回滚</text>
 <polyline points="179.7,464 179.7,162" fill="none" stroke="#8F959E" stroke-width="1.5"/>
 <polygon points="173.7,162 179.7,152 185.7,162" fill="#8F959E"/>
 <text x="179.7" y="142" font-size="13" fill="#1F2329" font-weight="bold" text-anchor="middle">实质效应量 |Cohen's d|</text>
@@ -43,6 +43,6 @@
 <polygon points="1150,478 1160,484 1150,490" fill="#8F959E"/>
 <text x="201.7" y="506" font-size="13" fill="#646A73">不显著 (p ≥ 0.01)</text>
 <text x="1160" y="506" font-size="13" fill="#646A73" text-anchor="end">极显著 (p ＜ 0.01)</text>
-<text x="680.9" y="506" font-size="13" fill="#1F2329" font-weight="bold" text-anchor="middle">统计显著性 |Welch t| (p 值门禁)</text>
-<text x="40" y="552" font-size="12" fill="#646A73" data-role="source">来源：tools/arith.py cohen_d 三组对照算例与本文双门禁设计</text>
+<text x="680.9" y="506" font-size="13" fill="#1F2329" font-weight="bold" text-anchor="middle">统计显著性 |Welch t| (p 值校验机制)</text>
+<text x="40" y="552" font-size="12" fill="#646A73" data-role="source">来源：tools/arith.py cohen_d 三组对照算例与本文双校验机制设计</text>
 </svg>

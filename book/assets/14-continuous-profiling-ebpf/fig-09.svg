@@ -49,5 +49,5 @@
 <rect x="860" y="483" width="200" height="59" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
 <text x="960" y="507.9" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">alloc_space 压 GC</text>
 <text x="960" y="527.7" font-size="12" fill="#646A73" text-anchor="middle">削减短命临时对象分配率</text>
-<text x="40" y="582" font-size="12" fill="#646A73" data-role="source">来源：Parca / Pyroscope 多信号剖析模型与生产探针 ＜1.0% CPU 门禁规范</text>
+<text x="40" y="582" font-size="12" fill="#646A73" data-role="source">来源：Parca / Pyroscope 多信号剖析模型与生产探针 ＜1.0% CPU 校验机制规范</text>
 </svg>

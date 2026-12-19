@@ -1,6 +1,6 @@
 {
   "type": "layers",
-  "title": "四层边缘治理门禁在落库前拦截脏字段与敏感凭据",
+  "title": "四层边缘治理校验机制在落库前拦截脏字段与敏感凭据",
   "subtitle": "日志跨出应用与采集网关边界前，依次完成结构化绑定、凭据擦除、Schema 封顶与 ZSTD 压缩传输",
   "source": "来源：OpenTelemetry Semantic Conventions v1.27 与 OWASP Logging Cheat Sheet",
   "arrows": true,
@@ -35,7 +35,7 @@
       ]
     },
     {
-      "name": "契约收敛层",
+      "name": "约定收敛层",
       "tone": "contrast",
       "items": [
         {

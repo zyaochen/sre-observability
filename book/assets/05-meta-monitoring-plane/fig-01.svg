@@ -3,7 +3,7 @@
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">四条循环依赖链让生产雪崩瞬间锁死监控平面</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">监控组件寄宿在被观测的生产集群、主干网与认证域内，底层死点同时切断业务流量与告警外发</text>
 <text x="180" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">观测与通告面</text>
-<text x="600" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">共享生产底座</text>
+<text x="600" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">共享生产基础设施</text>
 <text x="1020" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">值班失明后果</text>
 <polyline points="294,190.5 476,190.5" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="476,184.5 486,190.5 476,196.5" fill="#8F959E"/>

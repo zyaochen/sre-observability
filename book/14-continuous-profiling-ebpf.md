@@ -1,44 +1,44 @@
 # OBS-14｜持续剖析与关联｜全集群持续性能剖析：PMU 硬件采样、Frame Pointer vs DWARF/ORC/eBPF 栈回溯、JIT 符号化与低开销证明
 
-> 指标与链路只能指出哪个 Pod CPU 冲上 `98%` 或哪条 RPC 变慢，却答不出哪行正则回溯、JSON 反射或锁自旋消耗了算力。事后登录节点跑 `perf record` 赶不上 `90 s` 内自动消退的瞬态尖峰，而全集群持续剖析靠硬件 PMU 溢出中断、互质采样频率与内核栈哈希折叠，将千核采样开销压在 `<1.0%` CPU 预算内。公开资料核对于 2026 年 12 月。
+> 指标与链路只能指出哪个 Pod CPU 冲上 98% 或哪条 RPC 变慢，却答不出哪行正则回溯、JSON 反射或锁自旋消耗了算力。事后登录节点跑 `perf record` 赶不上 90 s 内自动消退的瞬态尖峰，而全集群持续剖析靠硬件 PMU 溢出中断、互质采样频率与内核栈哈希折叠，将千核采样开销压在 <1.0% CPU 预算内。公开资料核对于 2026 年 12 月。
 
 ## 核心结论
 
-- **瞬态毛刺与版本慢退化要求剖析升级为 `7×24` 常驻信号**。线上触发 `90 s` 的 `98%` CPU 尖峰时，抓取评估与登录定位至少耗时 `130 s`，挂上 `perf record` 时负载早已跌回 `22%`（示意场景，见第 1.1 节）。只有常驻采样才能随时回放历史时间窗。
-- **采样频率禁设 `100 Hz`、`250 Hz`、`1000 Hz`，统一锁定 `19 Hz` 或 `99 Hz` 互质/质数频并加周期抖动**。固定 `100 Hz`（`10.0 ms`）会与 `100 Hz` 或 `1000 Hz` 定时器锁步共振，把占 `5%`（`0.5 ms`）的定时任务虚标成 `100%` [[25]](https://www.brendangregg.com/perf.html)。`99 Hz` 周期为 `10.101 ms`、单步漂移 `0.101 ms`，在 `10 s` 内可无偏采集 `990` 个独立点。
-- **休眠核零中断配合内核栈哈希预聚合，使千核 `99 Hz` 内核开销低于 `0.09%` CPU**。按 `arith.py profile_cpu` 复算，`1000` 核跑 `99 Hz` 时，FP 回溯（`1.8 μs`）、eBPF DWARF（`4.5 μs`）与解释器遍历（`9.0 μs`）分别耗 `0.178` 核（`0.0178%`）、`0.446` 核（`0.0445%`）与 `0.891` 核（`0.0891%`）。三档单次回溯耗时均为算例输入而非实测，千核摘要带宽仅 `3.168 MB/s`，整机总成本稳压在 `<1.0%`（`<10` 核）以内；`OTel eBPF Profiler` 亦将 `1%` CPU 与 `250 MB` 内存作为测试上限 [[18]](https://github.com/open-telemetry/opentelemetry-ebpf-profiler)。
-- **`-fno-omit-frame-pointer` 与 eBPF `.eh_frame` 查表在生产环境互补共存**。Fedora `38+` 与 Ubuntu `24.04` 默认恢复 `rbp`/`x29` 换取 `1.8 μs` 快速遍历 [[9]](https://fedoraproject.org/wiki/Changes/fno-omit-frame-pointer) [[10]](https://ubuntu.com/blog/ubuntu-performance-engineering-with-frame-pointers-by-default)。存量省略 FP 的 C++/Rust 二进制则靠 eBPF 二分检索 ELF `.eh_frame` 段免重编译展开 [[11]](https://dwarfstd.org/doc/DWARF5.pdf) [[12]](https://www.polarsignals.com/blog/posts/2022/11/29/dwarf-based-stack-walking-using-ebpf)。
-- **多语言运行时需规避 Safepoint 偏差与解释器遮蔽，并用 `20 B` `BuildID` 剥离 `202 MiB` 调试表**。JVM 须用 `AsyncGetCallTrace` 或 `-XX:+PreserveFramePointer` [[15]](https://dl.acm.org/doi/10.1145/1806596.1806618) [[16]](https://github.com/async-profiler/async-profiler) [[17]](https://netflixtechblog.com/java-in-flames-e763b3d32166)；Python/V8 由 eBPF 直读 `PyFrameObject` [[18]](https://github.com/open-telemetry/opentelemetry-ebpf-profiler)。生产容器仅发 `18 MiB` 瘦镜像，云端凭 `20 B` SHA-1 `BuildID` 还原行号 [[19]](https://sourceware.org/elfutils/Debuginfod.html)。
+- **瞬态毛刺与版本慢退化要求剖析升级为 `7×24` 常驻信号**。线上触发 90 s 的 98% CPU 尖峰时，抓取评估与登录定位至少耗时 130 s，挂上 `perf record` 时负载早已跌回 22%（示意场景，见第 1.1 节）。只有常驻采样才能随时回放历史时间窗。
+- **采样频率禁设 100 Hz、250 Hz、1000 Hz，统一锁定 19 Hz 或 99 Hz 互质/质数频并加周期抖动**。固定 100 Hz（10.0 ms）会与 100 Hz 或 1000 Hz 定时器锁步共振，把占 5%（0.5 ms）的定时任务虚标成 100% [[25]](https://www.brendangregg.com/perf.html)。99 Hz 周期为 10.101 ms、单步漂移 0.101 ms，在 10 s 内可无偏采集 990 个独立点。
+- **休眠核零中断配合内核栈哈希预聚合，使千核 99 Hz 内核开销低于 0.09% CPU**。按 `arith.py profile_cpu` 复算，1000 核跑 99 Hz 时，FP 回溯（1.8 μs）、eBPF DWARF（4.5 μs）与解释器遍历（9.0 μs）分别耗 0.178 核（0.0178%）、0.446 核（0.0445%）与 0.891 核（0.0891%）。三档单次回溯耗时均为算例输入而非实测，千核摘要带宽仅 3.168 MB/s，整机总成本稳压在 <1.0%（<10 核）以内；`OTel eBPF Profiler` 亦将 1% CPU 与 250 MB 内存作为测试上限 [[18]](https://github.com/open-telemetry/opentelemetry-ebpf-profiler)。
+- **`-fno-omit-frame-pointer` 与 eBPF `.eh_frame` 查表在生产环境互补共存**。Fedora 38+ 与 Ubuntu 24.04 默认恢复 `rbp`/`x29` 换取 1.8 μs 快速遍历 [[9]](https://fedoraproject.org/wiki/Changes/fno-omit-frame-pointer) [[10]](https://ubuntu.com/blog/ubuntu-performance-engineering-with-frame-pointers-by-default)。存量省略 FP 的 C++/Rust 二进制则靠 eBPF 二分检索 ELF `.eh_frame` 段免重编译展开 [[11]](https://dwarfstd.org/doc/DWARF5.pdf) [[12]](https://www.polarsignals.com/blog/posts/2022/11/29/dwarf-based-stack-walking-using-ebpf)。
+- **多语言运行时需规避 Safepoint 偏差与解释器遮蔽，并用 `20 B` `BuildID` 剥离 202 MiB 调试表**。JVM 须用 `AsyncGetCallTrace` 或 `-XX:+PreserveFramePointer` [[15]](https://dl.acm.org/doi/10.1145/1806596.1806618) [[16]](https://github.com/async-profiler/async-profiler) [[17]](https://netflixtechblog.com/java-in-flames-e763b3d32166)；Python/V8 由 eBPF 直读 `PyFrameObject` [[18]](https://github.com/open-telemetry/opentelemetry-ebpf-profiler)。生产容器仅发 18 MiB 瘦镜像，云端凭 `20 B` SHA-1 `BuildID` 还原行号 [[19]](https://sourceware.org/elfutils/Debuginfod.html)。
 
-四维工程权衡落到代码行级遥测：信号保真与口径消除定时共振、断栈与 Safepoint 偏差；采集背压与隔离借硬件 PMU 锁死 `<1.0%` CPU 上限。高基数与存储引擎靠内核哈希折叠与列式存储吸收全量调用栈；信噪比与单位成本凭差分火焰图在 `15 min` 内定界发版回归。
+四维工程权衡落到代码行级遥测：信号保真与口径消除定时共振、断栈与 Safepoint 偏差；采集背压与隔离借硬件 PMU 锁死 <1.0% CPU 上限。高基数与存储引擎靠内核哈希折叠与列式存储吸收全量调用栈；信噪比与单位成本凭差分火焰图在 15 min 内定界发版回归。
 
 | 章节 | 回答的线上问题 | 核心机制与关键参数 | 首选核查手段 |
 |---|---|---|---|
-| 第 1 章 · 持续剖析架构 | 为什么告警响后再跑 `perf` 抓不到 `90 s` CPU 尖峰？ | `GWP`、`Parca`、`Pyroscope`、OTel Profiling 四层流水线 | 时间窗回放、守护进程自监控 |
-| 第 2 章 · PMU 与开销证明 | 为何禁设 `100 Hz`？全集群常驻怎样证明吃不满 `1.0%` CPU？ | `perf_event_open`、`19/99 Hz` 互质频、`0.446` 核/`1000` 核 | `arith.py profile_cpu`、`bpftool` |
+| 第 1 章 · 持续剖析架构 | 为什么告警响后再跑 `perf` 抓不到 90 s CPU 尖峰？ | `GWP`、`Parca`、`Pyroscope`、OTel Profiling 四层流水线 | 时间窗回放、守护进程自监控 |
+| 第 2 章 · PMU 与开销证明 | 为何禁设 100 Hz？全集群常驻怎样证明吃不满 1.0% CPU？ | `perf_event_open`、`19/99 Hz` 互质频、0.446 核/1000 核 | `arith.py profile_cpu`、`bpftool` |
 | 第 3 章 · 跨语言栈回溯 | 无帧指针 C++、JVM JIT 与 Python 为何在火焰图里断栈？ | `rbp`/`x29`、ORC、eBPF `.eh_frame`、`AsyncGetCallTrace` | `readelf -S`、`perf script` |
-| 第 4 章 · 符号化与差分图 | 生产 Strip 镜像怎样还原行号？`v1.4.2` 涨 CPU 怎样秒级定位？ | `20 B` `BuildID`、`18 MiB` 瘦镜像、红蓝差分火焰图 | `readelf -n`、`debuginfod` |
-| 第 5–6 章 · 全维剖析与清单 | 时延高但 CPU 空闲、内存慢漏怎么抓？线上如何防探针越界？ | Off-CPU `sched_switch`、`512 KiB` 堆采样、12 项 Runbook | `pprof`、`sysctl` 熔断演练 |
+| 第 4 章 · 符号化与差分图 | 生产 Strip 镜像怎样还原行号？`v1.4.2` 涨 CPU 怎样秒级定位？ | `20 B` `BuildID`、18 MiB 瘦镜像、红蓝差分火焰图 | `readelf -n`、`debuginfod` |
+| 第 5–6 章 · 全维剖析与清单 | 时延高但 CPU 空闲、内存慢漏怎么抓？线上如何防探针越界？ | Off-CPU `sched_switch`、512 KiB 堆采样、12 项 Runbook | `pprof`、`sysctl` 熔断演练 |
 
 ---
 
 ## 第 1 章 · 为什么事后 perf 抓不住 90 秒尖峰：从单机救火到全集群持续剖析
 
-2010 年 Google 发表 Google-Wide Profiling（`GWP`）论文 [[1]](https://research.google/pubs/google-wide-profiling-a-continuous-profiling-infrastructure-for-data-centers/)，它在任一时刻只对机群中随机抽取的一小部分机器做几秒事件采样。单机最高采样率按基准测试控制在百分之几以内的开销，机群聚合剖析开销低于 `0.01%`。此后 Linux `4.9` 引入 `BPF_PROG_TYPE_PERF_EVENT` [[5]](https://man7.org/linux/man-pages/man2/perf_event_open.2.html) [[8]](https://man7.org/linux/man-pages/man7/bpf-helpers.7.html)，`Parca` 落地列式 eBPF 剖析 [[2]](https://www.parca.dev/docs/overview/)，`Grafana Pyroscope` 支持对象存储后端 [[3]](https://grafana.com/docs/pyroscope/latest/)。2024 年 3 月 OpenTelemetry 推进 Profiling 信号，Elastic 捐赠其 eBPF 剖析器并演进为 `opentelemetry-ebpf-profiler`（当前实现 Alpha 阶段的 Profiles 信号）[[4]](https://opentelemetry.io/blog/2024/profiling/) [[18]](https://github.com/open-telemetry/opentelemetry-ebpf-profiler)，全集群持续剖析已具备成熟开源方案。
+2010 年 Google 发表 Google-Wide Profiling（`GWP`）论文 [[1]](https://research.google/pubs/google-wide-profiling-a-continuous-profiling-infrastructure-for-data-centers/)，它在任一时刻只对机群中随机抽取的一小部分机器做几秒事件采样。单机最高采样率按基准测试控制在百分之几以内的开销，机群聚合剖析开销低于 0.01%。此后 Linux 4.9 引入 `BPF_PROG_TYPE_PERF_EVENT` [[5]](https://man7.org/linux/man-pages/man2/perf_event_open.2.html) [[8]](https://man7.org/linux/man-pages/man7/bpf-helpers.7.html)，`Parca` 落地列式 eBPF 剖析 [[2]](https://www.parca.dev/docs/overview/)，`Grafana Pyroscope` 支持对象存储后端 [[3]](https://grafana.com/docs/pyroscope/latest/)。2024 年 3 月 OpenTelemetry 推进 Profiling 信号，Elastic 捐赠其 eBPF 剖析器并演进为 `opentelemetry-ebpf-profiler`（当前实现 Alpha 阶段的 Profiles 信号）[[4]](https://opentelemetry.io/blog/2024/profiling/) [[18]](https://github.com/open-telemetry/opentelemetry-ebpf-profiler)，全集群持续剖析已具备成熟开源方案。
 
 ### 1.1 【示意】事后登录抓包的时序死结：90 秒瞬态尖峰与容器销毁盲区
 
-设想交易网关某实例在 `0 s` 撞上病态正则回溯，Pod CPU 从 `22%` 升至 `98%`，持续 `90 s` 后随上游退避自动回落至 `22%`。
+设想交易网关某实例在 0 s 撞上病态正则回溯，Pod CPU 从 22% 升至 98%，持续 90 s 后随上游退避自动回落至 22%。
 
 ![临时登录节点抓取 perf 永远晚于 90 秒瞬态尖峰恢复](assets/14-continuous-profiling-ebpf/fig-01.svg)
 
-对照图 `fig-01` 的排障时间轴（`0 s`～`240 s`），人工串行救火注定扑空：
+对照图 `fig-01` 的排障时间轴（0 s～240 s），人工串行救火注定扑空：
 
-1. **告警评估滞后（`0 s` → `45 s`）**：指标每 `15 s` 抓取（见 [OBS-01](./01-telemetry-math-histograms.md) 与 [OBS-09](./09-promql-recording-burnrate.md)），叠加规则评估与 `for` 窗口，`45 s` 才发出告警。
-2. **登录与容器定位（`45 s` → `130 s`）**：工程师过跳板机鉴权并定位宿主机 PID 至少再耗 `85 s`，而 `90 s` 时异常尖峰已回落至 `22%`。
-3. **空采与次生风险（`130 s` → `190 s`）**：`130 s` 启动 `perf record -F 99 -p <pid> -g -- sleep 60` 至 `190 s`（`240 s` 导出完毕），`60 s` 抓到的全是正常流量；若容器在尖峰期被探针驱逐销毁则现场丢失，而仓促执行 `-F 4000 --call-graph dwarf` 更会引发磁盘 I/O 风暴拖慢节点。
+1. **告警评估滞后（0 s → 45 s）**：指标每 15 s 抓取（见 [OBS-01](./01-telemetry-math-histograms.md) 与 [OBS-09](./09-promql-recording-burnrate.md)），叠加规则评估与 `for` 窗口，45 s 才发出告警。
+2. **登录与容器定位（45 s → 130 s）**：工程师过跳板机鉴权并定位宿主机 PID 至少再耗 85 s，而 90 s 时异常尖峰已回落至 22%。
+3. **空采与次生风险（130 s → 190 s）**：130 s 启动 `perf record -F 99 -p <pid> -g -- sleep 60` 至 190 s（240 s 导出完毕），60 s 抓到的全是正常流量；若容器在尖峰期被探针驱逐销毁则现场丢失，而仓促执行 `-F 4000 --call-graph dwarf` 更会引发磁盘 I/O 风暴拖慢节点。
 
-此外，单机临时剖析无法感知每次发版慢 `1.5%` 却在万核集群吞掉 `150` 核的渐进退化，也无法打通 Java `jstack` 与 C 动态库、Linux 内核软中断之间的跨界调用栈。
+此外，单机临时剖析无法感知每次发版慢 1.5% 却在万核集群吞掉 150 核的渐进退化，也无法打通 Java `jstack` 与 C 动态库、Linux 内核软中断之间的跨界调用栈。
 
 ### 1.2 全集群持续剖析四层架构：GWP、Parca、Pyroscope 与 OTel Profiling
 
@@ -48,9 +48,9 @@
 
 如图 `fig-02` 所示，四层职责严格解耦：
 
-1. **硬件 PMU 层（Ring 0）**：每颗逻辑核通过 `perf_event_open` 打开采样事件 [[5]](https://man7.org/linux/man-pages/man2/perf_event_open.2.html)，可选硬件周期计数器溢出中断或软件 `CPU_CLOCK` 定时事件（`OTel eBPF Profiler` 默认后者、`20 Hz` [[18]](https://github.com/open-telemetry/opentelemetry-ebpf-profiler)）。频率取 `19 Hz`、`99 Hz` 这类与 `100 Hz` / `1000 Hz` 节拍互质的值；`hlt` 休眠核不走时钟周期，空闲核采样率为零。
-2. **eBPF 回溯层（`BPF_PROG`）**：中断就地执行原生栈展开（FP 链式回溯或 DWARF 查表 [[12]](https://www.polarsignals.com/blog/posts/2022/11/29/dwarf-based-stack-walking-using-ebpf)，算例假设单次 `1.8 μs` / `4.5 μs`）或 Python/V8 内存帧直读 [[18]](https://github.com/open-telemetry/opentelemetry-ebpf-profiler)。相同调用栈在内核哈希表中原地递增计数，省去逐次拷贝。
-3. **节点代理层（DaemonSet）**：按固定周期批量排空内核表（示例取 `10 s`，Parca Agent 默认 `--profiling-duration=5s`）。代理读 `/proc/<pid>/maps` 归一化偏移并附加 `20 B` `BuildID`，字典压缩后上报，千核带宽仅 `0.608–3.168 MB/s`。在 Linux `4.18+` 上，也可通过 `bpf_get_stack` 配合 `BPF_F_USER_BUILD_ID` 直接在内核态读取 ELF `build_id`。
+1. **硬件 PMU 层（Ring 0）**：每颗逻辑核通过 `perf_event_open` 打开采样事件 [[5]](https://man7.org/linux/man-pages/man2/perf_event_open.2.html)，可选硬件周期计数器溢出中断或软件 `CPU_CLOCK` 定时事件（`OTel eBPF Profiler` 默认后者、20 Hz [[18]](https://github.com/open-telemetry/opentelemetry-ebpf-profiler)）。频率取 19 Hz、99 Hz 这类与 100 Hz / 1000 Hz 节拍互质的值；`hlt` 休眠核不走时钟周期，空闲核采样率为零。
+2. **eBPF 回溯层（`BPF_PROG`）**：中断就地执行原生栈展开（FP 链式回溯或 DWARF 查表 [[12]](https://www.polarsignals.com/blog/posts/2022/11/29/dwarf-based-stack-walking-using-ebpf)，算例假设单次 1.8 μs / 4.5 μs）或 Python/V8 内存帧直读 [[18]](https://github.com/open-telemetry/opentelemetry-ebpf-profiler)。相同调用栈在内核哈希表中原地递增计数，省去逐次拷贝。
+3. **节点代理层（DaemonSet）**：按固定周期批量排空内核表（示例取 10 s，Parca Agent 默认 `--profiling-duration=5s`）。代理读 `/proc/<pid>/maps` 归一化偏移并附加 `20 B` `BuildID`，字典压缩后上报，千核带宽仅 0.608–3.168 MB/s。在 Linux 4.18+ 上，也可通过 `bpf_get_stack` 配合 `BPF_F_USER_BUILD_ID` 直接在内核态读取 ELF `build_id`。
 4. **后端分析层（Server）**：存储 `pprof` [[20]](https://github.com/google/pprof/blob/main/proto/profile.proto) 或 OTLP 剖面 [[4]](https://opentelemetry.io/blog/2024/profiling/)，查询时凭 `20 B` `BuildID` 异步还原函数行号并生成 `v1.4.1` vs `v1.4.2` 差分火焰图 [[6]](https://www.brendangregg.com/flamegraphs.html)，与 [OBS-04](./04-ebpf-zero-code-telemetry.md) 的网络探针形成互补。
 
 ---
@@ -95,21 +95,21 @@ int attach_pmu_profiler_on_cpu(int cpu_id, int bpf_prog_fd, __u64 sample_freq_hz
 }
 ```
 
-### 2.2 锁步共振陷阱（Lock-step Aliasing）：为什么不宜用 `100 Hz` 而应选 `19 Hz` 或 `99 Hz`
+### 2.2 锁步共振陷阱（Lock-step Aliasing）：为什么不宜用 100 Hz 而应选 19 Hz 或 99 Hz
 
-`perf record -F 99`、`Parca Agent` 默认 `19 Hz`（`--profiling-cpu-sampling-frequency=19`）与 Grafana Alloy `pyroscope.ebpf` 默认 `sample_rate = 19`，均刻意避开 `100 Hz`、`250 Hz` 与 `1000 Hz`，以防同频锁步共振（Lock-step Aliasing） [[25]](https://www.brendangregg.com/perf.html) [[24]](https://www.brendangregg.com/bpf-performance-tools-book.html)。注意 `OTel eBPF Profiler` 默认频率为 `20 Hz`，是 `100 Hz` 的约数 [[18]](https://github.com/open-telemetry/opentelemetry-ebpf-profiler)，部署时需留意定时器相位关系。
+`perf record -F 99`、`Parca Agent` 默认 19 Hz（`--profiling-cpu-sampling-frequency=19`）与 Grafana Alloy `pyroscope.ebpf` 默认 `sample_rate = 19`，均刻意避开 100 Hz、250 Hz 与 1000 Hz，以防同频锁步共振（Lock-step Aliasing） [[25]](https://www.brendangregg.com/perf.html) [[24]](https://www.brendangregg.com/bpf-performance-tools-book.html)。注意 `OTel eBPF Profiler` 默认频率为 20 Hz，是 100 Hz 的约数 [[18]](https://github.com/open-telemetry/opentelemetry-ebpf-profiler)，部署时需留意定时器相位关系。
 
 ![互质采样频率打破与 100 Hz 定时器的锁步共振假象](assets/14-continuous-profiling-ebpf/fig-03.svg)
 
-如图 `fig-03` 所示，Linux 内核 `CONFIG_HZ`（常为 `100 Hz`、`250 Hz`、`1000 Hz`）及业务时间轮普遍按 `10.0 ms` 或 `1.0 ms` 唤醒。设某后台协程每 `10.0 ms` 唤醒执行 `0.5 ms`，真实 CPU 占比为：
+如图 `fig-03` 所示，Linux 内核 `CONFIG_HZ`（常为 100 Hz、250 Hz、1000 Hz）及业务时间轮普遍按 10.0 ms 或 1.0 ms 唤醒。设某后台协程每 10.0 ms 唤醒执行 0.5 ms，真实 CPU 占比为：
 
 $$p_{\text{true}} = \frac{0.5\text{ ms}}{10.0\text{ ms}} = 5\%$$
 
-若剖析器误配整数 `100 Hz`（固定每 `10.0 ms` 采样）：一旦首点撞进 `[0, 0.5 ms]` 窗口，后续每次采样都会同相锁死在该协程上，将 `5%` 真实占比虚标成 `100%`（反之落在窗外则恒为 `0%`）。切换至互质频率 `99 Hz`（周期 `10.101 ms`）后，每次采样相对 `10.0 ms` 定时器稳定漂移 `0.101 ms`，在 `10 s` 窗口收集的 `990` 个样本均匀扫过全部相位，命中次数收敛回 $`990 \times 5\% \approx 49.5`$ 次。也有剖析器在采样时刻上故意叠加随机抖动 $`P_k = \bar{P} + \xi_k`$，作为避免锁步采样的另一种办法 [[25]](https://www.brendangregg.com/perf.html)。跨 `50` 副本集群跑 `19 Hz` 仅需 `10 s` 即可汇集 `9,500` 个样本，对 `1%` 热点相对标准误差仅 `10.2%`。
+若剖析器误配整数 100 Hz（固定每 10.0 ms 采样）：一旦首点撞进 `[0, 0.5 ms]` 窗口，后续每次采样都会同相锁死在该协程上，将 5% 真实占比虚标成 100%（反之落在窗外则恒为 0%）。切换至互质频率 99 Hz（周期 10.101 ms）后，每次采样相对 10.0 ms 定时器稳定漂移 0.101 ms，在 10 s 窗口收集的 990 个样本均匀扫过全部相位，命中次数收敛回 $`990 \times 5\% \approx 49.5`$ 次。也有剖析器在采样时刻上故意叠加随机抖动 $`P_k = \bar{P} + \xi_k`$，作为避免锁步采样的另一种办法 [[25]](https://www.brendangregg.com/perf.html)。跨 50 副本集群跑 19 Hz 仅需 10 s 即可汇集 9,500 个样本，对 1% 热点相对标准误差仅 10.2%。
 
 ### 2.3 内核态栈哈希折叠：为什么不能用 RingBuf 逐次抛送原始栈
 
-若像 L7 探针那样每次中断都把 `127` 层双栈（`2,032 B`）推入 `RingBuf`，`128` 核跑 `99 Hz` 每秒将拷出 `25.7 MB/s`（约 `24.6 MiB/s`）原始地址。利用 `10 s` 内热点调用栈高度重复的局部性，eBPF 用 `BPF_MAP_TYPE_STACK_TRACE`（最多 `127` 层地址字典）配合计数 `HASH`（单样本摘要均摊约 `32 B`）在内核原地折叠 [[2]](https://www.parca.dev/docs/overview/) [[8]](https://man7.org/linux/man-pages/man7/bpf-helpers.7.html)：
+若像 L7 探针那样每次中断都把 127 层双栈（`2,032 B`）推入 `RingBuf`，128 核跑 99 Hz 每秒将拷出 25.7 MB/s（约 24.6 MiB/s）原始地址。利用 10 s 内热点调用栈高度重复的局部性，eBPF 用 `BPF_MAP_TYPE_STACK_TRACE`（最多 127 层地址字典）配合计数 `HASH`（单样本摘要均摊约 `32 B`）在内核原地折叠 [[2]](https://www.parca.dev/docs/overview/) [[8]](https://man7.org/linux/man-pages/man7/bpf-helpers.7.html)：
 
 ```c
 // 示意：挂载 perf_event 的内核态双栈采集与原地计数折叠
@@ -156,15 +156,15 @@ int profile_on_cpu(struct bpf_perf_event_data *ctx) {
 char LICENSE[] SEC("license") = "Dual BSD/GPL";
 ```
 
-守护进程每 `10 s` 通过批量接口原子排空 `counts` 与栈槽，并监控 `16,384` 桶栈表的哈希碰撞（未设 `BPF_F_REUSE_STACKID` 时新栈不覆盖旧栈，调用返回错误）[[8]](https://man7.org/linux/man-pages/man7/bpf-helpers.7.html)。
+守护进程每 10 s 通过批量接口原子排空 `counts` 与栈槽，并监控 16,384 桶栈表的哈希碰撞（未设 `BPF_F_REUSE_STACKID` 时新栈不覆盖旧栈，调用返回错误）[[8]](https://man7.org/linux/man-pages/man7/bpf-helpers.7.html)。
 
-### 2.4 全集群 `<1.0%` CPU 与网络带宽严格证明（`arith.py profile_cpu`）
+### 2.4 全集群 <1.0% CPU 与网络带宽严格证明（`arith.py profile_cpu`）
 
 设集群核心数 $`C`$、单核采样率 $`f`$（`Hz`）、单次内核栈展开耗时 $`t_{\text{walk}}`$（`ns`）、单样本均摊摘要 $`B_{\text{sample}} = 32\text{ B}`$，则单核 CPU 占比 $`u_{\text{cpu}}`$、等效消耗核数 $`C_{\text{used}}`$ 与全集群上报带宽 $`BW_{\text{upload}}`$（十进制 `MB/s`）为：
 
 $$u_{\text{cpu}} = \frac{f \cdot t_{\text{walk}}}{10^9} \times 100\%, \qquad C_{\text{used}} = C \cdot \frac{f \cdot t_{\text{walk}}}{10^9}, \qquad BW_{\text{upload}} = \frac{C \cdot f \cdot B_{\text{sample}}}{10^6}\text{ MB/s}$$
 
-用 `tools/arith.py profile_cpu` 复算 `1000` 核集群在 FP（`1800 ns` = `1.8 μs`）、eBPF DWARF（`4500 ns` = `4.5 μs`）与 Python/V8 解释器遍历（`9000 ns` = `9.0 μs`）下的开销：
+用 `tools/arith.py profile_cpu` 复算 1000 核集群在 FP（1800 ns = 1.8 μs）、eBPF DWARF（4500 ns = 4.5 μs）与 Python/V8 解释器遍历（9000 ns = 9.0 μs）下的开销：
 
 ```bash
 $ python3 tools/arith.py profile_cpu 19 1000 1800 32
@@ -179,17 +179,17 @@ CPU overhead 0.0891% (0.891 fleet cores), upload 3.168 MB/s
 
 ![千核集群 99 Hz 持续采样内核态总开销不足 1 颗物理核](assets/14-continuous-profiling-ebpf/fig-04.svg)
 
-汇总图 `fig-04` 五档频率算例（`1000` 核 `1.0%` CPU 红线 = `10` 颗核）：
+汇总图 `fig-04` 五档频率算例（1000 核 1.0% CPU 红线 = 10 颗核）：
 
-| 单核频率 $`f`$ | FP (`1.8 μs`) 核数 / 占比 | DWARF (`4.5 μs`) 核数 / 占比 | 解释器 (`9.0 μs`) 核数 / 占比 | 千核带宽 (`32 B`) | 工程定位 |
+| 单核频率 $`f`$ | FP (1.8 μs) 核数 / 占比 | DWARF (4.5 μs) 核数 / 占比 | 解释器 (9.0 μs) 核数 / 占比 | 千核带宽 (`32 B`) | 工程定位 |
 |---|---|---|---|---|---|
-| `19 Hz` | `0.034` 核 (`0.0034%`) | `0.086` 核 (`0.0086%`) | `0.171` 核 (`0.0171%`) | `0.608 MB/s` | 超大集群常态档（`Parca` 默认） |
-| `49 Hz` | `0.088` 核 (`0.0088%`) | `0.221` 核 (`0.0221%`) | `0.441` 核 (`0.0441%`) | `1.568 MB/s` | 低延迟交易集群折中档 |
-| `99 Hz` | `0.178` 核 (`0.0178%`) | `0.446` 核 (`0.0445%`) | `0.891` 核 (`0.0891%`) | `3.168 MB/s` | 常规精细剖析标准档 |
-| `250 Hz`（仅对照） | `0.450` 核 (`0.0450%`) | `1.125` 核 (`0.1125%`) | `2.250` 核 (`0.2250%`) | `8.000 MB/s` | 算术对照（禁设整数频） |
-| `997 Hz` | `1.795` 核 (`0.1795%`) | `4.487` 核 (`0.4486%`) | `8.973` 核 (`0.8973%`) | `31.904 MB/s` | 单机短时深潜（禁止全量常驻） |
+| 19 Hz | 0.034 核 (0.0034%) | 0.086 核 (0.0086%) | 0.171 核 (0.0171%) | 0.608 MB/s | 超大集群常态档（`Parca` 默认） |
+| 49 Hz | 0.088 核 (0.0088%) | 0.221 核 (0.0221%) | 0.441 核 (0.0441%) | 1.568 MB/s | 低延迟交易集群折中档 |
+| 99 Hz | 0.178 核 (0.0178%) | 0.446 核 (0.0445%) | 0.891 核 (0.0891%) | 3.168 MB/s | 常规精细剖析标准档 |
+| 250 Hz（仅对照） | 0.450 核 (0.0450%) | 1.125 核 (0.1125%) | 2.250 核 (0.2250%) | 8.000 MB/s | 算术对照（禁设整数频） |
+| 997 Hz | 1.795 核 (0.1795%) | 4.487 核 (0.4486%) | 8.973 核 (0.8973%) | 31.904 MB/s | 单机短时深潜（禁止全量常驻） |
 
-在 `99 Hz` 标准档下，千核满载内核开销仅 `0.178`～`0.891` 颗核（`0.0178%`～`0.0891%`），满载带宽仅 `3.168 MB/s`。用户态代理开销未计入上式，需按 inode 缓存 ELF 元数据抑制 `/proc` 扫描并做实测。`OTel eBPF Profiler` 以 `1%` CPU、`250 MB` 内存为测试上限 [[18]](https://github.com/open-telemetry/opentelemetry-ebpf-profiler)，启动参数应硬锁 `sample_freq_hz <= 99` 拦截 `997 Hz` 误配。
+在 99 Hz 标准档下，千核满载内核开销仅 0.178～0.891 颗核（0.0178%～0.0891%），满载带宽仅 3.168 MB/s。用户态代理开销未计入上式，需按 inode 缓存 ELF 元数据抑制 `/proc` 扫描并做实测。`OTel eBPF Profiler` 以 1% CPU、250 MB 内存为测试上限 [[18]](https://github.com/open-telemetry/opentelemetry-ebpf-profiler)，启动参数应硬锁 `sample_freq_hz <= 99` 拦截 997 Hz 误配。
 
 ---
 
@@ -203,18 +203,18 @@ PMU 中断捕获的 `RIP`/`PC` 仅定位叶子指令，唯有逆向还原完整�
 
 $$\text{Caller } \text{RIP}_{k+1} = *(\text{RBP}_k + 8), \qquad \text{Caller } \text{RBP}_{k+1} = *(\text{RBP}_k)$$
 
-内核 `bpf_get_stackid` 顺链表回溯用户栈，深度上限由 `kernel.perf_event_max_stack` 控制（默认 `127`）[[8]](https://man7.org/linux/man-pages/man7/bpf-helpers.7.html)；本文算例按单次约 `1.8 μs` 估算。
+内核 `bpf_get_stackid` 顺链表回溯用户栈，深度上限由 `kernel.perf_event_max_stack` 控制（默认 127）[[8]](https://man7.org/linux/man-pages/man7/bpf-helpers.7.html)；本文算例按单次约 1.8 μs 估算。
 
 ![Frame Pointer 链式追指针与 eBPF 查表免重编互补共存](assets/14-continuous-profiling-ebpf/fig-05.svg)
 
-过去 GCC/Clang 在 `-O2`/`-O3` 默认省去 `rbp` 充当通用寄存器，只要调用链上任一共享库省略 FP，链式回溯便在此截断为 `[unknown]`。Canonical 评估 64 位平台保留帧指针多数情况损耗 `1%`～`2%`，Fedora 38（`Fedora 38+`）[[9]](https://fedoraproject.org/wiki/Changes/fno-omit-frame-pointer) 与 Ubuntu 24.04 LTS [[10]](https://ubuntu.com/blog/ubuntu-performance-engineering-with-frame-pointers-by-default) 已默认以 `-fno-omit-frame-pointer` 构建软件包；个别高损耗包可豁免，例如 Ubuntu 暂不对 Python 解释器开启。Go (`1.7+`) 自 2016 年起原生维护硬件帧指针，仅 `cgo` 跨界偶发断链 [[14]](https://go.dev/doc/go1.7)。Linux 内核态则自 `4.14` 起采用 `objtool` 生成的紧凑 ORC 展开表（`.orc_unwind`）[[13]](https://docs.kernel.org/arch/x86/orc-unwinder.html)，兼顾零寄存器开销与精准内核栈回溯。
+过去 GCC/Clang 在 `-O2`/`-O3` 默认省去 `rbp` 充当通用寄存器，只要调用链上任一共享库省略 FP，链式回溯便在此截断为 `[unknown]`。Canonical 评估 64 位平台保留帧指针多数情况损耗 1%～2%，Fedora 38（`Fedora 38+`）[[9]](https://fedoraproject.org/wiki/Changes/fno-omit-frame-pointer) 与 Ubuntu 24.04 LTS [[10]](https://ubuntu.com/blog/ubuntu-performance-engineering-with-frame-pointers-by-default) 已默认以 `-fno-omit-frame-pointer` 构建软件包；个别高损耗包可豁免，例如 Ubuntu 暂不对 Python 解释器开启。Go (1.7+) 自 2016 年起原生维护硬件帧指针，仅 `cgo` 跨界偶发断链 [[14]](https://go.dev/doc/go1.7)。Linux 内核态则自 4.14 起采用 `objtool` 生成的紧凑 ORC 展开表（`.orc_unwind`）[[13]](https://docs.kernel.org/arch/x86/orc-unwinder.html)，兼顾零寄存器开销与精准内核栈回溯。
 
 ### 3.2 免重编译拯救存量二进制：eBPF DWARF `.eh_frame` 二分查表
 
 面对无法重编的存量 `-fomit-frame-pointer` C++/Rust 二进制，对照图 `fig-05` 右卡，`Parca` [[12]](https://www.polarsignals.com/blog/posts/2022/11/29/dwarf-based-stack-walking-using-ebpf) 与 `OTel eBPF Profiler` [[18]](https://github.com/open-telemetry/opentelemetry-ebpf-profiler) 利用 ELF 常驻只读段 `.eh_frame` 实现免重编展开。该段供 C++ 异常与 Rust `panic` 使用，遵循 DWARF CFI 标准 [[11]](https://dwarfstd.org/doc/DWARF5.pdf)，即使执行 `strip` 后仍会保留：
 
 1. **用户态预扁平化**：守护进程解析 `.eh_frame` 状态机，生成按 PC 升序排列的定长表项写入 BPF 数组映射。2022 年首版每行占 `16 B`，包含 `u64 pc`、`cfa_type`、`rbp_type`、`s16 cfa_offset` 与 `s16 rbp_offset`，后续版本进一步压缩了行宽。
-2. **内核态二分查找与尾调用**：PMU 中断时 eBPF 在 `18`～`20` 步内二分定位 `PC` 区间恢复规范帧地址 `CFA`，并用 `bpf_tail_call` 分片遍历深达 `127` 层调用栈（算例按单次约 `4.5 μs` 估算）。
+2. **内核态二分查找与尾调用**：PMU 中断时 eBPF 在 18～20 步内二分定位 `PC` 区间恢复规范帧地址 `CFA`，并用 `bpf_tail_call` 分片遍历深达 127 层调用栈（算例按单次约 4.5 μs 估算）。
 
 ### 3.3 破除 JVM Safepoint 偏差与 Python/V8 解释器栈黑盒
 
@@ -231,7 +231,7 @@ $$\text{Caller } \text{RIP}_{k+1} = *(\text{RBP}_k + 8), \qquad \text{Caller } \
 
 ## 第 4 章 · 20 字节 BuildID 剥离符号化与版本差分火焰图
 
-若在生产容器内携带完整 DWARF 调试表并在本地解析，一个 `18 MiB` 的精简镜像会额外膨胀出 `202 MiB` 调试段（达 `220 MiB`）且易引发节点代理 OOM。现代持续剖析遵循「端侧归一化偏移，云端凭 BuildID 惰性符号化」[[2]](https://www.parca.dev/docs/overview/) [[19]](https://sourceware.org/elfutils/Debuginfod.html)。
+若在生产容器内携带完整 DWARF 调试表并在本地解析，一个 18 MiB 的精简镜像会额外膨胀出 202 MiB 调试段（达 220 MiB）且易引发节点代理 OOM。现代持续剖析遵循「端侧归一化偏移，云端凭 BuildID 惰性符号化」[[2]](https://www.parca.dev/docs/overview/) [[19]](https://sourceware.org/elfutils/Debuginfod.html)。
 
 ### 4.1 瘦镜像发布与 20 字节 SHA-1 BuildID 离线符号化流水线
 
@@ -240,7 +240,7 @@ $$\text{Caller } \text{RIP}_{k+1} = *(\text{RBP}_k + 8), \qquad \text{Caller } \
 对照图 `fig-07` 的五步流程：
 
 1. **注入唯一指纹**：链接器加 `-Wl,--build-id=sha1`，在 `.note.gnu.build-id` 写入固定 `20 B`（`20 字节`）SHA-1 摘要 [[19]](https://sourceware.org/elfutils/Debuginfod.html)。
-2. **拆包归档**：CI 仅将 `18 MiB` 瘦镜像推入生产仓库，而把 `202 MiB` 独立 `debuginfo` 归档至符号化后端：
+2. **拆包归档**：CI 仅将 18 MiB 瘦镜像推入生产仓库，而把 202 MiB 独立 `debuginfo` 归档至符号化后端：
 
 ```bash
 g++ -O2 -g -fno-omit-frame-pointer -Wl,--build-id=sha1 -o order_svc main.cpp
@@ -262,59 +262,59 @@ $$\text{NormalizedOffset} = \text{IP} - \text{vm\_start} + \text{file\_pgoff} + 
 
 ![差分火焰图将 v1.4.2 升级回归直接锁定至单函数膨胀](assets/14-continuous-profiling-ebpf/fig-08.svg)
 
-如图 `fig-08` 所示，截取升级前 `30 min`（`v1.4.1`，总样本 $`N_1`$）与升级后 `30 min`（`v1.4.2`，总样本 $`N_2`$），先归一化消除流量涨跌干扰：
+如图 `fig-08` 所示，截取升级前 30 min（`v1.4.1`，总样本 $`N_1`$）与升级后 30 min（`v1.4.2`，总样本 $`N_2`$），先归一化消除流量涨跌干扰：
 
 $$p_{i,1} = \frac{c_{i,1}}{N_1}, \qquad p_{i,2} = \frac{c_{i,2}}{N_2}, \qquad \Delta p_i = p_{i,2} - p_{i,1}$$
 
-以 `v1.4.2` 占比 $`p_{i,2}`$ 定帧宽，以 $`\Delta p_i`$ 着色 [[21]](https://www.brendangregg.com/blog/2014-11-09/differential-flame-graphs.html)：红色（$`\Delta p_i > 0`$）直指回归热点（如 `json.Marshal` 反射膨胀 `+14.2%`），蓝色（$`\Delta p_i < 0`$）标示下降路径（如连接池锁等待收敛 `-3.1%`）。联动 [OBS-16](./16-change-aware-triage.md) 变更流水线可在 `15 min` 内锁定问题提交并回滚。
+以 `v1.4.2` 占比 $`p_{i,2}`$ 定帧宽，以 $`\Delta p_i`$ 着色 [[21]](https://www.brendangregg.com/blog/2014-11-09/differential-flame-graphs.html)：红色（$`\Delta p_i > 0`$）直指回归热点（如 `json.Marshal` 反射膨胀 +14.2%），蓝色（$`\Delta p_i < 0`$）标示下降路径（如连接池锁等待收敛 -3.1%）。联动 [OBS-16](./16-change-aware-triage.md) 变更流水线可在 15 min 内锁定问题提交并回滚。
 
 ---
 
 ## 第 5 章 · 超越在核 CPU：Off-CPU 阻塞追踪、堆内存采样与典型故障复盘
 
-当遇到锁等待、连接池耗尽或同步磁盘刷盘时，线程长期处于睡眠态，节点 CPU 低至 `10%` 而 P99 时延冲高，单看 On-CPU 火焰图无法定位阻塞源 [[22]](https://www.brendangregg.com/offcpuanalysis.html)。
+当遇到锁等待、连接池耗尽或同步磁盘刷盘时，线程长期处于睡眠态，节点 CPU 低至 10% 而 P99 时延冲高，单看 On-CPU 火焰图无法定位阻塞源 [[22]](https://www.brendangregg.com/offcpuanalysis.html)。
 
-### 5.1 在核、离核与 `512 KiB` 堆内存分配三维排障分流
+### 5.1 在核、离核与 512 KiB 堆内存分配三维排障分流
 
 ![全维度剖析按在核、离核与内存分配三条路径分流定界](assets/14-continuous-profiling-ebpf/fig-09.svg)
 
-对照图 `fig-09` 的分流决策树（整机探针总预算严锁 `<1.0%` CPU）[[2]](https://www.parca.dev/docs/overview/) [[3]](https://grafana.com/docs/pyroscope/latest/)：
+对照图 `fig-09` 的分流决策树（整机探针总预算严锁 <1.0% CPU）[[2]](https://www.parca.dev/docs/overview/) [[3]](https://grafana.com/docs/pyroscope/latest/)：
 
-1. **CPU 冲高吞吐跌 → On-CPU `99 Hz` 采样**：用户态宽平顶帧查正则回溯与序列化循环；内核态栈顶凭 ORC 表查自旋锁争用与软中断。
-2. **时延上升 CPU 空闲 → Off-CPU `sched_switch` 追踪**：挂载 `tracepoint/sched/sched_switch` 记录线程切出至唤醒的阻塞微秒数累加至切出栈 [[22]](https://www.brendangregg.com/offcpuanalysis.html)。因高频切换开销大且空闲线程池 `epoll_wait` 易刷屏，生产按目标进程受控开启并过滤单次睡眠 `< 1 ms` 的微切换。
-3. **RSS 爬升或 GC 频繁 → `512 KiB` 步长泊松堆抽样**：Go 运行时 `runtime.MemProfileRate` 默认每累计分配均值 `512 KiB`（`524,288 B`）抽样一次调用栈，TCMalloc 默认采样均值为 `2 MiB` [[23]](https://google.github.io/tcmalloc/sampling.html)。查慢性内存泄漏看存活未释放的 `inuse_space`，压降短命临时对象与 GC 停顿看累计分配的 `alloc_space`。
+1. **CPU 冲高吞吐跌 → On-CPU 99 Hz 采样**：用户态宽平顶帧查正则回溯与序列化循环；内核态栈顶凭 ORC 表查自旋锁争用与软中断。
+2. **时延上升 CPU 空闲 → Off-CPU `sched_switch` 追踪**：挂载 `tracepoint/sched/sched_switch` 记录线程切出至唤醒的阻塞微秒数累加至切出栈 [[22]](https://www.brendangregg.com/offcpuanalysis.html)。因高频切换开销大且空闲线程池 `epoll_wait` 易刷屏，生产按目标进程受控开启并过滤单次睡眠 < 1 ms 的微切换。
+3. **RSS 爬升或 GC 频繁 → 512 KiB 步长泊松堆抽样**：Go 运行时 `runtime.MemProfileRate` 默认每累计分配均值 512 KiB（`524,288 B`）抽样一次调用栈，TCMalloc 默认采样均值为 2 MiB [[23]](https://google.github.io/tcmalloc/sampling.html)。查慢性内存泄漏看存活未释放的 `inuse_space`，压降短命临时对象与 GC 停顿看累计分配的 `alloc_space`。
 
 ### 5.2 【示意】三起典型持续剖析失真与过载故障复盘
 
-1. **`100 Hz` 整数采样共振误导两周重构**：某网关配 `100 Hz`（`10.0 ms`）定时跑 `perf`，与每 `10.0 ms` 刷新的计数协程同相锁步，火焰图虚标其占 `88%` CPU；改回 `99 Hz` 后真实占比仅 `1.2%` [[25]](https://www.brendangregg.com/perf.html)。门禁：拦截 `100`/`250`/`1000 Hz`，强制锁定 `19 Hz` 或 `99 Hz`。
-2. **省略 FP 且缺 `.eh_frame` 致 `76%` 样本变 `[unknown]`**：某 C++ 召回引擎 `-O3` 编译后出现间歇 `90 s` CPU 尖峰，旧代理仅追 `rbp` 导致 `76%` 栈帧断链；切至 `.eh_frame` 查表后当晚揪出未预编译正则回溯 [[12]](https://www.polarsignals.com/blog/posts/2022/11/29/dwarf-based-stack-walking-using-ebpf)。门禁：镜像加 `-fno-omit-frame-pointer` 且代理启用 `.eh_frame` 兜底。
-3. **短命进程风暴无缓存扫 `/proc/<pid>/maps` 打满单核**：CI 宿主机每秒新建数十个短命进程，代理每次对全文件重算 SHA-1 打满单核。门禁：按 `{device, inode, mtime}` 缓存 `20 B` `.note.gnu.build-id` 并硬设 `cgroup` CPU 限额。
+1. **100 Hz 整数采样共振误导两周重构**：某网关配 100 Hz（10.0 ms）定时跑 `perf`，与每 10.0 ms 刷新的计数协程同相锁步，火焰图虚标其占 88% CPU；改回 99 Hz 后真实占比仅 1.2% [[25]](https://www.brendangregg.com/perf.html)。校验机制：拦截 100/250/1000 Hz，强制锁定 19 Hz 或 99 Hz。
+2. **省略 FP 且缺 `.eh_frame` 致 76% 样本变 `[unknown]`**：某 C++ 召回引擎 `-O3` 编译后出现间歇 90 s CPU 尖峰，旧代理仅追 `rbp` 导致 76% 栈帧断链；切至 `.eh_frame` 查表后当晚揪出未预编译正则回溯 [[12]](https://www.polarsignals.com/blog/posts/2022/11/29/dwarf-based-stack-walking-using-ebpf)。校验机制：镜像加 `-fno-omit-frame-pointer` 且代理启用 `.eh_frame` 备用保障。
+3. **短命进程风暴无缓存扫 `/proc/<pid>/maps` 打满单核**：CI 宿主机每秒新建数十个短命进程，代理每次对全文件重算 SHA-1 打满单核。校验机制：按 `{device, inode, mtime}` 缓存 `20 B` `.note.gnu.build-id` 并硬设 `cgroup` CPU 限额。
 
 ---
 
-## 第 6 章 · Runbook：全集群持续剖析排障、符号校验与安全门禁清单
+## 第 6 章 · Runbook：全集群持续剖析排障、符号校验与安全校验清单
 
 线上遇到火焰图大面积显示 `[unknown]` / 十六进制地址、JVM 热点与监控利用率严重背离，或巡检持续剖析 DaemonSet 资源水位时，按以下 12 项量化清单逐条核验：
 
-- [ ] **1. 校验 PMU 采样频率严避时钟整数谐波**：检查 DaemonSet 启动参数（如 `--profiling-cpu-sampling-frequency`）。判据：生产全集群常驻频率设为互质/质数值 `19 Hz`、`49 Hz` 或 `99 Hz`，禁配 `100 Hz`、`250 Hz`、`1000 Hz` 及 `> 99 Hz` 的常驻高频，消除与内核定时器同相锁步共振。
+- [ ] **1. 校验 PMU 采样频率严避时钟整数谐波**：检查 DaemonSet 启动参数（如 `--profiling-cpu-sampling-frequency`）。判据：生产全集群常驻频率设为互质/质数值 19 Hz、49 Hz 或 99 Hz，禁配 100 Hz、250 Hz、1000 Hz 及 `> 99 Hz` 的常驻高频，消除与内核定时器同相锁步共振。
 - [ ] **2. 确认硬件 PMU 计数器就绪与虚拟化回退状态**：在宿主机执行 `dmesg | grep -i "Performance Events"` 与 `perf list hw`。判据：物理机与支持 vPMU 的云主机绑定 `PERF_COUNT_HW_CPU_CYCLES`（空闲休眠核零中断）；云主机屏蔽硬件计数器时，确认代理平滑回退至 `PERF_COUNT_SW_CPU_CLOCK` 且 BPF 入口过滤 `tid == 0` 的 `swapper` 空闲栈。
-- [ ] **3. 复算并监控内核态 + 守护进程总 CPU 预算门禁**：运行 `python3 tools/arith.py profile_cpu 99 <cores> 4500 32` 核算理论基线，并采集 DaemonSet 容器 `rate(container_cpu_usage_seconds_total[5m]) / machine_cpu_cores`。判据：内核 BPF（`bpf_stats_enabled`）与用户态代理合计整机 CPU 占比 `< 1.0%`（常态 `0.2%`～`0.6%`），并配硬性 `resources.limits.cpu` 防止短命进程风暴越界。
-- [ ] **4. 审计 `BPF_MAP_TYPE_STACK_TRACE` 哈希碰撞与排空周期**：监控代理指标 `parca_agent_bpf_map_drop_total` 或 `-EEXIST` 计数。判据：`10 s` 排空周期内栈表冲突丢弃率 `< 0.1%`。若混部百余容器的大节点冲突偏高，将 `stack_traces` 的 `max_entries` 从 `16,384` 扩至 `32,768` 或缩短排空周期。
-- [ ] **5. 核查原生二进制 `.eh_frame` 完整性与编译期帧指针策略**：对出现断栈的 C/C++/Rust 二进制执行 `readelf -S /proc/<pid>/exe | grep eh_frame`。判据：生产 `strip` 仅允许 `--strip-debug`，禁止 `strip --strip-all -R .eh_frame` 误删 `.eh_frame` 段。新构建内部基础镜像推荐追加 `-fno-omit-frame-pointer`，对齐 Fedora `38+` 与 Ubuntu `24.04` 规范。
-- [ ] **6. 检验生产二进制 `20 B` `BuildID` 存在性与符号库命中率**：执行 `readelf -n /proc/<pid>/exe | grep "Build ID"` 并核查后端 `symbolizer_requests_failed_total`。判据：所有上线 ELF 产物 `BuildID` 覆盖率 `100%`（`20 B` SHA-1），生产镜像保持剥离调试段后的瘦体积（`18 MiB` 量级），后端符号化缓存解析成功率 `≥ 99.5%`。
+- [ ] **3. 复算并监控内核态 + 守护进程总 CPU 预算校验机制**：运行 `python3 tools/arith.py profile_cpu 99 <cores> 4500 32` 核算理论基线，并采集 DaemonSet 容器 `rate(container_cpu_usage_seconds_total[5m]) / machine_cpu_cores`。判据：内核 BPF（`bpf_stats_enabled`）与用户态代理合计整机 CPU 占比 < 1.0%（常态 0.2%～0.6%），并配硬性 `resources.limits.cpu` 防止短命进程风暴越界。
+- [ ] **4. 审计 `BPF_MAP_TYPE_STACK_TRACE` 哈希碰撞与排空周期**：监控代理指标 `parca_agent_bpf_map_drop_total` 或 `-EEXIST` 计数。判据：10 s 排空周期内栈表冲突丢弃率 < 0.1%。若混部百余容器的大节点冲突偏高，将 `stack_traces` 的 `max_entries` 从 16,384 扩至 32,768 或缩短排空周期。
+- [ ] **5. 核查原生二进制 `.eh_frame` 完整性与编译期帧指针策略**：对出现断栈的 C/C++/Rust 二进制执行 `readelf -S /proc/<pid>/exe | grep eh_frame`。判据：生产 `strip` 仅允许 `--strip-debug`，禁止 `strip --strip-all -R .eh_frame` 误删 `.eh_frame` 段。新构建内部基础镜像推荐追加 `-fno-omit-frame-pointer`，对齐 Fedora 38+ 与 Ubuntu 24.04 规范。
+- [ ] **6. 检验生产二进制 `20 B` `BuildID` 存在性与符号库命中率**：执行 `readelf -n /proc/<pid>/exe | grep "Build ID"` 并核查后端 `symbolizer_requests_failed_total`。判据：所有上线 ELF 产物 `BuildID` 覆盖率 100%（`20 B` SHA-1），生产镜像保持剥离调试段后的瘦体积（18 MiB 量级），后端符号化缓存解析成功率 ≥ 99.5%。
 - [ ] **7. 消除 JVM 应用 Safepoint 采样偏差与 JIT 地址盲区**：检查 Java 容器火焰图是否出现大片 `[libjvm.so]` 或未知堆地址。判据：禁依赖高偏差的传统 JMX 线程快照；二选一接入基于 `AsyncGetCallTrace` 的 `async-profiler` SDK，或加 `-XX:+PreserveFramePointer -XX:+UnlockDiagnosticVMOptions -XX:+DumpPerfMapAtExit` 并定时用 `jcmd <pid> Compiler.perfmap` 刷新 `/tmp/perf-<pid>.map`。
-- [ ] **8. 核验 Python / Node.js 解释器混合栈展开器版本适配**：当火焰图超过 `50%` 宽度停留在 `_PyEval_EvalFrameDefault` 时，执行 `/proc/<pid>/exe --version` 检查解释器版本。判据：确认 `OTel eBPF Profiler` 或 `Parca` 的 CPython（`3.8`～`3.13`）与 V8 结构体偏移表已覆盖该小版本，且共享库 `libpython3.x.so` 保留顶层全局状态符号 `_PyRuntime`。
+- [ ] **8. 核验 Python / Node.js 解释器混合栈展开器版本适配**：当火焰图超过 50% 宽度停留在 `_PyEval_EvalFrameDefault` 时，执行 `/proc/<pid>/exe --version` 检查解释器版本。判据：确认 `OTel eBPF Profiler` 或 `Parca` 的 CPython（3.8～3.13）与 V8 结构体偏移表已覆盖该小版本，且共享库 `libpython3.x.so` 保留顶层全局状态符号 `_PyRuntime`。
 - [ ] **9. 校准宿主机内核 ORC 表与 `kallsyms` 权限**：当内核态栈帧全部显示十六进制地址时，检查 `sysctl kernel.kptr_restrict` 与 `/proc/kallsyms`。判据：宿主机内核开启 `CONFIG_UNWINDER_ORC=y`，剖析 DaemonSet 仅授 `CAP_SYSLOG` + `CAP_PERFMON` + `CAP_BPF` 读取内核符号基址，不给容器开 `privileged: true`。
-- [ ] **10. 规范灰度发布前后红蓝差分火焰图自动比对**：在发布流水线接入版本标签（如 `version="v1.4.1"` vs `version="v1.4.2"`）。判据：灰度放量 `15`～`30 min` 后自动拉取双窗口归一化差分图；任一核心函数归一化 CPU 占比退化 `> +5.0%` 且伴随实例 CPU 上涨时，自动冻结全量推进并推送栈顶 Diff 告警。
-- [ ] **11. 严控 Off-CPU `sched_switch` 追踪开启范围与噪音过滤**：当时延冲高而 CPU `< 20%` 需启动 Off-CPU 剖析时，核查过滤谓词。判据：禁全集群 `7×24` 无过滤开启 `sched_switch`，须限定目标 `cgroup` / `PID` 窗口，并在 BPF 内过滤单次睡眠 `< 1 ms` 的微切换及已知空闲线程池，探针附加 CPU `< 1.0%`。
-- [ ] **12. 区分堆剖析 `inuse_space` 与 `alloc_space` 排查内存与 GC 故障**：处置 OOMKilled 或 GC 毛刺时核对采样步长与视图类型。判据：生产常驻堆采样步长维持 `512 KiB` 泊松抽样；排查容器 RSS 持续上涨不回落切 `inuse_space` 视图，排查 CPU 花在 GC 扫描与短命对象分配切 `alloc_space` 视图。
+- [ ] **10. 规范灰度发布前后红蓝差分火焰图自动比对**：在发布流水线接入版本标签（如 `version="v1.4.1"` vs `version="v1.4.2"`）。判据：灰度放量 15～30 min 后自动拉取双窗口归一化差分图；任一核心函数归一化 CPU 占比退化 > +5.0% 且伴随实例 CPU 上涨时，自动冻结全量推进并推送栈顶 Diff 告警。
+- [ ] **11. 严控 Off-CPU `sched_switch` 追踪开启范围与噪音过滤**：当时延冲高而 CPU < 20% 需启动 Off-CPU 剖析时，核查过滤谓词。判据：禁全集群 `7×24` 无过滤开启 `sched_switch`，须限定目标 `cgroup` / `PID` 窗口，并在 BPF 内过滤单次睡眠 < 1 ms 的微切换及已知空闲线程池，探针附加 CPU < 1.0%。
+- [ ] **12. 区分堆剖析 `inuse_space` 与 `alloc_space` 排查内存与 GC 故障**：处置 OOMKilled 或 GC 毛刺时核对采样步长与视图类型。判据：生产常驻堆采样步长维持 512 KiB 泊松抽样；排查容器 RSS 持续上涨不回落切 `inuse_space` 视图，排查 CPU 花在 GC 扫描与短命对象分配切 `alloc_space` 视图。
 
 ## 延伸阅读
 
-- [OBS-04｜信号与采集｜eBPF 零侵入遥测工程：Socket/uprobe 协议解析、RingBuf 吞吐边界、TLS 明文捕获与探针开销门禁](./04-ebpf-zero-code-telemetry.md)：对照网络/加密边界事件流（`RingBuf` 逐包传输）与持续剖析（`STACK_TRACE` + `HASH` 内核态原地折叠）在数据结构与开销上的差异。
-- [OBS-09｜时序与高基数｜时序查询算术与慢查询治理：rate/increase 窗口盲区、子查询扫描放大、Recording Rule 分层与规则评估延迟](./09-promql-recording-burnrate.md)：说明第 1 章的 `15 s` 指标抓取与规则评估窗口为何至少滞后 `45 s`，迫使短命毛刺排障依靠常驻剖析信号。
-- [OBS-15｜持续剖析与关联｜多维信号一跳闭环：Exemplar 从分位数毛刺跳进慢 Trace、Span Profiles 绑定火焰图与 K8s 事件对齐](./15-exemplars-signal-correlation.md)：全集群火焰图看清宏观统计均值后，下一篇拆解如何将 `TraceID` / `SpanID` 写入线程局部标签，把单笔慢请求的火焰图挂载到慢 Span。
-- [OBS-16｜持续剖析与关联｜变更感知与自动定界工程：发布/配置/开关事件接入、对照窗口统计检验与依赖拓扑上游根因收敛](./16-change-aware-triage.md)：将第 4 章 `v1.4.1` vs `v1.4.2` 差分火焰图纳入自动化灰度门禁与 Welch $`t`$ 统计定界流水线。
+- [OBS-04｜信号与采集｜eBPF 零侵入遥测工程：Socket/uprobe 协议解析、RingBuf 吞吐边界、TLS 明文捕获与探针开销校验机制](./04-ebpf-zero-code-telemetry.md)：对照网络/加密边界事件流（`RingBuf` 逐包传输）与持续剖析（`STACK_TRACE` + `HASH` 内核态原地折叠）在数据结构与开销上的差异。
+- [OBS-09｜时序与高基数｜时序查询算术与慢查询治理：rate/increase 窗口盲区、子查询扫描放大、Recording Rule 分层与规则评估延迟](./09-promql-recording-burnrate.md)：说明第 1 章的 15 s 指标抓取与规则评估窗口为何至少滞后 45 s，迫使短命毛刺排障依靠常驻剖析信号。
+- [OBS-15｜持续剖析与关联｜多维信号一跳完整链路：Exemplar 从分位数毛刺跳进慢 Trace、Span Profiles 绑定火焰图与 K8s 事件对齐](./15-exemplars-signal-correlation.md)：全集群火焰图看清宏观统计均值后，下一篇拆解如何将 `TraceID` / `SpanID` 写入线程局部标签，把单笔慢请求的火焰图挂载到慢 Span。
+- [OBS-16｜持续剖析与关联｜变更感知与自动定界工程：发布/配置/开关事件接入、对照窗口统计检验与依赖拓扑上游根因收敛](./16-change-aware-triage.md)：将第 4 章 `v1.4.1` vs `v1.4.2` 差分火焰图纳入自动化灰度校验与 Welch $`t`$ 统计定界流水线。
 - [OBS-05｜信号与采集｜观测系统自身的独立故障域：Dead Man's Switch 心跳、带外控制面解耦、断网逃生通道与公开监控失明复盘](./05-meta-monitoring-plane.md)：当短命进程风暴触发剖析 DaemonSet 资源越界时，通过独立监控面与 `cgroup` 硬限实施安全降级。采样开销公式速查见 [目录](./README.md) 与 `OBS-22`，调度器机制见 [`SRE-System`](https://zyaochen.github.io/sre-system/)。
 
 ## 参考文献
@@ -371,4 +371,4 @@ $$p_{i,1} = \frac{c_{i,1}}{N_1}, \qquad p_{i,2} = \frac{c_{i,2}}{N_2}, \qquad \D
 
 ---
 
-上一篇：[OBS-13｜日志与链路｜黑盒拨测与真实用户体验（RUM）：服务端绿灯而用户白屏、全球探测多数派判据、DNS/TLS 分段计时与前端归因](./13-synthetic-rum-blackbox.md) · [目录](./README.md) · 下一篇：[OBS-15｜持续剖析与关联｜多维信号一跳闭环：Exemplar 从分位数毛刺跳进慢 Trace、Span Profiles 绑定火焰图与 K8s 事件对齐](./15-exemplars-signal-correlation.md)
+上一篇：[OBS-13｜日志与链路｜黑盒拨测与真实用户体验（RUM）：服务端绿灯而用户白屏、全球探测多数派判据、DNS/TLS 分段计时与前端归因](./13-synthetic-rum-blackbox.md) · [目录](./README.md) · 下一篇：[OBS-15｜持续剖析与关联｜多维信号一跳完整链路：Exemplar 从分位数毛刺跳进慢 Trace、Span Profiles 绑定火焰图与 K8s 事件对齐](./15-exemplars-signal-correlation.md)

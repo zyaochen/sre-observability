@@ -48,7 +48,7 @@
 <polyline points="780,512.5 860,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <rect x="860" y="483" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
 <text x="960" y="507.9" font-size="14" fill="#1F2329" text-anchor="middle">改源端 JSON/OTLP</text>
-<text x="960" y="527.7" font-size="12" fill="#646A73" text-anchor="middle">兜底换 RE2 截断 16 KiB</text>
+<text x="960" y="527.7" font-size="12" fill="#646A73" text-anchor="middle">备用保障换 RE2 截断 16 KiB</text>
 <polyline points="420,619 500,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <rect x="500" y="589.5" width="200" height="59" rx="8" fill="#F6F1FE" stroke="#AD82F7" stroke-width="1" data-role="node"/>
 <text x="600" y="614.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">故障期检索空白</text>

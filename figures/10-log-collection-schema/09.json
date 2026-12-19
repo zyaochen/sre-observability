@@ -48,7 +48,7 @@
           },
           {
             "label": "改源端 JSON/OTLP",
-            "sub": "兜底换 RE2 截断 16 KiB"
+            "sub": "备用保障换 RE2 截断 16 KiB"
           }
         ]
       },

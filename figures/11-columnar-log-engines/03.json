@@ -1,7 +1,7 @@
 {
   "type": "bars",
   "title": "列式 ZSTD 将月度存储与跨区传输总成本压降两个数量级",
-  "subtitle": "10 TB/day、30 d 留存（300 TB 裸量，对数坐标轴）下不同存储底座的月度存储与跨可用区复制总成本",
+  "subtitle": "10 TB/day、30 d 留存（300 TB 裸量，对数坐标轴）下不同存储基础设施的月度存储与跨可用区复制总成本",
   "source": "来源：AWS GP3 ($80/TB-mo)、S3 ($23/TB-mo)、跨 AZ ($0.01/GB) 与 tools/arith.py log_cost 复算",
   "unit": " USD/mo",
   "log": true,

@@ -7,35 +7,82 @@
     {
       "name": "双窗采样",
       "nodes": [
-        { "id": "v1", "title": "基线 v1.4.1", "sub": "发布前 30 min 剖面", "tone": "base" },
-        { "id": "v2", "title": "灰度 v1.4.2", "sub": "发布后 30 min 剖面", "tone": "contrast" }
+        {
+          "id": "v1",
+          "title": "基线 v1.4.1",
+          "sub": "发布前 30 min 剖面",
+          "tone": "base"
+        },
+        {
+          "id": "v2",
+          "title": "灰度 v1.4.2",
+          "sub": "发布后 30 min 剖面",
+          "tone": "contrast"
+        }
       ]
     },
     {
       "name": "归一化对齐",
       "nodes": [
-        { "id": "norm", "title": "总样本数归一化", "sub": "计算栈帧占比差 Δp", "tone": "main", "emph": true }
+        {
+          "id": "norm",
+          "title": "总样本数归一化",
+          "sub": "计算栈帧占比差 Δp",
+          "tone": "main",
+          "emph": true
+        }
       ]
     },
     {
       "name": "红蓝着色",
       "nodes": [
-        { "id": "reg", "title": "红色退化 (+14.2%)", "sub": "json.Marshal 反射膨胀", "tone": "risk" },
-        { "id": "imp", "title": "蓝色下降 (-3.1%)", "sub": "连接池锁等待收敛", "tone": "good" }
+        {
+          "id": "reg",
+          "title": "红色退化 (+14.2%)",
+          "sub": "json.Marshal 反射膨胀",
+          "tone": "risk"
+        },
+        {
+          "id": "imp",
+          "title": "蓝色下降 (-3.1%)",
+          "sub": "连接池锁等待收敛",
+          "tone": "good"
+        }
       ]
     },
     {
-      "name": "止血闭环",
+      "name": "止血完整链路",
       "nodes": [
-        { "id": "fix", "title": "定位提交并回滚", "sub": "15 min 内收敛 CPU 回归", "tone": "main" }
+        {
+          "id": "fix",
+          "title": "定位提交并回滚",
+          "sub": "15 min 内收敛 CPU 回归",
+          "tone": "main"
+        }
       ]
     }
   ],
   "edges": [
-    { "from": "v1", "to": "norm" },
-    { "from": "v2", "to": "norm" },
-    { "from": "norm", "to": "reg" },
-    { "from": "norm", "to": "imp", "dashed": true },
-    { "from": "reg", "to": "fix" }
+    {
+      "from": "v1",
+      "to": "norm"
+    },
+    {
+      "from": "v2",
+      "to": "norm"
+    },
+    {
+      "from": "norm",
+      "to": "reg"
+    },
+    {
+      "from": "norm",
+      "to": "imp",
+      "dashed": true
+    },
+    {
+      "from": "reg",
+      "to": "fix"
+    }
   ]
 }

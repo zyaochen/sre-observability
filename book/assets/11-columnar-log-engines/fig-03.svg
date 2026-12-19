@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
 <rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">列式 ZSTD 将月度存储与跨区传输总成本压降两个数量级</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">10 TB/day、30 d 留存（300 TB 裸量，对数坐标轴）下不同存储底座的月度存储与跨可用区复制总成本</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">10 TB/day、30 d 留存（300 TB 裸量，对数坐标轴）下不同存储基础设施的月度存储与跨可用区复制总成本</text>
 <text x="358.6" y="148.5" font-size="14" fill="#1F2329" text-anchor="end">ES 全文双副本热盘 (1.5x × 2 = 900 TB GP3)</text>
 <rect x="372.6" y="129.6" width="787.4" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
 <rect x="372.6" y="129.6" width="437.1" height="28" rx="4" fill="#F54A45" data-role="bar"/>

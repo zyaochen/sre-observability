@@ -12,7 +12,7 @@
 <text x="560.5" y="167" font-size="14" fill="#1F2329" text-anchor="middle">ClickHouse 波形表</text>
 <text x="560.5" y="187" font-size="12" fill="#646A73" text-anchor="middle">仅存异常前后 60 s 毫秒点</text>
 <rect x="690" y="144" width="235" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
-<text x="807.5" y="167" font-size="14" fill="#1F2329" text-anchor="middle">调度器健康门禁</text>
+<text x="807.5" y="167" font-size="14" fill="#1F2329" text-anchor="middle">调度器健康校验机制</text>
 <text x="807.5" y="187" font-size="12" fill="#646A73" text-anchor="middle">联动热备节点隔离与驱逐</text>
 <polyline points="490.5,219 490.5,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
 <polygon points="484.5,231 490.5,241 496.5,231" fill="#8F959E"/>
@@ -40,7 +40,7 @@
 <text x="560.5" y="399" font-size="14" fill="#1F2329" text-anchor="middle">峰值包络保持器</text>
 <text x="560.5" y="419" font-size="12" fill="#646A73" text-anchor="middle">拦截 600 W→1000 W 尖峰</text>
 <rect x="690" y="376" width="235" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
-<text x="807.5" y="399" font-size="14" fill="#1F2329" text-anchor="middle">标签基数门禁</text>
+<text x="807.5" y="399" font-size="14" fill="#1F2329" text-anchor="middle">标签基数校验机制</text>
 <text x="807.5" y="419" font-size="12" fill="#646A73" text-anchor="middle">严禁拼接 step_id 与 qp_num</text>
 <polyline points="490.5,451 490.5,463" fill="none" stroke="#8F959E" stroke-width="1.5"/>
 <polygon points="484.5,463 490.5,473 496.5,463" fill="#8F959E"/>

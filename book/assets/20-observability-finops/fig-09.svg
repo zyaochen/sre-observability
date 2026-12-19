@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 484" width="1200" height="484">
 <rect x="0" y="0" width="1200" height="484" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">多租户遥测配额四级水位、自动降级动作与 MTTD/MTTR 安全护栏</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">多租户遥测配额四级水位、自动降级动作与 MTTD/MTTR 安全保护</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">把部门级 Showback / Chargeback 账单归因与网关硬限流联动，守住核心排障信号零误杀红线</text>
 <rect x="40" y="128" width="1120" height="292" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
 <rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
@@ -18,7 +18,7 @@
 <text x="189.6" y="155" font-size="14" fill="#1F2329" font-weight="bold">观测税率 / 配额触发线</text>
 <text x="449.9" y="155" font-size="14" fill="#1F2329" font-weight="bold">网关自动化动作</text>
 <text x="677.9" y="155" font-size="14" fill="#1F2329" font-weight="bold">账单归因与分摊</text>
-<text x="927" y="155" font-size="14" fill="#1F2329" font-weight="bold">MTTD / MTTR 安全护栏</text>
+<text x="927" y="155" font-size="14" fill="#1F2329" font-weight="bold">MTTD / MTTR 安全保护</text>
 <text x="58" y="196.9" font-size="14" fill="#1F2329">绿区 (健康</text>
 <text x="58" y="218.9" font-size="14" fill="#1F2329">巡航)</text>
 <text x="189.6" y="196.9" font-size="14" fill="#1F2329">观测税 4%–8% 且配额 ＜</text>

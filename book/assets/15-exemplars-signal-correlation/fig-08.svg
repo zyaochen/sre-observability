@@ -18,7 +18,7 @@
 <text x="194.6" y="155" font-size="14" fill="#1F2329" font-weight="bold">OTel 标准键</text>
 <text x="376.5" y="155" font-size="14" fill="#1F2329" font-weight="bold">常见分裂旧键名</text>
 <text x="675.1" y="155" font-size="14" fill="#1F2329" font-weight="bold">推荐自动注入器</text>
-<text x="937.8" y="155" font-size="14" fill="#1F2329" font-weight="bold">时序库基数护栏</text>
+<text x="937.8" y="155" font-size="14" fill="#1F2329" font-weight="bold">时序库基数保护机制</text>
 <text x="58" y="197.9" font-size="14" fill="#1F2329">服务逻辑层</text>
 <text x="194.6" y="197.9" font-size="14" fill="#1F2329">service.name</text>
 <text x="376.5" y="197.9" font-size="14" fill="#1F2329">job / app / svc</text>

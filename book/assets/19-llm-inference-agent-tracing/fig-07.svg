@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 707" width="1200" height="707">
 <rect x="0" y="0" width="1200" height="707" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">工具静默返回软错误触发死循环，单轮对话烧穿 50.40 美元</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">对比无护栏 40 步历史上下文滚雪球（4.80M 输入 Token）与三层熔断器在第 3 步 0.78 美元止损</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">对比无保护机制 40 步历史上下文滚雪球（4.80M 输入 Token）与三层熔断器在第 3 步 0.78 美元止损</text>
 <line x1="180" y1="186" x2="180" y2="643" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
 <rect x="80" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
 <text x="180" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">API 网关</text>
@@ -41,8 +41,8 @@
 <rect x="40" y="483" width="305.4" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
 <text x="192.7" y="499.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">受控态：参数哈希去重 + 预算信封在第 3 步硬熔断</text>
 <line x1="353.4" y1="495" x2="1160" y2="495" stroke="#EFF0F1" stroke-width="1"/>
-<text x="470" y="533.5" font-size="13" fill="#1F2329">护栏检查：args_hash 连续重复 3 次 (阈</text>
-<text x="470" y="553.5" font-size="13" fill="#1F2329">值 ＞2)</text>
+<text x="470" y="533.5" font-size="13" fill="#1F2329">保护机制检查：args_hash 连续重复 3 次</text>
+<text x="470" y="553.5" font-size="13" fill="#1F2329">(阈值 ＞2)</text>
 <polyline points="460,562 486,562 486,580 474,580" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="474,574 464,580 474,586" fill="#8F959E"/>
 <text x="450" y="620.5" font-size="13" fill="#1F2329" text-anchor="end">第 3 步主动熔断降级，耗 $0.78 告警拦截</text>

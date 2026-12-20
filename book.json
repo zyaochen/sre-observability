@@ -3,7 +3,7 @@
   "github_user": "zyaochen",
   "repo": "sre-observability",
   "author": "陈子瑶",
-  "description": "SRE 的可观测性工程体系：从遥测数学与 OpenTelemetry 采集背压、eBPF 零侵入探针、分布式 TSDB 与高基数治理、列式日志与尾部采样链路、全集群持续剖析与信号关联，讲到万卡 GPU/RDMA 毫秒遥测、大模型/Agent 追踪与可观测 FinOps。22 篇，附排障清单与复算脚本。",
+  "description": "SRE 的可观测性工程体系：从遥测数学与 OpenTelemetry 采集背压、eBPF 零侵入探针、分布式 TSDB 与高基数治理、列式日志与尾部采样链路、全集群持续剖析与信号关联，讲到万卡 GPU/RDMA 毫秒遥测、大模型/Agent 追踪、可观测 FinOps 与面向 AI/Agent 消费的观测语义契约与告警评测。23 篇，附排障清单与复算脚本。",
   "prefix": "OBS",
   "stages": [
     "信号与采集",

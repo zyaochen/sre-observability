@@ -1,0 +1,43 @@
+{
+  "type": "line",
+  "title": "必填字段达 8 个时，5% 漂移令查询失效率升至 33.7%",
+  "subtitle": "纵轴为单次发版后至少 1 个字段失效的概率 1-(1-p)^k；横轴为排障查询依赖的必填属性数 k",
+  "x": {
+    "labels": ["k=1", "k=3", "k=5", "k=8", "k=12"],
+    "title": "查询依赖的必填语义属性数 (k)"
+  },
+  "y": {
+    "title": "下游查询失效率",
+    "unit": "%",
+    "min": 0
+  },
+  "series": [
+    {
+      "name": "SDK 升级期漂移 (p=10%)",
+      "values": [10.0, 27.1, 41.0, 57.0, 71.8],
+      "tone": "risk",
+      "labels": true
+    },
+    {
+      "name": "无校验发布漂移 (p=5%)",
+      "values": [5.0, 14.3, 22.6, 33.7, 46.0],
+      "tone": "contrast",
+      "area": true,
+      "labels": true
+    },
+    {
+      "name": "Weaver + 转换层 (p=0.2%)",
+      "values": [0.2, 0.6, 1.0, 1.6, 2.4],
+      "tone": "good",
+      "labels": true
+    }
+  ],
+  "notes": [
+    {
+      "series": 1,
+      "index": 3,
+      "text": "21.2x 压降"
+    }
+  ],
+  "source": "来源：calc/23.py Model 1 与 tools/arith.py schema_drift 复算"
+}

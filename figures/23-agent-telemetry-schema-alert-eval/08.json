@@ -1,0 +1,75 @@
+{
+  "type": "layers",
+  "title": "观测规范、防欺骗、仲裁与安全壳构成四层分工边界",
+  "subtitle": "自上而下为 Agent 闭环的四道职责切分；本篇守住最上游信号语义、信噪比与离线评测基线",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "OBS-23 本篇",
+      "tone": "main",
+      "items": [
+        {
+          "label": "观测语义与版本校验",
+          "sub": "OTel SemConv / Weaver / 网关死信隔离",
+          "emph": true
+        },
+        {
+          "label": "摘要降噪与离线评测",
+          "sub": "上下文信噪比 / 精确率红线 / 样本置信下界"
+        }
+      ]
+    },
+    {
+      "name": "SEC-24 衔接",
+      "tone": "contrast",
+      "items": [
+        {
+          "label": "遥测签名与来源验真",
+          "sub": "防伪造日志与提示注入污染 Agent 推理"
+        },
+        {
+          "label": "跨 Agent 污点隔离",
+          "sub": "不可信文本与高权工具调用硬隔离"
+        }
+      ]
+    },
+    {
+      "name": "SRE-32 衔接",
+      "tone": "base",
+      "items": [
+        {
+          "label": "多 Agent 独立仲裁",
+          "sub": "异构推理多数派投票与冲突升级"
+        },
+        {
+          "label": "人机主权交接机制",
+          "sub": "高危动作人工确认与一键接管通道"
+        }
+      ]
+    },
+    {
+      "name": "CTL-23 衔接",
+      "tone": "good",
+      "items": [
+        {
+          "label": "Simplex 确定性安全壳",
+          "sub": "离散控制障碍函数截断越界动作"
+        },
+        {
+          "label": "零模型确定性回退",
+          "sub": "推理超时或异常时无缝切回静态策略"
+        }
+      ]
+    }
+  ],
+  "side": {
+    "title": "端到端准入红线",
+    "items": [
+      "无规范不入主库",
+      "无评测不赋写权",
+      "无确定性回退停自动"
+    ],
+    "tone": "main"
+  },
+  "source": "来源：SRE 书系 OBS-23 / SEC-24 / SRE-32 / CTL-23 跨卷分工设计"
+}

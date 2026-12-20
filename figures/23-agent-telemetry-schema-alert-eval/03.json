@@ -1,0 +1,87 @@
+{
+  "type": "graph",
+  "title": "采集网关按版本分流，违规遥测进隔离队列不污染主库",
+  "subtitle": "从左到右为提交前校验、网关版本归一与死信分流；绿色路径专供 Agent 消费",
+  "stages": [
+    {
+      "name": "提交与上报",
+      "nodes": [
+        {
+          "id": "ci",
+          "title": "CI Weaver 静态校验",
+          "sub": "拦截改名与单位破坏",
+          "tone": "main"
+        },
+        {
+          "id": "sdk",
+          "title": "服务 OTel SDK",
+          "sub": "携带 Schema URL 上报",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "网关归一",
+      "nodes": [
+        {
+          "id": "schema",
+          "title": "Schema 版本转换",
+          "sub": "旧字段向目标版本映射",
+          "tone": "main"
+        },
+        {
+          "id": "ottl",
+          "title": "OTTL 必填字段校验",
+          "sub": "核查必填键与基数上限",
+          "tone": "contrast",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "分流落盘",
+      "nodes": [
+        {
+          "id": "main_db",
+          "title": "合规主存储",
+          "sub": "TSDB / 列存 / Trace",
+          "tone": "good",
+          "emph": true
+        },
+        {
+          "id": "dlq",
+          "title": "违规隔离队列",
+          "sub": "缺键/越界留样并计漂移",
+          "tone": "risk"
+        }
+      ]
+    },
+    {
+      "name": "消费与反馈",
+      "nodes": [
+        {
+          "id": "agent",
+          "title": "排障 Agent 只读视图",
+          "sub": "结构化摘要 + 语义字典",
+          "tone": "good"
+        },
+        {
+          "id": "owner",
+          "title": "漂移告警通知",
+          "sub": "按 service.name 派单",
+          "tone": "base"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    { "from": "ci", "to": "sdk", "label": "放行" },
+    { "from": "sdk", "to": "schema" },
+    { "from": "schema", "to": "ottl" },
+    { "from": "ottl", "to": "main_db", "label": "合规" },
+    { "from": "ottl", "to": "dlq", "label": "违规" },
+    { "from": "main_db", "to": "agent" },
+    { "from": "dlq", "to": "owner" }
+  ],
+  "source": "来源：OTel Schema URL 规范与 Collector transform/routing 流水线架构"
+}

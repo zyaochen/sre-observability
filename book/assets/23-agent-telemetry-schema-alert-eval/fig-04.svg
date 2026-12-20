@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">结构化摘要压减上下文 61 倍，单次排障省费 46 倍</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">6 步 ReAct 排障单次模型成本（美元/次，示意定价 $3/$15 每百万词）；信号占比由 1.25% 升至 76.19%</text>
+<text x="351.8" y="182.1" font-size="14" fill="#1F2329" text-anchor="end">原始日志未缓存（115.2K 词 · 92.6% 窗）</text>
+<rect x="365.8" y="163.2" width="794.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="365.8" y="163.2" width="600.3" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="974.2" y="181.7" font-size="13" fill="#D83931" font-weight="bold">2.13 $</text>
+<text x="1030.4" y="181.7" font-size="13" fill="#646A73">· SNR -18.98 dB</text>
+<text x="351.8" y="224.1" font-size="14" fill="#1F2329" text-anchor="end">SemConv 摘要未缓存（1.89K 词 · 4.1% 窗）</text>
+<rect x="365.8" y="205.2" width="794.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="365.8" y="205.2" width="24.8" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="398.6" y="223.7" font-size="13" fill="#D46B08" font-weight="bold">0.088 $</text>
+<text x="464.7" y="223.7" font-size="13" fill="#646A73">· 省 24.2x</text>
+<text x="351.8" y="266.1" font-size="14" fill="#1F2329" text-anchor="end">SemConv 摘要 + 前缀缓存（有序键复用）</text>
+<rect x="365.8" y="247.2" width="794.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="365.8" y="247.2" width="13" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="386.8" y="265.7" font-size="13" fill="#2EA121" font-weight="bold">0.046 $</text>
+<text x="452.9" y="265.7" font-size="13" fill="#646A73">· 省 45.9x</text>
+<line x1="394" y1="157.2" x2="394" y2="245.2" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="394" y1="277.2" x2="394" y2="281.2" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="394" y="299.2" font-size="12" fill="#646A73" text-anchor="middle">单次预算 $0.10</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：calc/23.py Model 2 与 tools/arith.py context_snr 复算（示意定价）</text>
+</svg>

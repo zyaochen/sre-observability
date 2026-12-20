@@ -472,4 +472,4 @@ obs tax 25.00%, zombie waste $225,000/mo, saved $210,000/mo -> new share 7.50%
 
 ---
 
-上一篇：[OBS-19｜AI 遥测与成本｜大模型推理与 Agent 链路可观测：流式 TTFT/TPOT 口径、KV Cache 命中遥测、GenAI 语义约定与长链路成本归因](./19-llm-inference-agent-tracing.md) · [目录](./README.md) · 下一篇：[OBS-21｜索引｜可观测性排障 Runbook 总表与监控故障案例库](./21-observability-runbook-index.md)
+上一篇：[OBS-19｜AI 遥测与成本｜大模型推理与 Agent 链路可观测：流式 TTFT/TPOT 口径、KV Cache 命中遥测、GenAI 语义约定与长链路成本归因](./19-llm-inference-agent-tracing.md) · [目录](./README.md) · 下一篇：[OBS-23｜AI 遥测与成本｜面向 AI 与 Agent 消费的观测语义契约、Schema 漂移与告警信噪比评测](./23-agent-telemetry-schema-alert-eval.md)

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">写操作误伤代价越高，自动处置最低精确率红线越陡</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">盈亏平衡红线 P_min = C_fp / (B_tp + C_fp)，单次止损收益 B_tp=$800；参考线为治理后精确率 84.85%</text>
+<text x="287.4" y="182.1" font-size="14" fill="#1F2329" text-anchor="end">无状态实例重启（误伤 $1,500）</text>
+<rect x="301.4" y="163.2" width="858.6" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="301.4" y="163.2" width="470.4" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="779.8" y="181.7" font-size="13" fill="#2EA121" font-weight="bold">65.2%</text>
+<text x="837.2" y="181.7" font-size="13" fill="#646A73">· 治理后可达标</text>
+<text x="287.4" y="224.1" font-size="14" fill="#1F2329" text-anchor="end">有状态回滚与切流（误伤 $4,000）</text>
+<rect x="301.4" y="205.2" width="858.6" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="301.4" y="205.2" width="601" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="910.4" y="223.7" font-size="13" fill="#D46B08" font-weight="bold">83.3%</text>
+<text x="967.8" y="223.7" font-size="13" fill="#646A73">· 仅贴线通过</text>
+<text x="287.4" y="266.1" font-size="14" fill="#1F2329" text-anchor="end">跨可用区容灾切换（误伤 $15,000）</text>
+<rect x="301.4" y="247.2" width="858.6" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="301.4" y="247.2" width="684.7" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="994.1" y="265.7" font-size="13" fill="#D83931" font-weight="bold">94.9%</text>
+<text x="1051.5" y="265.7" font-size="13" fill="#646A73">· 禁全自动执行</text>
+<line x1="914" y1="157.2" x2="914" y2="161.2" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="914" y1="193.2" x2="914" y2="203.2" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="914" y1="235.2" x2="914" y2="281.2" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="914" y="299.2" font-size="12" fill="#646A73" text-anchor="middle">治理后精确率 84.9%</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：calc/23.py Model 3 盈亏平衡公式核算（示意代价）</text>
+</svg>

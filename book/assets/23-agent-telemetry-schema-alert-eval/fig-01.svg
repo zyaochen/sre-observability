@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 536" width="1200" height="536">
+<rect x="0" y="0" width="1200" height="536" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">人工排障能脑补字段改名，Agent 查询却会静默误判</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">对照三类消费模式面对字段改名、单位变更与空返回时的故障表现</text>
+<rect x="40" y="128" width="357.3" height="344" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="71" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="71" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">①</text>
+<text x="90" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">✓ 人工值班看看板排障</text>
+<rect x="90" y="181" width="113" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="146.5" y="197.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">容错高 · 耗时慢</text>
+<line x1="60" y1="256" x2="377.3" y2="256" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="290" font-size="14" fill="#646A73">字段改名</text>
+<text x="377.3" y="290" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">凭经验搜索别名补救</text>
+<line x1="60" y1="304" x2="377.3" y2="304" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="328" font-size="14" fill="#646A73">空向量响应</text>
+<text x="377.3" y="328" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">察觉异常并核对代码</text>
+<line x1="60" y1="342" x2="377.3" y2="342" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="366" font-size="14" fill="#646A73">单位变更</text>
+<text x="377.3" y="366" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">对照历史基线识破量级</text>
+<line x1="60" y1="380" x2="377.3" y2="380" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="404" font-size="14" fill="#646A73">上下文容量</text>
+<text x="377.3" y="404" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">人脑主动过滤噪声行</text>
+<line x1="60" y1="418" x2="377.3" y2="418" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="442" font-size="14" fill="#646A73">主要短板</text>
+<text x="377.3" y="442" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">MTTR 受个人熟练度限制</text>
+<rect x="421.3" y="128" width="357.3" height="344" rx="12" fill="#FEF1F1" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="452.3" cy="157" r="11" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="card-id"/>
+<text x="452.3" y="162" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">②</text>
+<text x="471.3" y="168.5" font-size="20" fill="#D83931" font-weight="bold" data-role="card-title">✗ 无规范 Agent 直连查询</text>
+<rect x="471.3" y="181" width="125.7" height="24" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="pill"/>
+<text x="534.2" y="197.2" font-size="12" fill="#D83931" text-anchor="middle" data-role="pill">高危 · 静默假绿灯</text>
+<line x1="441.3" y1="256" x2="758.7" y2="256" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="290" font-size="14" fill="#646A73">字段改名</text>
+<text x="758.7" y="290" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">拼错标签名致查无结果</text>
+<line x1="441.3" y1="304" x2="758.7" y2="304" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="328" font-size="14" fill="#646A73">空向量响应</text>
+<text x="758.7" y="328" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">HTTP 200 误判为零故障</text>
+<line x1="441.3" y1="342" x2="758.7" y2="342" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="366" font-size="14" fill="#646A73">单位变更</text>
+<text x="758.7" y="366" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">毫秒当秒误触发扩缩容</text>
+<line x1="441.3" y1="380" x2="758.7" y2="380" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="404" font-size="14" fill="#646A73">上下文容量</text>
+<text x="758.7" y="404" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">原始日志塞满 128K 窗</text>
+<line x1="441.3" y1="418" x2="758.7" y2="418" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="442" font-size="14" fill="#646A73">主要短板</text>
+<text x="758.7" y="442" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">幻觉查询与误操作放大</text>
+<rect x="802.7" y="128" width="357.3" height="344" rx="12" fill="#F0F4FF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="814.7" y="127" width="333.3" height="3" rx="1.5" fill="#3370FF" data-role="colorline"/>
+<circle cx="833.7" cy="157" r="11" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="card-id"/>
+<text x="833.7" y="162" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">③</text>
+<text x="852.7" y="168.5" font-size="20" fill="#245BDB" font-weight="bold" data-role="card-title">✓ SemConv + Weaver</text>
+<text x="852.7" y="199.5" font-size="20" fill="#245BDB" font-weight="bold" data-role="card-title">规范驱动</text>
+<rect x="852.7" y="212" width="125.7" height="24" rx="12" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1" data-role="pill"/>
+<text x="915.5" y="228.2" font-size="12" fill="#245BDB" text-anchor="middle" data-role="pill">推荐 · 机器可验证</text>
+<line x1="822.7" y1="256" x2="1140" y2="256" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="290" font-size="14" fill="#646A73">字段改名</text>
+<text x="1140" y="290" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">CI 拦截破坏性语义变更</text>
+<line x1="822.7" y1="304" x2="1140" y2="304" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="328" font-size="14" fill="#646A73">空向量响应</text>
+<text x="1140" y="328" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">区分真实零值与指标断流</text>
+<line x1="822.7" y1="342" x2="1140" y2="342" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="366" font-size="14" fill="#646A73">单位变更</text>
+<text x="1140" y="366" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">强制 UCUM 单位与版本映射</text>
+<line x1="822.7" y1="380" x2="1140" y2="380" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="404" font-size="14" fill="#646A73">上下文容量</text>
+<text x="1140" y="404" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">结构化摘要压至 1890 词</text>
+<line x1="822.7" y1="418" x2="1140" y2="418" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="442" font-size="14" fill="#646A73">主要短板</text>
+<text x="1140" y="442" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">需补齐发布前校验流水线</text>
+<text x="40" y="512" font-size="12" fill="#646A73" data-role="source">来源：OpenTelemetry Semantic Conventions 与本文第 1 章分析</text>
+</svg>

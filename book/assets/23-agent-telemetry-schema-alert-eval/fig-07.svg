@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">仅测 20 起事故时，85% 准确率的真实下界低至 64.0%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">观测命中率约 85% 时的 Wilson 95% 置信区间；观测 85% 需达 246 起以上才可证明下界超过 80%</text>
+<text x="40" y="140" font-size="12" fill="#646A73">RCA / 告警准确率（%）</text>
+<line x1="79.6" y1="452" x2="1030.5" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">50</text>
+<line x1="79.6" y1="392" x2="1030.5" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="396" font-size="12" fill="#646A73" text-anchor="end">60</text>
+<line x1="79.6" y1="332" x2="1030.5" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="336" font-size="12" fill="#646A73" text-anchor="end">70</text>
+<line x1="79.6" y1="272" x2="1030.5" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="276" font-size="12" fill="#646A73" text-anchor="end">80</text>
+<line x1="79.6" y1="212" x2="1030.5" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="216" font-size="12" fill="#646A73" text-anchor="end">90</text>
+<line x1="79.6" y1="152" x2="1030.5" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="156" font-size="12" fill="#646A73" text-anchor="end">100</text>
+<text x="79.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">n=20</text>
+<text x="317.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">n=50</text>
+<text x="555" y="474" font-size="12" fill="#646A73" text-anchor="middle">n=100</text>
+<text x="792.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">n=200</text>
+<text x="1030.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">n=400</text>
+<text x="555" y="498" font-size="12" fill="#646A73" text-anchor="middle">离线回放历史事故样本数 (n)</text>
+<polygon points="79.6,368 317.3,309.2 555,291.8 792.8,275.6 1030.5,264.8 1030.5,452 79.6,452" fill="#FEF1F1" fill-opacity="0.6"/>
+<polyline points="79.6,183.2 317.3,193.4 555,207.8 792.8,216.2 1030.5,222.8" fill="none" stroke="#BBBFC4" stroke-width="2.5"/>
+<circle cx="79.6" cy="183.2" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<text x="87.6" y="173.2" font-size="12" fill="#646A73" font-weight="bold">94.8%</text>
+<circle cx="317.3" cy="193.4" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<text x="317.3" y="181.4" font-size="12" fill="#646A73" font-weight="bold" text-anchor="middle">93.1%</text>
+<circle cx="555" cy="207.8" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<text x="555" y="195.8" font-size="12" fill="#646A73" font-weight="bold" text-anchor="middle">90.7%</text>
+<circle cx="792.8" cy="216.2" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<text x="792.8" y="204.2" font-size="12" fill="#646A73" font-weight="bold" text-anchor="middle">89.3%</text>
+<circle cx="1030.5" cy="222.8" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,242 317.3,236 555,242 792.8,242 1030.5,242" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="79.6" cy="242" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="87.6" y="232" font-size="12" fill="#245BDB" font-weight="bold">85%</text>
+<circle cx="317.3" cy="236" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="317.3" y="224" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">86%</text>
+<circle cx="555" cy="242" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="555" y="230" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">85%</text>
+<circle cx="792.8" cy="242" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="792.8" y="230" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">85%</text>
+<circle cx="1030.5" cy="242" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,368 317.3,309.2 555,291.8 792.8,275.6 1030.5,264.8" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="79.6" cy="368" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="87.6" y="388" font-size="12" fill="#D83931" font-weight="bold">64%</text>
+<circle cx="317.3" cy="309.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="317.3" y="297.2" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">73.8%</text>
+<circle cx="555" cy="291.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="555" y="279.8" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">76.7%</text>
+<circle cx="792.8" cy="275.6" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="792.8" y="263.6" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">79.4%</text>
+<circle cx="1030.5" cy="264.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="1042.5" y="223.8" font-size="13" fill="#646A73" font-weight="bold">95% 置信上界</text>
+<text x="1042.5" y="239.8" font-size="12" fill="#646A73">88.2%</text>
+<text x="1042.5" y="257.8" font-size="13" fill="#245BDB" font-weight="bold">观测点估计</text>
+<text x="1042.5" y="273.8" font-size="12" fill="#245BDB">85%</text>
+<text x="1042.5" y="291.8" font-size="13" fill="#D83931" font-weight="bold">95% 置信下界</text>
+<text x="1042.5" y="307.8" font-size="12" fill="#D83931">81.2%</text>
+<text x="1022.5" y="284.8" font-size="13" fill="#D83931" font-weight="bold" text-anchor="end">下界过 80%</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：calc/23.py Model 4 与 tools/arith.py eval_ci 复算</text>
+</svg>

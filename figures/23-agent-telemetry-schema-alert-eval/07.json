@@ -1,0 +1,48 @@
+{
+  "type": "line",
+  "title": "仅测 20 起事故时，85% 准确率的真实下界低至 64.0%",
+  "subtitle": "观测命中率约 85% 时的 Wilson 95% 置信区间；观测 85% 需达 246 起以上才可证明下界超过 80%",
+  "x": {
+    "labels": ["n=20", "n=50", "n=100", "n=200", "n=400"],
+    "title": "离线回放历史事故样本数 (n)"
+  },
+  "y": {
+    "title": "RCA / 告警准确率",
+    "unit": "%",
+    "min": 55
+  },
+  "series": [
+    {
+      "name": "95% 置信上界",
+      "values": [94.8, 93.1, 90.7, 89.3, 88.2],
+      "tone": "base",
+      "labels": true
+    },
+    {
+      "name": "观测点估计",
+      "values": [85.0, 86.0, 85.0, 85.0, 85.0],
+      "tone": "main",
+      "labels": true
+    },
+    {
+      "name": "95% 置信下界",
+      "values": [64.0, 73.8, 76.7, 79.4, 81.2],
+      "tone": "risk",
+      "area": true,
+      "labels": true
+    }
+  ],
+  "notes": [
+    {
+      "series": 2,
+      "index": 0,
+      "text": "宽 30.8 pp 不可上线"
+    },
+    {
+      "series": 2,
+      "index": 4,
+      "text": "下界过 80%"
+    }
+  ],
+  "source": "来源：calc/23.py Model 4 与 tools/arith.py eval_ci 复算"
+}

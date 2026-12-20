@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">必填字段达 8 个时，5% 漂移令查询失效率升至 33.7%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">纵轴为单次发版后至少 1 个字段失效的概率 1-(1-p)^k；横轴为排障查询依赖的必填属性数 k</text>
+<text x="40" y="140" font-size="12" fill="#646A73">下游查询失效率（%）</text>
+<line x1="72.4" y1="452" x2="928" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="62.4" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="72.4" y1="377" x2="928" y2="377" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="381" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<line x1="72.4" y1="302" x2="928" y2="302" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="306" font-size="12" fill="#646A73" text-anchor="end">40</text>
+<line x1="72.4" y1="227" x2="928" y2="227" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="231" font-size="12" fill="#646A73" text-anchor="end">60</text>
+<line x1="72.4" y1="152" x2="928" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="156" font-size="12" fill="#646A73" text-anchor="end">80</text>
+<text x="72.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">k=1</text>
+<text x="286.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">k=3</text>
+<text x="500.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">k=5</text>
+<text x="714.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">k=8</text>
+<text x="928" y="474" font-size="12" fill="#646A73" text-anchor="middle">k=12</text>
+<text x="500.2" y="498" font-size="12" fill="#646A73" text-anchor="middle">查询依赖的必填语义属性数 (k)</text>
+<polygon points="72.4,433.2 286.3,398.4 500.2,367.2 714.1,325.6 928,279.5 928,452 72.4,452" fill="#FFF1E0" fill-opacity="0.6"/>
+<polyline points="72.4,414.5 286.3,350.4 500.2,298.2 714.1,238.2 928,182.8" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="72.4" cy="414.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="286.3" cy="350.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="286.3" y="372.4" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">27.1%</text>
+<circle cx="500.2" cy="298.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="500.2" y="286.2" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">41%</text>
+<circle cx="714.1" cy="238.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="714.1" y="226.2" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">57%</text>
+<circle cx="928" cy="182.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="72.4,433.2 286.3,398.4 500.2,367.2 714.1,325.6 928,279.5" fill="none" stroke="#FF8800" stroke-width="2.5"/>
+<circle cx="72.4" cy="433.2" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="286.3" cy="398.4" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="286.3" y="386.4" font-size="12" fill="#D46B08" font-weight="bold" text-anchor="middle">14.3%</text>
+<circle cx="500.2" cy="367.2" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="500.2" y="355.2" font-size="12" fill="#D46B08" font-weight="bold" text-anchor="middle">22.6%</text>
+<circle cx="714.1" cy="325.6" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="714.1" y="313.6" font-size="12" fill="#D46B08" font-weight="bold" text-anchor="middle">33.7%</text>
+<circle cx="928" cy="279.5" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<polyline points="72.4,451.2 286.3,449.8 500.2,448.2 714.1,446 928,443" fill="none" stroke="#34C724" stroke-width="2.5"/>
+<circle cx="72.4" cy="451.2" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="286.3" cy="449.8" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="286.3" y="437.8" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">0.6%</text>
+<circle cx="500.2" cy="448.2" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="500.2" y="436.2" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">1%</text>
+<circle cx="714.1" cy="446" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="714.1" y="434" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">1.6%</text>
+<circle cx="928" cy="443" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="940" y="183.8" font-size="13" fill="#D83931" font-weight="bold">SDK 升级期漂移 (p=10%)</text>
+<text x="940" y="199.8" font-size="12" fill="#D83931">71.8%</text>
+<text x="940" y="280.5" font-size="13" fill="#D46B08" font-weight="bold">无校验发布漂移 (p=5%)</text>
+<text x="940" y="296.5" font-size="12" fill="#D46B08">46%</text>
+<text x="940" y="444" font-size="13" fill="#2EA121" font-weight="bold">Weaver + 转换层 (p=0.2%)</text>
+<text x="940" y="460" font-size="12" fill="#2EA121">2.4%</text>
+<text x="722.1" y="345.6" font-size="13" fill="#D46B08" font-weight="bold">21.2x 压降</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：calc/23.py Model 1 与 tools/arith.py schema_drift 复算</text>
+</svg>

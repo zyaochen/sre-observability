@@ -1,0 +1,31 @@
+{
+  "type": "bars",
+  "title": "结构化摘要压减上下文 61 倍，单次排障省费 46 倍",
+  "subtitle": "6 步 ReAct 排障单次模型成本（美元/次，示意定价 $3/$15 每百万词）；信号占比由 1.25% 升至 76.19%",
+  "unit": " $",
+  "rows": [
+    {
+      "label": "原始日志未缓存（115.2K 词 · 92.6% 窗）",
+      "value": 2.13,
+      "tone": "risk",
+      "note": "SNR -18.98 dB"
+    },
+    {
+      "label": "SemConv 摘要未缓存（1.89K 词 · 4.1% 窗）",
+      "value": 0.088,
+      "tone": "contrast",
+      "note": "省 24.2x"
+    },
+    {
+      "label": "SemConv 摘要 + 前缀缓存（有序键复用）",
+      "value": 0.046,
+      "tone": "good",
+      "note": "省 45.9x"
+    }
+  ],
+  "ref": {
+    "value": 0.1,
+    "label": "单次预算 $0.10"
+  },
+  "source": "来源：calc/23.py Model 2 与 tools/arith.py context_snr 复算（示意定价）"
+}

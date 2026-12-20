@@ -12,14 +12,14 @@
 
 | 维度 | 回答的核心问题 | 典型指标与工具 | 首次重点展开 |
 |---|---|---|---|
-| 信号保真与口径 | 计数器外推、分桶插值、采样周期、跨线程断链与头部丢弃怎样掩盖真实长尾或制造假绿灯 | Counter Reset、Native Histogram、DDSketch、W3C TraceContext、Burn Rate、拨测多数派 | OBS-01、OBS-02、OBS-09、OBS-13、OBS-19 |
-| 采集背压与隔离 | 故障风暴下采集器、内核探针与告警平面怎样锁死资源水线，且不与业务共享命运 | `memory_limiter`、`GOMEMLIMIT`、本地 WAL 队列、eBPF RingBuf、Dead Man's Switch、带外逃生通道 | OBS-03、OBS-04、OBS-05、OBS-10、OBS-14 |
+| 信号保真与口径 | 计数器外推、分桶插值、采样周期、跨线程断链与语义漂移怎样掩盖真实长尾或制造假绿灯 | Counter Reset、Native Histogram、DDSketch、W3C TraceContext、Burn Rate、SemConv / Weaver | OBS-01、OBS-02、OBS-09、OBS-13、OBS-19、OBS-23 |
+| 采集背压与隔离 | 故障风暴下采集器、内核探针与告警平面怎样锁死资源水线，且不与业务共享命运 | `memory_limiter`、`GOMEMLIMIT`、本地 WAL 队列、eBPF RingBuf、Dead Man's Switch、网关死信隔离 | OBS-03、OBS-04、OBS-05、OBS-10、OBS-14、OBS-23 |
 | 高基数与存储引擎 | 亿级时间线、PB 级日志与高吞吐 Span 怎样靠压缩编码、稀疏索引与一致性路由压住内存与查询扇出 | Gorilla XOR、Postings 倒排、Series Churn、ClickHouse/Loki 稀疏索引与 Bloom Filter、尾部采样 | OBS-06、OBS-07、OBS-08、OBS-11、OBS-12 |
-| 信噪比与单位成本 | 怎样让分位数毛刺一跳直达慢 Trace、火焰图与变更事件，同时清退跨区流量放大与零查询僵尸数据 | Exemplar、Span Profiles、Welch $`t`$ 与 Cohen's $`d`$、L0–L2 战情视图、DCGM 遥测、零查询清退率 | OBS-15、OBS-16、OBS-17、OBS-18、OBS-20 |
+| 信噪比与单位成本 | 怎样让分位数毛刺一跳直达慢 Trace、火焰图与变更事件，同时治理僵尸指标、上下文信噪比与告警评测 | Exemplar、Span Profiles、Welch $`t`$ 与 Cohen's $`d`$、DCGM 遥测、零查询清退率、Wilson 置信下界 | OBS-15、OBS-16、OBS-17、OBS-18、OBS-20、OBS-23 |
 
 ## 篇目
 
-全书共 22 篇（20 篇正文分信号与采集、时序与高基数、日志与链路、持续剖析与关联、AI 遥测与成本五层，外加 OBS-21、OBS-22 两篇索引卷），合计约 74 万字符、200 张配图（含总览 2 张与各篇 9 张）。每篇末尾附一份可检验的 Runbook 清单，22 篇共 264 项检查（其中正文 20 篇为 240 项），OBS-21 按值班定界顺序重排并汇总了 18 起监控失明与观测雪崩案例；OBS-22 收录七组核心可观测性工程公式，配套标准库脚本 `tools/arith.py`（20 个子命令）可逐条复算。
+全书共 23 篇（21 篇正文 OBS-01～OBS-20、OBS-23 分信号与采集、时序与高基数、日志与链路、持续剖析与关联、AI 遥测与成本五层，外加 OBS-21、OBS-22 两篇索引卷），合计约 76 万字符、208 张配图（含总览 2 张、前 22 篇各 9 张与 OBS-23 的 8 张）。每篇末尾附一份可检验的 Runbook 清单，23 篇共 276 项检查（其中正文 21 篇为 252 项），OBS-21 按值班定界顺序重排并汇总了 18 起监控失明与观测雪崩案例；OBS-22 收录七组核心可观测性工程公式，配套标准库脚本 `tools/arith.py`（24 个子命令）与 21 份 `calc/NN.py` 可逐条复算。
 
 | # | 层 | 篇目 | 图 | 字符 |
 |---|---|---|---|---|
@@ -43,6 +43,7 @@
 | 18 | AI 遥测与成本 | [万卡硬件与通信遥测：DCGM SM 有效利用率、毫秒级功率/PFC 微突发高频采样与训练慢节点（Straggler）定位](./18-gpu-rdma-hardware-telemetry.md) | 9 | 3.4 万 |
 | 19 | AI 遥测与成本 | [大模型推理与 Agent 链路可观测：流式 TTFT/TPOT 口径、KV Cache 命中遥测、GenAI 语义约定与长链路成本归因](./19-llm-inference-agent-tracing.md) | 9 | 3.0 万 |
 | 20 | AI 遥测与成本 | [可观测性 FinOps 与价值治理：采集/跨区流量/存储全链路单价、零查询僵尸指标清退、动态降采样与 ROI 核算](./20-observability-finops.md) | 9 | 3.3 万 |
+| 23 | AI 遥测与成本 | [面向 AI 与 Agent 消费的观测语义契约、Schema 漂移与告警信噪比评测](./23-agent-telemetry-schema-alert-eval.md) | 8 | 3.6 万 |
 | 21 | 索引 | [可观测性排障 Runbook 总表与监控故障案例库](./21-observability-runbook-index.md) | 9 | 3.6 万 |
 | 22 | 索引 | [可观测性算术速查：七组公式、适用条件与复算脚本](./22-observability-arithmetic.md) | 9 | 3.6 万 |
 
@@ -65,6 +66,7 @@
 | 灰度发布样本量一大 `t` 检验天天误报，或战情室看板信息过载导致误判 | OBS-16、OBS-17 | OBS-22 第 6 章 |
 | 接手万卡训练与大模型/Agent 推理集群，要抓毫秒级慢卡、PFC 风暴、TTFT 毛刺与 Token 归因 | OBS-18、OBS-19 | OBS-20、OBS-22 第 7 章 |
 | 可观测平台账单涨到基础设施总成本的 15% 以上，要清退零查询僵尸指标并核算 ROI | OBS-20 | OBS-07、OBS-11 |
+| 排障 Agent 因标签改名/单位漂移静默查出零故障、原始日志塞爆上下文窗，或想给自动修复定精确率与离线评测红线 | OBS-23 | OBS-19、OBS-09、OBS-15 |
 
 ## 与我其他系列的分工
 

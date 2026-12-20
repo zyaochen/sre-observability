@@ -128,7 +128,32 @@ class ArithTest(unittest.TestCase):
         self.assertAlmostEqual(sav, 109_800.0)
         self.assertAlmostEqual(nsh, 5.85)
 
-    def test_all_20_cli_subcommands_and_exit_codes(self):
+        fail, silent, surv = arith.schema_drift_failure(8, 0.05, 0.70)
+        self.assertAlmostEqual(surv, 0.95**8, places=6)
+        self.assertAlmostEqual(fail, 1.0 - 0.95**8, places=6)
+        self.assertAlmostEqual(silent, fail * 0.70, places=6)
+
+        r_snr, d_snr, gain_db, red_x = arith.agent_context_snr(
+            115200, 1440, 1890, 6, 600
+        )
+        self.assertAlmostEqual(r_snr, 1.25, places=4)
+        self.assertAlmostEqual(d_snr, 1440 / 1890 * 100.0, places=4)
+        self.assertAlmostEqual(gain_db, 24.027, places=2)
+        self.assertAlmostEqual(red_x, 700200 / 20340, places=4)
+
+        prec, rec, f1, p_min = arith.alert_breakeven_precision(56, 10, 4, 800, 4000)
+        self.assertAlmostEqual(prec, 56 / 66, places=6)
+        self.assertAlmostEqual(rec, 56 / 60, places=6)
+        self.assertAlmostEqual(f1, 112 / 126, places=6)
+        self.assertAlmostEqual(p_min, 4000 / 4800, places=6)
+
+        pt, lo, hi, min_n = arith.eval_wilson_ci(17, 20, 0.05)
+        self.assertAlmostEqual(pt, 0.85, places=6)
+        self.assertAlmostEqual(lo, 0.63957, places=4)
+        self.assertAlmostEqual(hi, 0.94761, places=4)
+        self.assertEqual(min_n, 196)
+
+    def test_all_24_cli_subcommands_and_exit_codes(self):
         cli_cases = [
             ["ddsketch", "0.01", "0.001", "60"],
             ["linear_hist", "1.0", "2.5", "0.8"],
@@ -150,8 +175,12 @@ class ArithTest(unittest.TestCase):
             ["cohen_d", "20.0", "5.0", "2000", "24.5", "6.0", "500"],
             ["llm_stream", "350", "18", "201", "16384", "320", "75"],
             ["obs_roi", "1200000", "180000", "60", "80", "25"],
+            ["schema_drift", "8", "0.05", "0.70"],
+            ["context_snr", "115200", "1440", "1890", "6", "600"],
+            ["alert_breakeven", "56", "10", "4", "800", "4000"],
+            ["eval_ci", "17", "20", "0.05"],
         ]
-        self.assertEqual(len(cli_cases), 20)
+        self.assertEqual(len(cli_cases), 24)
         buf = io.StringIO()
         with redirect_stdout(buf):
             for argv in cli_cases:
@@ -164,6 +193,12 @@ class ArithTest(unittest.TestCase):
                 arith.main(["burn_alert", "99.9", "30", "14.4", "60", "5", "5"]), 2
             )
             self.assertEqual(arith.main(["probe_quorum", "6", "5", "0.02", "0.85"]), 2)
+            self.assertEqual(arith.main(["schema_drift", "0", "0.05"]), 2)
+            self.assertEqual(arith.main(["context_snr", "1000", "2000", "500"]), 2)
+            self.assertEqual(
+                arith.main(["alert_breakeven", "0", "0", "5", "100", "200"]), 2
+            )
+            self.assertEqual(arith.main(["eval_ci", "21", "20", "0.05"]), 2)
 
 
 if __name__ == "__main__":

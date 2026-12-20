@@ -34,6 +34,10 @@
   # Group 7 — AI Telemetry & FinOps
   python3 tools/arith.py llm_stream 350 18 201 16384 320 75     # TTFT 350ms, TPOT 18ms, 201 out, 75% KV hit
   python3 tools/arith.py obs_roi 1200000 180000 60 80 25        # $1.2M infra, $180k obs, 60% zombie -> savings
+  python3 tools/arith.py schema_drift 8 0.05 0.70               # k=8 fields, 5% drift/field, 70% silent 200 -> fail%
+  python3 tools/arith.py context_snr 115200 1440 1890 6 600     # raw vs digest tokens, 6 steps -> SNR dB & token ratio
+  python3 tools/arith.py alert_breakeven 56 10 4 800 4000       # TP/FP/FN + benefit/cost -> P/R/F1 & P_min
+  python3 tools/arith.py eval_ci 17 20 0.05                     # 17/20 successes -> Wilson 95% CI & min n for +/-5pp
 
 Standard library only.
 """
@@ -449,6 +453,101 @@ def observability_roi(
     return obs_share_pct, zombie_waste_usd, total_saved_usd, new_share_pct
 
 
+def schema_drift_failure(required_fields, drift_prob, silent_frac=0.70):
+    """Return (query_fail_prob, silent_false_green_prob, survival_prob) for k required SemConv fields."""
+    k = int(required_fields)
+    p = float(drift_prob)
+    beta = float(silent_frac)
+    if (
+        k < 1
+        or k != required_fields
+        or not (0.0 <= p <= 1.0)
+        or not (0.0 <= beta <= 1.0)
+    ):
+        raise ValueError(
+            "required_fields >= 1 integer, drift_prob and silent_frac in [0, 1] required"
+        )
+    survival = (1.0 - p) ** k
+    fail_prob = 1.0 - survival
+    return fail_prob, fail_prob * beta, survival
+
+
+def agent_context_snr(
+    raw_tokens, signal_tokens, digest_tokens, steps=6, step_tokens=600
+):
+    """Return (raw_snr_pct, digest_snr_pct, snr_gain_db, token_reduction_x) for Agent context windows."""
+    s = int(steps)
+    if (
+        raw_tokens <= signal_tokens
+        or digest_tokens <= signal_tokens
+        or signal_tokens <= 0
+        or s < 1
+        or s != steps
+        or step_tokens < 0
+    ):
+        raise ValueError(
+            "0 < signal_tokens < min(raw_tokens, digest_tokens), steps >= 1, step_tokens >= 0 required"
+        )
+    raw_snr = signal_tokens / raw_tokens
+    dig_snr = signal_tokens / digest_tokens
+    raw_db = 10.0 * math.log10(signal_tokens / (raw_tokens - signal_tokens))
+    dig_db = 10.0 * math.log10(signal_tokens / (digest_tokens - signal_tokens))
+    history = (s * (s - 1) / 2.0) * step_tokens
+    raw_in = s * raw_tokens + history
+    dig_in = s * digest_tokens + history
+    return raw_snr * 100.0, dig_snr * 100.0, dig_db - raw_db, raw_in / dig_in
+
+
+def alert_breakeven_precision(tp, fp, fn, tp_benefit_usd, fp_action_cost_usd):
+    """Return (precision, recall, f1, breakeven_p) for alert denoising and autonomous action gating."""
+    tp_i, fp_i, fn_i = int(tp), int(fp), int(fn)
+    if (
+        tp_i < 0
+        or fp_i < 0
+        or fn_i < 0
+        or tp_i != tp
+        or fp_i != fp
+        or fn_i != fn
+        or (tp_i + fp_i) == 0
+        or (tp_i + fn_i) == 0
+        or tp_benefit_usd <= 0
+        or fp_action_cost_usd <= 0
+    ):
+        raise ValueError(
+            "non-negative TP/FP/FN with positive TP+FP, TP+FN, benefit and cost required"
+        )
+    prec = tp_i / (tp_i + fp_i)
+    rec = tp_i / (tp_i + fn_i)
+    f1 = (2.0 * prec * rec / (prec + rec)) if (prec + rec) > 0 else 0.0
+    p_min = fp_action_cost_usd / (tp_benefit_usd + fp_action_cost_usd)
+    return prec, rec, f1, p_min
+
+
+def eval_wilson_ci(successes, total, margin=0.05, z=1.959963984540054):
+    """Return (point_est, ci_low, ci_high, min_n_wald) for offline incident eval sample sizing."""
+    k, n = int(successes), int(total)
+    if (
+        k != successes
+        or n != total
+        or n < 1
+        or not (0 <= k <= n)
+        or not (0.0 < margin < 1.0)
+        or z <= 0
+    ):
+        raise ValueError(
+            "0 <= successes <= total (n>=1), margin in (0,1), z > 0 required"
+        )
+    p_hat = k / n
+    z2 = z * z
+    denom = 1.0 + z2 / n
+    center = (p_hat + z2 / (2.0 * n)) / denom
+    half = (z / denom) * math.sqrt((p_hat * (1.0 - p_hat)) / n + z2 / (4.0 * n * n))
+    lo, hi = max(0.0, center - half), min(1.0, center + half)
+    p_for_n = p_hat if (0.0 < p_hat < 1.0) else 0.5
+    min_n = math.ceil((z2 * p_for_n * (1.0 - p_for_n)) / (margin * margin))
+    return p_hat, lo, hi, min_n
+
+
 def run(cmd, a):
     f = [float(x) for x in a]
     if cmd == "ddsketch":
@@ -546,6 +645,31 @@ def run(cmd, a):
         return (
             f"obs tax {sh:.2f}%, zombie waste ${zw:,.0f}/mo, "
             f"saved ${sav:,.0f}/mo -> new share {nsh:.2f}%"
+        )
+    if cmd == "schema_drift":
+        sf = f[2] if len(f) > 2 else 0.70
+        fail, silent, surv = schema_drift_failure(f[0], f[1], sf)
+        return f"query fail {fail:.2%}, silent false-green {silent:.2%}, survival {surv:.2%}"
+    if cmd == "context_snr":
+        st = f[3] if len(f) > 3 else 6
+        spt = f[4] if len(f) > 4 else 600.0
+        r_snr, d_snr, gain_db, red_x = agent_context_snr(f[0], f[1], f[2], st, spt)
+        return (
+            f"SNR {r_snr:.2f}% -> {d_snr:.2f}% ({gain_db:+.2f} dB), "
+            f"total input tokens {red_x:.2f}x drop"
+        )
+    if cmd == "alert_breakeven":
+        prec, rec, f1, p_min = alert_breakeven_precision(f[0], f[1], f[2], f[3], f[4])
+        return (
+            f"P {prec:.2%}, R {rec:.2%}, F1 {f1:.2%}, "
+            f"autonomous break-even P_min {p_min:.2%}"
+        )
+    if cmd == "eval_ci":
+        mg = f[2] if len(f) > 2 else 0.05
+        pt, lo, hi, min_n = eval_wilson_ci(f[0], f[1], mg)
+        return (
+            f"est {pt:.2%}, Wilson 95% CI [{lo:.2%}, {hi:.2%}] "
+            f"(width {(hi - lo) * 100:.2f} pp), Wald min n={min_n}"
         )
     raise KeyError(cmd)
 

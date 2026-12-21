@@ -26,14 +26,14 @@
 
 ## 第 1 章 · 流式推理时延解构：为什么 `http.server.request.duration` 在 SSE 时代不再适用？
 
-传统微服务遵循「固定工作量、响应一次性返回」约定，单个耗时标量足以表征服务端水位。而大模型在线推理普遍基于 SSE（`text/event-stream`） 逐词推送 [[2]](https://html.spec.whatwg.org/multipage/server-sent-events.html)，单次请求横跨物理瓶颈截然相反的两个阶段 [[3]](https://www.usenix.org/conference/osdi22/presentation/yu) [[7]](https://arxiv.org/abs/2311.18677)：
+传统微服务遵循「固定工作量、响应一次性返回」约定，单个耗时标量足以表征服务端水位。而大模型在线推理普遍基于 SSE（`text/event-stream`） 逐词推送 [[1]](https://html.spec.whatwg.org/multipage/server-sent-events.html)，单次请求横跨物理瓶颈截然相反的两个阶段 [[2]](https://www.usenix.org/conference/osdi22/presentation/yu) [[3]](https://arxiv.org/abs/2311.18677)：
 
 1. **Prefill（预填充，计算受限）**：并行处理全部输入 $`N_{\text{in}}`$ 个 Token 生成初始 KV Cache 与第 1 个输出词，耗时随未命中缓存的上下文长度超线性增长（硬件特征见 [OBS-18](./18-gpu-rdma-hardware-telemetry.md)）。
 2. **Decode（自回归解码，显存带宽受限）**：每步读取全量历史 KV Cache 仅产出 1 个新词，重复 $`N_{\text{out}} - 1`$ 步；单步快慢取决于 HBM 带宽、并发 Batch 及是否被长 Prefill 插队抢占。
 
 ### 1.1 【示意】流式时延基本方程与 3950.0 ms 同耗时三态悖论
 
-按 OpenTelemetry GenAI 指标规范 [[1]](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-metrics.md) 与 NVIDIA GenAI-Perf 口径 [[23]](https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/perf_analyzer/genai-perf/README.html)，生成 $`N_{\text{out}} \ge 1`$ 个词的流式请求由三个核心量刻画：
+按 OpenTelemetry GenAI 指标规范 [[4]](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-metrics.md) 与 NVIDIA GenAI-Perf 口径 [[5]](https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/perf_analyzer/genai-perf/README.html)，生成 $`N_{\text{out}} \ge 1`$ 个词的流式请求由三个核心量刻画：
 
 - **首字时延 `TTFT`（`gen_ai.server.time_to_first_token`）**：收到请求至写出首个非空内容 chunk 的耗时（`Queue Wait + Prefill`），决定首屏白屏时长。本文示例 SLO 取 ≤ 500 ms，DistServe 的聊天负载按模型规模取 0.25–4.0 s。
 - **词间时延 `ITL` 与每输出词耗时 `TPOT`（`gen_ai.server.time_per_output_token`）**：相邻输出词间隔记为 $`\text{ITL}_i`$，单请求全部 $`N_{\text{out}} - 1`$ 步间隔均值为 `TPOT`。本文示例 SLO 取 `TPOT ≤ 25 ms`（即 `≥ 40 tok/s`）；DistServe 指出聊天场景的 TPOT 快过人类阅读速度（约 250 词/分钟）后即不再关键，其聊天负载 TPOT SLO 取 0.1 s。
@@ -100,11 +100,11 @@ async def traced_sse_stream(upstream_iter, model_name: str, prompt_tokens: int):
                                    (last_ns - first_ns) / 1e9 / (out_tokens - 1))
 ```
 
-陷阱二：请求均值 `TPOT` 掩盖 Chunked-Prefill 单步卡顿。Sarathi-Serve [[5]](https://www.usenix.org/conference/osdi24/presentation/agrawal) 等引擎将长上下文切块（如 512 Token）与在途 Decode 混批执行。若分块误设为 4096，某一步 `ITL` 会突增至 320 ms 而其余 199 步为 15 ms，整条请求均值 `TPOT` 仅 $`(320 + 199 \times 15) / 200 = 16.53\text{ ms}`$，肉眼却明显顿挫。必须同时采集引擎逐词直方图（用 [OBS-01](./01-telemetry-math-histograms.md) 指数直方图）与单流峰值 `llm.stream.max_itl_ms`。
+陷阱二：请求均值 `TPOT` 掩盖 Chunked-Prefill 单步卡顿。Sarathi-Serve [[6]](https://www.usenix.org/conference/osdi24/presentation/agrawal) 等引擎将长上下文切块（如 512 Token）与在途 Decode 混批执行。若分块误设为 4096，某一步 `ITL` 会突增至 320 ms 而其余 199 步为 15 ms，整条请求均值 `TPOT` 仅 $`(320 + 199 \times 15) / 200 = 16.53\text{ ms}`$，肉眼却明显顿挫。必须同时采集引擎逐词直方图（用 [OBS-01](./01-telemetry-math-histograms.md) 指数直方图）与单流峰值 `llm.stream.max_itl_ms`。
 
 ### 1.3 【示意】为什么单看两个 `P90` 会漏判 16% 违约：DistServe `Goodput` 联合达标口径
 
-OSDI '24 DistServe [[6]](https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin) 要求请求同时满足 TTFT 与 TPOT 两项 SLO，并把每 GPU 在给定达标比例（如 90%）下能承载的最大请求率称为 Goodput；Llumnix [[8]](https://www.usenix.org/conference/osdi24/presentation/sun-biao) 指出请求异构会带来排队延迟、尾延迟恶化与 SLO 违约。本文看板沿用「双达标」判据，把 Goodput 简化为单位时间内双达标的请求数。设门限 $`T_1 = 500\text{ ms}`$、$`T_2 = 25\text{ ms}`$，联合达标率与 Goodput 定义为：
+OSDI '24 DistServe [[7]](https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin) 要求请求同时满足 TTFT 与 TPOT 两项 SLO，并把每 GPU 在给定达标比例（如 90%）下能承载的最大请求率称为 Goodput；Llumnix [[8]](https://www.usenix.org/conference/osdi24/presentation/sun-biao) 指出请求异构会带来排队延迟、尾延迟恶化与 SLO 违约。本文看板沿用「双达标」判据，把 Goodput 简化为单位时间内双达标的请求数。设门限 $`T_1 = 500\text{ ms}`$、$`T_2 = 25\text{ ms}`$，联合达标率与 Goodput 定义为：
 
 $$
 p_{\text{good}} = \mathbb{P}\big(\text{TTFT} \le T_1 \;\cap\; \text{TPOT} \le T_2\big), \qquad
@@ -126,7 +126,7 @@ $$
 
 ### 2.1 【示意】PagedAttention 显存页表与 85% KV 水位非线性拐点
 
-vLLM PagedAttention [[4]](https://dl.acm.org/doi/10.1145/3600006.3613165) 将显存切为固定大小物理块，消除静态预留 `60%–80%` 的碎片浪费，并随 Decode 步动态申领新块。一旦在途流同时迈步而空闲块耗尽，调度器被迫触发抢占（Preemption）[[9]](https://docs.vllm.ai/en/latest/usage/metrics/)：采用 Recompute 丢弃受害请求已算 KV 块并退回 `waiting` 队列重跑 Prefill。经 PCIe 换出至主机内存的 Swap 属于 V0 模式，V1 已默认改用 Recompute 并移除 `--swap-space` 参数；同时物理块占比指标由 `vllm:gpu_cache_usage_perc` 更名为 `vllm:kv_cache_usage_perc`（值域 0–1）[[9]](https://docs.vllm.ai/en/latest/usage/metrics/)。对照 `fig-03` 观测 KV 缓存水位与 `TPOT P99` 曲线：
+vLLM PagedAttention [[9]](https://dl.acm.org/doi/10.1145/3600006.3613165) 将显存切为固定大小物理块，消除静态预留 `60%–80%` 的碎片浪费，并随 Decode 步动态申领新块。一旦在途流同时迈步而空闲块耗尽，调度器被迫触发抢占（Preemption）[[10]](https://docs.vllm.ai/en/latest/usage/metrics/)：采用 Recompute 丢弃受害请求已算 KV 块并退回 `waiting` 队列重跑 Prefill。经 PCIe 换出至主机内存的 Swap 属于 V0 模式，V1 已默认改用 Recompute 并移除 `--swap-space` 参数；同时物理块占比指标由 `vllm:gpu_cache_usage_perc` 更名为 `vllm:kv_cache_usage_perc`（值域 0–1）[[10]](https://docs.vllm.ai/en/latest/usage/metrics/)。对照 `fig-03` 观测 KV 缓存水位与 `TPOT P99` 曲线：
 
 ![KV 缓存越过 85% 拐点后，抢占重算引爆 TPOT 飙升](assets/19-llm-inference-agent-tracing/fig-03.svg)
 
@@ -135,14 +135,14 @@ vLLM PagedAttention [[4]](https://dl.acm.org/doi/10.1145/3600006.3613165) 将显
 
 ### 2.2 【示意】KV Cache 单词体积推算与 Prefix Caching / RadixAttention 命中率算术
 
-vLLM 自动前缀缓存与 SGLang RadixAttention（将历史 KV 块维护为显存 LRU 基数树）[[10]](https://arxiv.org/abs/2312.07104) 可直接复用公共系统提示词与多轮历史块。对 $`L_{\text{layers}}`$ 层、分组查询注意力 GQA [[11]](https://aclanthology.org/2023.emnlp-main.298/) 头数 $`H_{\text{kv}}`$、头维 $`D_{\text{head}}`$、精度 $`b`$ 字节的模型，单 Token KV 体积与缓存节省显存为：
+vLLM 自动前缀缓存与 SGLang RadixAttention（将历史 KV 块维护为显存 LRU 基数树）[[11]](https://arxiv.org/abs/2312.07104) 可直接复用公共系统提示词与多轮历史块。对 $`L_{\text{layers}}`$ 层、分组查询注意力 GQA [[12]](https://aclanthology.org/2023.emnlp-main.298/) 头数 $`H_{\text{kv}}`$、头维 $`D_{\text{head}}`$、精度 $`b`$ 字节的模型，单 Token KV 体积与缓存节省显存为：
 
 $$
 B_{\text{kv}} = 2 \times L_{\text{layers}} \times H_{\text{kv}} \times D_{\text{head}} \times b, \qquad
 M_{\text{saved}} = \frac{N_{\text{in}} \cdot (B_{\text{kv}} / 1024)}{1024} \times \eta_{\text{hit}}\ \text{(MiB)}
 $$
 
-以 Llama-3-70B（BF16）[[12]](https://arxiv.org/abs/2407.21783)（$`L_{\text{layers}}=80, H_{\text{kv}}=8, D_{\text{head}}=128, b=2\text{ B}`$）核算，单词 KV 恰好为 $`2 \times 80 \times 8 \times 128 \times 2 = 327{,}680\text{ B} = \mathbf{320\text{ KiB/token}}`$，一条 16,384 输入词请求需占 5120.0 MiB（5.0 GiB）显存。用 `tools/arith.py llm_stream` 对 16,384 入 / 201 出复算四档示意工况见 `fig-04`；各档 TTFT 与 TPOT 为按命中率设定的输入，脚本复算总耗时、有效吞吐与节省显存：
+以 Llama-3-70B（BF16）[[13]](https://arxiv.org/abs/2407.21783)（$`L_{\text{layers}}=80, H_{\text{kv}}=8, D_{\text{head}}=128, b=2\text{ B}`$）核算，单词 KV 恰好为 $`2 \times 80 \times 8 \times 128 \times 2 = 327{,}680\text{ B} = \mathbf{320\text{ KiB/token}}`$，一条 16,384 输入词请求需占 5120.0 MiB（5.0 GiB）显存。用 `tools/arith.py llm_stream` 对 16,384 入 / 201 出复算四档示意工况见 `fig-04`；各档 TTFT 与 TPOT 为按命中率设定的输入，脚本复算总耗时、有效吞吐与节省显存：
 
 ```bash
 $ python3 tools/arith.py llm_stream 1400 18 201 16384 320 0    # 冷启动 0% 命中
@@ -187,28 +187,28 @@ groups:
 
 ## 第 3 章 · OpenTelemetry GenAI 语义约定与多步 Agent 隐私安全追踪
 
-生产级 AI 应用普遍由 ReAct [[16]](https://arxiv.org/abs/2210.03629)、Reflexion [[17]](https://arxiv.org/abs/2303.11366) 与多级 RAG [[18]](https://arxiv.org/abs/2005.11401) 编排成有环调用图，单次提问会扇出多跳异构调用（本文示意按几跳到几十跳估算）。
+生产级 AI 应用普遍由 ReAct [[14]](https://arxiv.org/abs/2210.03629)、Reflexion [[15]](https://arxiv.org/abs/2303.11366) 与多级 RAG [[16]](https://arxiv.org/abs/2005.11401) 编排成有环调用图，单次提问会扇出多跳异构调用（本文示意按几跳到几十跳估算）。
 
 ### 3.1 用 OTel `gen_ai.*` Span 搭四层 Agent 调用树
 
-OpenTelemetry GenAI 语义约定自 `v1.31` 起加入代理与工具 Span（`create_agent`、`execute_tool`），`v1.33` 加入 `invoke_agent` 操作名，`v1.34` 加入 `gen_ai.conversation.id` [[13]](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-spans.md) [[14]](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-agent-spans.md)。对照 `fig-05`，按这些 Span 类型可将多步 Agent 依 `ParentSpanId` 归纳为四层；分层方式及 `agent.step_index`、`args_hash`、`rerank_score_p50` 均为本文自定义属性，不在规范中：
+OpenTelemetry GenAI 语义约定自 `v1.31` 起加入代理与工具 Span（`create_agent`、`execute_tool`），`v1.33` 加入 `invoke_agent` 操作名，`v1.34` 加入 `gen_ai.conversation.id` [[17]](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-spans.md) [[18]](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-agent-spans.md)。对照 `fig-05`，按这些 Span 类型可将多步 Agent 依 `ParentSpanId` 归纳为四层；分层方式及 `agent.step_index`、`args_hash`、`rerank_score_p50` 均为本文自定义属性，不在规范中：
 
 ![按 OTel GenAI Span 类型把多步 Agent 调用归纳为四层树](assets/19-llm-inference-agent-tracing/fig-05.svg)
 
-1. **会话入口层（`invoke_agent` 根 Span）**：记录 `gen_ai.operation.name = "invoke_agent"` 与 `gen_ai.conversation.id`，并经 W3C Baggage [[21]](https://www.w3.org/TR/baggage/) 注入 `tenant.id`、`feature.id` 与单轮预算信封 `max_turn_usd=0.80`。
+1. **会话入口层（`invoke_agent` 根 Span）**：记录 `gen_ai.operation.name = "invoke_agent"` 与 `gen_ai.conversation.id`，并经 W3C Baggage [[19]](https://www.w3.org/TR/baggage/) 注入 `tenant.id`、`feature.id` 与单轮预算信封 `max_turn_usd=0.80`。
 2. **规划反思层（`Plan / Reflection` 与 `Sub-Agent`）**：每轮迭代记录 `agent.step_index=1..8` 与 `finish_reasons`；子代理委派继承父级剩余额度并锁死最大递归深度 `max_depth=3`，防跨代理乒乓死锁。
 3. **工具检索层（`execute_tool` 与 RAG）**：工具调用记录 `gen_ai.tool.name`、`gen_ai.tool.call.id` 及参数摘要 `args_hash`；向量检索记录 `db.system`、`top_k=8` 与重排中位分 `rerank_score_p50`。
 4. **模型推理层（`chat` 叶子 Span）**：写入 `input_tokens`、`output_tokens`、缓存命中词数 `cache_read` 及服务端 `time_to_first_token` / `time_per_output_token`。高基数键 `conversation.id` 与 `args_hash` 仅存列式链路表，禁止打入 Prometheus 标签。
 
 ### 3.2 【示意】拒绝 `283.12 GB/day` 明文洪峰：常态 `SHA-256` 指纹 + 异常按需脱敏外置
 
-将完整上下文直接写入 Span 属性会同时带来容量与合规风险。单步均值 32 KiB（`32768 B`）在 `100 calls/s` 下日增高达 $`100 \times 86{,}400 \times 32{,}768 / 10^9 = \mathbf{283.12\ \text{GB/day}}`$，易突破 [OBS-12](./12-distributed-tracing-sampling.md) 尾采网关堆内存并造成敏感凭证暴露（OWASP `LLM02` [[20]](https://genai.owasp.org/llm-top-10/)）。OTel GenAI 语义约定要求提示词与回复内容默认不采集，需由用户显式开启，且建议生产将内容存至外部、Span 上只记引用 [[15]](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-spans.md#content-capture-configuration)。规范定义的环境变量为 `OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT`（默认 `NO_CONTENT`），Python 插桩库沿用 `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT`。对照 `fig-06`：
+将完整上下文直接写入 Span 属性会同时带来容量与合规风险。单步均值 32 KiB（`32768 B`）在 `100 calls/s` 下日增高达 $`100 \times 86{,}400 \times 32{,}768 / 10^9 = \mathbf{283.12\ \text{GB/day}}`$，易突破 [OBS-12](./12-distributed-tracing-sampling.md) 尾采网关堆内存并造成敏感凭证暴露（OWASP `LLM02` [[20]](https://genai.owasp.org/llm-top-10/)）。OTel GenAI 语义约定要求提示词与回复内容默认不采集，需由用户显式开启，且建议生产将内容存至外部、Span 上只记引用 [[21]](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-spans.md#content-capture-configuration)。规范定义的环境变量为 `OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT`（默认 `NO_CONTENT`），Python 插桩库沿用 `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT`。对照 `fig-06`：
 
 ![默认关停明文上报并用哈希加按需脱敏，日志体积直降 96.3%](assets/19-llm-inference-agent-tracing/fig-06.svg)
 
 - **① 全量明文塞入 Span 属性**：单步 `32768 B`，日增 `283.12 GB/day`，PII 暴露且网关易 OOM。
 - **② 纯数值元数据零文本模式**：单步 `800 B`，日增 `6.91 GB/day`，安全但缺失死循环语义现场。
-- **③ 常态 `SHA-256` 指纹 + 异常脱敏外置（推荐）**：常态仅记 `SHA-256` 指纹；仅对超支、熔断或 1% 抽样请求经 Presidio [[19]](https://data-privacy-stack.github.io/presidio/) NER 掩码后写入独立短 TTL 加密桶，Span 仅存外置指针（均值 `1200 B`）。遥测后端日增压至 `10.37 GB/day`（降 96.3%），且 100% 复现异常现场；外置加密桶另计，仅 1% 抽样按 32 KiB 算约 `2.83 GB/day`，合计约 `13.20 GB/day`（降 95.3%）。Collector 侧同步挂载正则二次备用保障；下例匹配的 `gen_ai.user.message` 与 `gen_ai.choice` 适用于 `v1.37` 之前的逐消息事件，`v1.37` 起已改记在 `gen_ai.input.messages` 与 `gen_ai.output.messages` 属性上，规则须按版本改写：
+- **③ 常态 `SHA-256` 指纹 + 异常脱敏外置（推荐）**：常态仅记 `SHA-256` 指纹；仅对超支、熔断或 1% 抽样请求经 Presidio [[22]](https://data-privacy-stack.github.io/presidio/) NER 掩码后写入独立短 TTL 加密桶，Span 仅存外置指针（均值 `1200 B`）。遥测后端日增压至 `10.37 GB/day`（降 96.3%），且 100% 复现异常现场；外置加密桶另计，仅 1% 抽样按 32 KiB 算约 `2.83 GB/day`，合计约 `13.20 GB/day`（降 95.3%）。Collector 侧同步挂载正则二次备用保障；下例匹配的 `gen_ai.user.message` 与 `gen_ai.choice` 适用于 `v1.37` 之前的逐消息事件，`v1.37` 起已改记在 `gen_ai.input.messages` 与 `gen_ai.output.messages` 属性上，规则须按版本改写：
 
 ```yaml
 processors:
@@ -291,7 +291,7 @@ class AgentLoopGuard:
 
 ## 第 5 章 · 多租户与多功能长链路成本归因：拆解同模型 8.6 倍单轮成本差
 
-在多业务共享推理池下，月底一张笼统的「总账单 `$180,000`」无法定位浪费源头。需借助 W3C Baggage 将底层每枚 Token 穿透多层 RPC 归因至具体租户 `tenant.id` 与功能 `feature.id`，并计入缓存命中折扣核算真实成本 [[24]](https://www.finops.org/wg/finops-for-ai-overview/)：
+在多业务共享推理池下，月底一张笼统的「总账单 `$180,000`」无法定位浪费源头。需借助 W3C Baggage 将底层每枚 Token 穿透多层 RPC 归因至具体租户 `tenant.id` 与功能 `feature.id`，并计入缓存命中折扣核算真实成本 [[23]](https://www.finops.org/wg/finops-for-ai-overview/)：
 
 $$
 C_{\text{span}} = \frac{(N_{\text{in}} - N_{\text{cache}})\cdot P_{\text{in}} + N_{\text{cache}}\cdot P_{\text{cache}} + N_{\text{out}}\cdot P_{\text{out}}}{10^6}
@@ -304,7 +304,7 @@ $$
 - **达标区**：`代码补全`（Prefix 命中 88%）仅 4.2 美元；`工单摘要`（均值 1.02 步/轮）6.8 美元；`知识库问答`（RAG `top_k=8`，检索块占输入 65%）11.5 美元，均低于 12.0 美元红线。
 - **超支区**：`报表助手` 因缺失约束解码导致非法 JSON 触发均值 2.4 倍（2.4x）重试，升至 24.6 美元；无熔断 `自主排障 Agent` 因 3.2% 死循环会话拉高均值至 36.2 美元，同模型跨功能相差 8.6 倍。按本章单价，36.2 美元/千轮说明这 32 次循环会话平均每次不到 1.2 美元，远未跑满 4.1 节的 40 步；若每次均消耗 50.40 美元，千轮成本将超过 1,600 美元。
 
-在 ClickHouse 全量计费链路表（见 [OBS-11](./11-columnar-log-engines.md)）上执行日度对账 SQL，并用 FrugalGPT 级联路由 [[22]](https://arxiv.org/abs/2305.05176) 将格式修复与简单分类下沉至 `8B` 小模型或约束解码；观测平台自身的采存 FinOps 见下一篇 [OBS-20](./20-observability-finops.md)：
+在 ClickHouse 全量计费链路表（见 [OBS-11](./11-columnar-log-engines.md)）上执行日度对账 SQL，并用 FrugalGPT 级联路由 [[24]](https://arxiv.org/abs/2305.05176) 将格式修复与简单分类下沉至 `8B` 小模型或约束解码；观测平台自身的采存 FinOps 见下一篇 [OBS-20](./20-observability-finops.md)：
 
 ```sql
 WITH turn_roots AS (
@@ -361,53 +361,53 @@ GROUP BY r.tenant_id, r.feature_id ORDER BY usd_per_1k_turns DESC LIMIT 20;
 
 ## 参考文献
 
-[1] OpenTelemetry Authors. Semantic conventions for generative AI metrics (semantic-conventions-genai, 2026) [https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-metrics.md](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-metrics.md)
+[1] WHATWG. HTML Living Standard — Server-Sent Events (`text/event-stream`) (2024) [https://html.spec.whatwg.org/multipage/server-sent-events.html](https://html.spec.whatwg.org/multipage/server-sent-events.html)
 
-[2] WHATWG. HTML Living Standard — Server-Sent Events (`text/event-stream`) (2024) [https://html.spec.whatwg.org/multipage/server-sent-events.html](https://html.spec.whatwg.org/multipage/server-sent-events.html)
+[2] Gyeong-In Yu et al. Orca: A Distributed Serving System for Transformer-Based Generative Models. USENIX OSDI '22 (2022) [https://www.usenix.org/conference/osdi22/presentation/yu](https://www.usenix.org/conference/osdi22/presentation/yu)
 
-[3] Gyeong-In Yu et al. Orca: A Distributed Serving System for Transformer-Based Generative Models. USENIX OSDI '22 (2022) [https://www.usenix.org/conference/osdi22/presentation/yu](https://www.usenix.org/conference/osdi22/presentation/yu)
+[3] Pratyush Patel et al. Splitwise: Efficient Generative LLM Inference Using Phase Splitting. ACM/IEEE ISCA '24, DOI: 10.1109/ISCA59077.2024.00019 (2024) [https://arxiv.org/abs/2311.18677](https://arxiv.org/abs/2311.18677)
 
-[4] Woosuk Kwon et al. Efficient Memory Management for Large Language Model Serving with PagedAttention. ACM SOSP '23 (2023) [https://dl.acm.org/doi/10.1145/3600006.3613165](https://dl.acm.org/doi/10.1145/3600006.3613165)
+[4] OpenTelemetry Authors. Semantic conventions for generative AI metrics (semantic-conventions-genai, 2026) [https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-metrics.md](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-metrics.md)
 
-[5] Amey Agrawal et al. Taming Throughput-Latency Tradeoff in LLM Inference with Sarathi-Serve. USENIX OSDI '24 (2024) [https://www.usenix.org/conference/osdi24/presentation/agrawal](https://www.usenix.org/conference/osdi24/presentation/agrawal)
+[5] NVIDIA Corporation. GenAI-Perf (Triton Inference Server User Guide; metrics: Time to First Token, Inter Token Latency, goodput constraints; now being phased out in favor of AIPerf) (2025) [https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/perf_analyzer/genai-perf/README.html](https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/perf_analyzer/genai-perf/README.html)
 
-[6] Yinmin Zhong et al. DistServe: Disaggregating Prefill and Decoding for Goodput-optimized Large Language Model Serving. USENIX OSDI '24 (2024) [https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin](https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin)
+[6] Amey Agrawal et al. Taming Throughput-Latency Tradeoff in LLM Inference with Sarathi-Serve. USENIX OSDI '24 (2024) [https://www.usenix.org/conference/osdi24/presentation/agrawal](https://www.usenix.org/conference/osdi24/presentation/agrawal)
 
-[7] Pratyush Patel et al. Splitwise: Efficient Generative LLM Inference Using Phase Splitting. ACM/IEEE ISCA '24, DOI: 10.1109/ISCA59077.2024.00019 (2024) [https://arxiv.org/abs/2311.18677](https://arxiv.org/abs/2311.18677)
+[7] Yinmin Zhong et al. DistServe: Disaggregating Prefill and Decoding for Goodput-optimized Large Language Model Serving. USENIX OSDI '24 (2024) [https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin](https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin)
 
 [8] Biao Sun et al. Llumnix: Dynamic Scheduling for Large Language Model Serving. USENIX OSDI '24 (2024) [https://www.usenix.org/conference/osdi24/presentation/sun-biao](https://www.usenix.org/conference/osdi24/presentation/sun-biao)
 
-[9] vLLM Project Authors. vLLM Production Metrics Specification (`vllm:kv_cache_usage_perc` & `num_preemptions`) (2025) [https://docs.vllm.ai/en/latest/usage/metrics/](https://docs.vllm.ai/en/latest/usage/metrics/)
+[9] Woosuk Kwon et al. Efficient Memory Management for Large Language Model Serving with PagedAttention. ACM SOSP '23 (2023) [https://dl.acm.org/doi/10.1145/3600006.3613165](https://dl.acm.org/doi/10.1145/3600006.3613165)
 
-[10] Lianmin Zheng et al. SGLang: Efficient Execution of Structured Language Model Programs (RadixAttention). NeurIPS '24 (2024) [https://arxiv.org/abs/2312.07104](https://arxiv.org/abs/2312.07104)
+[10] vLLM Project Authors. vLLM Production Metrics Specification (`vllm:kv_cache_usage_perc` & `num_preemptions`) (2025) [https://docs.vllm.ai/en/latest/usage/metrics/](https://docs.vllm.ai/en/latest/usage/metrics/)
 
-[11] Joshua Ainslie et al. GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints. EMNLP '23 (2023) [https://aclanthology.org/2023.emnlp-main.298/](https://aclanthology.org/2023.emnlp-main.298/)
+[11] Lianmin Zheng et al. SGLang: Efficient Execution of Structured Language Model Programs (RadixAttention). NeurIPS '24 (2024) [https://arxiv.org/abs/2312.07104](https://arxiv.org/abs/2312.07104)
 
-[12] Abhimanyu Dubey et al. The Llama 3 Herd of Models. arXiv:2407.21783 (2024) [https://arxiv.org/abs/2407.21783](https://arxiv.org/abs/2407.21783)
+[12] Joshua Ainslie et al. GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints. EMNLP '23 (2023) [https://aclanthology.org/2023.emnlp-main.298/](https://aclanthology.org/2023.emnlp-main.298/)
 
-[13] OpenTelemetry Authors. Semantic conventions for generative client AI spans (semantic-conventions-genai, 2026) [https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-spans.md](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-spans.md)
+[13] Abhimanyu Dubey et al. The Llama 3 Herd of Models. arXiv:2407.21783 (2024) [https://arxiv.org/abs/2407.21783](https://arxiv.org/abs/2407.21783)
 
-[14] OpenTelemetry Authors. Semantic Conventions for GenAI agent and framework spans (semantic-conventions-genai, 2026) [https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-agent-spans.md](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-agent-spans.md)
+[14] Shunyu Yao et al. ReAct: Synergizing Reasoning and Acting in Language Models. ICLR '23 (2023) [https://arxiv.org/abs/2210.03629](https://arxiv.org/abs/2210.03629)
 
-[15] OpenTelemetry Authors. Semantic conventions for generative client AI spans: Content capture configuration (semantic-conventions-genai, 2026) [https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-spans.md#content-capture-configuration](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-spans.md#content-capture-configuration)
+[15] Noah Shinn et al. Reflexion: Language Agents with Verbal Reinforcement Learning. NeurIPS '23 (2023) [https://arxiv.org/abs/2303.11366](https://arxiv.org/abs/2303.11366)
 
-[16] Shunyu Yao et al. ReAct: Synergizing Reasoning and Acting in Language Models. ICLR '23 (2023) [https://arxiv.org/abs/2210.03629](https://arxiv.org/abs/2210.03629)
+[16] Patrick Lewis et al. Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks. NeurIPS '20 (2020) [https://arxiv.org/abs/2005.11401](https://arxiv.org/abs/2005.11401)
 
-[17] Noah Shinn et al. Reflexion: Language Agents with Verbal Reinforcement Learning. NeurIPS '23 (2023) [https://arxiv.org/abs/2303.11366](https://arxiv.org/abs/2303.11366)
+[17] OpenTelemetry Authors. Semantic conventions for generative client AI spans (semantic-conventions-genai, 2026) [https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-spans.md](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-spans.md)
 
-[18] Patrick Lewis et al. Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks. NeurIPS '20 (2020) [https://arxiv.org/abs/2005.11401](https://arxiv.org/abs/2005.11401)
+[18] OpenTelemetry Authors. Semantic Conventions for GenAI agent and framework spans (semantic-conventions-genai, 2026) [https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-agent-spans.md](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-agent-spans.md)
 
-[19] Presidio (Data Privacy Stack, originally Microsoft). Presidio Documentation (accessed 2026-12) [https://data-privacy-stack.github.io/presidio/](https://data-privacy-stack.github.io/presidio/)
+[19] W3C Working Group. Propagation Format for Distributed Context: Baggage (2024) [https://www.w3.org/TR/baggage/](https://www.w3.org/TR/baggage/)
 
 [20] OWASP Foundation. OWASP Top 10 for Large Language Model Applications v2.0 (`LLM02` & `LLM10`) (2025) [https://genai.owasp.org/llm-top-10/](https://genai.owasp.org/llm-top-10/)
 
-[21] W3C Working Group. Propagation Format for Distributed Context: Baggage (2024) [https://www.w3.org/TR/baggage/](https://www.w3.org/TR/baggage/)
+[21] OpenTelemetry Authors. Semantic conventions for generative client AI spans: Content capture configuration (semantic-conventions-genai, 2026) [https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-spans.md#content-capture-configuration](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-spans.md#content-capture-configuration)
 
-[22] Lingjiao Chen, Matei Zaharia & James Zou. FrugalGPT: How to Use Large Language Models While Reducing Cost and Improving Performance. TMLR (2024) [https://arxiv.org/abs/2305.05176](https://arxiv.org/abs/2305.05176)
+[22] Presidio (Data Privacy Stack, originally Microsoft). Presidio Documentation (accessed 2026-12) [https://data-privacy-stack.github.io/presidio/](https://data-privacy-stack.github.io/presidio/)
 
-[23] NVIDIA Corporation. GenAI-Perf (Triton Inference Server User Guide; metrics: Time to First Token, Inter Token Latency, goodput constraints; now being phased out in favor of AIPerf) (2025) [https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/perf_analyzer/genai-perf/README.html](https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/perf_analyzer/genai-perf/README.html)
+[23] FinOps Foundation. AI FinOps Overview: Managing AI Cost and Usage (accessed 2026-12) [https://www.finops.org/wg/finops-for-ai-overview/](https://www.finops.org/wg/finops-for-ai-overview/)
 
-[24] FinOps Foundation. AI FinOps Overview: Managing AI Cost and Usage (accessed 2026-12) [https://www.finops.org/wg/finops-for-ai-overview/](https://www.finops.org/wg/finops-for-ai-overview/)
+[24] Lingjiao Chen, Matei Zaharia & James Zou. FrugalGPT: How to Use Large Language Models While Reducing Cost and Improving Performance. TMLR (2024) [https://arxiv.org/abs/2305.05176](https://arxiv.org/abs/2305.05176)
 
 ---
 

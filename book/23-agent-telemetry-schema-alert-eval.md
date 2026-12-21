@@ -4,13 +4,13 @@
 
 ## 核心结论
 
-- **人类能脑补的标签改名，会让 Agent 查询高概率静默返回假绿灯**：当排障查询依赖 $`k = 8`$ 个必填属性且单字段漂移率 $`p = 5\%`$ 时，失效率达 33.66%（SDK 升级期 $`p = 10\%`$ 飙至 56.95%）；PromQL 查询不存在标签仍返回 HTTP 200 空向量 [[8]](https://prometheus.io/docs/prometheus/latest/querying/basics/)，按 70% 静默空返回计，误判健康概率达 23.56%。接入 `otel/weaver` [[2]](https://github.com/open-telemetry/weaver) 与 Collector 兼容层压至 0.2% 后，失效率降至 1.59%（降 21.2 倍），见 `calc/23.py` Model 1。
-- **原始噪声日志塞进 Agent 上下文窗，既摧毁推理又把排障费放大 46 倍**：5 分钟 P1 故障示意算例中，2,400 行原始日志占 115,200 Token，真正根因仅 36 条（1,440 Token，SNR 1.25% / -18.98 dB），6 步 ReAct 累计输入 700,200 Token、峰值占 128K 窗 92.6%，落入长上下文注意力衰退区 [[13]](https://arxiv.org/abs/2307.03172)。改用 SemConv 摘要压至 1,890 Token 后，SNR 升至 76.19%（+5.05 dB，增益 +24.03 dB、密度升 60.95 倍），总输入降至 20,340 Token（降 34.42 倍），叠有序键前缀缓存后单次费由 2.1276 降至 0.0463 美元（省 45.95 倍）。
-- **低精确率告警直连自动修复产生负收益，写操作须受盈亏平衡红线约束**：30 天 60 起事故示意场景下，未分组阈值月发 2,400 次触发（627 重复 + 1,716 误报），事件精确率仅 2.38%，按 20% 误动率 × 1,500 美元直连 Agent 月损达 702,900 美元。经 SLO 燃烧率 [[12]](https://sre.google/workbook/alerting-on-slos/)、Alertmanager 分组抑制 [[9]](https://prometheus.io/docs/alerting/latest/configuration/) 与拓扑收敛压至 66 次（36.36x 压缩），精确率升至 84.85%（F1 88.89%）。按 $`P_{\min} = C_{\text{fp}} / (B_{\text{tp}} + C_{\text{fp}})`$（止损 800 美元），重启需 65.22%、回滚需 83.33%、跨区切流需 94.94%（禁全自动）。
-- **小样本离线评测不能为写权限背书，须核验 Wilson 95% 置信下界与反泄露隔离**：20 起事故测得 17/20（85.00%）时，Wilson 95% 区间宽达 30.81 pp（[63.96%, 94.76%]） [[17]](https://doi.org/10.1080/01621459.1927.10502953)，下界远低于有状态 83.33% 红线。将 85% 误差压进 ±5 pp 需 196 起（±3 pp 需 545 起），证精确 85% 观测率的 Wilson 95% 下界 ≥ 80% 需 246 起（观测 90% 证下界 ≥ 85% 需 196 起）；混入 20%–40% RAG 泄露样本会虚增 7.20–14.40 pp。
+- **人类能脑补的标签改名，会让 Agent 查询高概率静默返回假绿灯**：当排障查询依赖 $`k = 8`$ 个必填属性且单字段漂移率 $`p = 5\%`$ 时，失效率达 33.66%（SDK 升级期 $`p = 10\%`$ 飙至 56.95%）；PromQL 查询不存在标签仍返回 HTTP 200 空向量 [[1]](https://prometheus.io/docs/prometheus/latest/querying/basics/)，按 70% 静默空返回计，误判健康概率达 23.56%。接入 `otel/weaver` [[2]](https://github.com/open-telemetry/weaver) 与 Collector 兼容层压至 0.2% 后，失效率降至 1.59%（降 21.2 倍），见 `calc/23.py` Model 1。
+- **原始噪声日志塞进 Agent 上下文窗，既摧毁推理又把排障费放大 46 倍**：5 分钟 P1 故障示意算例中，2,400 行原始日志占 115,200 Token，真正根因仅 36 条（1,440 Token，SNR 1.25% / -18.98 dB），6 步 ReAct 累计输入 700,200 Token、峰值占 128K 窗 92.6%，落入长上下文注意力衰退区 [[3]](https://arxiv.org/abs/2307.03172)。改用 SemConv 摘要压至 1,890 Token 后，SNR 升至 76.19%（+5.05 dB，增益 +24.03 dB、密度升 60.95 倍），总输入降至 20,340 Token（降 34.42 倍），叠有序键前缀缓存后单次费由 2.1276 降至 0.0463 美元（省 45.95 倍）。
+- **低精确率告警直连自动修复产生负收益，写操作须受盈亏平衡红线约束**：30 天 60 起事故示意场景下，未分组阈值月发 2,400 次触发（627 重复 + 1,716 误报），事件精确率仅 2.38%，按 20% 误动率 × 1,500 美元直连 Agent 月损达 702,900 美元。经 SLO 燃烧率 [[4]](https://sre.google/workbook/alerting-on-slos/)、Alertmanager 分组抑制 [[5]](https://prometheus.io/docs/alerting/latest/configuration/) 与拓扑收敛压至 66 次（36.36x 压缩），精确率升至 84.85%（F1 88.89%）。按 $`P_{\min} = C_{\text{fp}} / (B_{\text{tp}} + C_{\text{fp}})`$（止损 800 美元），重启需 65.22%、回滚需 83.33%、跨区切流需 94.94%（禁全自动）。
+- **小样本离线评测不能为写权限背书，须核验 Wilson 95% 置信下界与反泄露隔离**：20 起事故测得 17/20（85.00%）时，Wilson 95% 区间宽达 30.81 pp（[63.96%, 94.76%]） [[6]](https://doi.org/10.1080/01621459.1927.10502953)，下界远低于有状态 83.33% 红线。将 85% 误差压进 ±5 pp 需 196 起（±3 pp 需 545 起），证精确 85% 观测率的 Wilson 95% 下界 ≥ 80% 需 246 起（观测 90% 证下界 ≥ 85% 需 196 起）；混入 20%–40% RAG 泄露样本会虚增 7.20–14.40 pp。
 - **本篇与 `OBS-19` 互补，并与 `SEC-24`、`SRE-32`、`CTL-23` 构成四层正交防线**：[OBS-19](./19-llm-inference-agent-tracing.md) 观测模型与 Agent 自身，本篇治理供 Agent 消费的观测数据与评测基线；不替代防投毒签名（`SEC-24`）、多方仲裁（`SRE-32`）与确定性安全壳（`CTL-23`）。
 
-四维工程权衡落点：信号保真与口径靠 SemConv、UCUM [[19]](https://ucum.org/ucum) 与 `absent()` 消除静默假绿灯；采集背压与隔离靠 `routingconnector` 把违规遥测分流死信；高基数与存储引擎在契约层锁死枚举上限；信噪比与单位成本靠摘要、前缀缓存、告警降噪与红线同步压低 Token 费与误操作半径。
+四维工程权衡落点：信号保真与口径靠 SemConv、UCUM [[7]](https://ucum.org/ucum) 与 `absent()` 消除静默假绿灯；采集背压与隔离靠 `routingconnector` 把违规遥测分流死信；高基数与存储引擎在契约层锁死枚举上限；信噪比与单位成本靠摘要、前缀缓存、告警降噪与红线同步压低 Token 费与误操作半径。
 
 ![人工排障能脑补字段改名，Agent 查询却会静默误判](assets/23-agent-telemetry-schema-alert-eval/fig-01.svg)
 
@@ -32,22 +32,22 @@
 
 生产遥测面向 Agent 消费时暴露四类高频语义断层，它们通常不报 HTTP 500，反而以合法空结果诱导反向决策：
 
-1. **PromQL 与时序引擎的「空向量静默成功」语义**：Prometheus 规范规定选择器未命中任何时间线属于合法执行，返回 `HTTP 200 OK` 与空结果 `result: []` [[8]](https://prometheus.io/docs/prometheus/latest/querying/basics/)。当业务把 `service_name` 改写为 `service` 时，Agent 查询错误率会拿到空向量；若模板外层套了 `or vector(0)`，Agent 读到的就是精确数值 0，进而误判该服务零错误。
-2. **单位与量纲漂移引发的数量级错乱**：Prometheus 最佳实践要求使用国际基本单位（秒、字节）并在指标名后缀标明 [[10]](https://prometheus.io/docs/practices/naming/)，OpenTelemetry 采用 UCUM 编码单位字段（如 `s`、`ms`、`By`） [[19]](https://ucum.org/ucum)。若服务 B 误报 `ms` 却共用 `s` 指标名，缺量纲校验的 Agent 会把 250 ms 读作 250 秒并提议激进摘流。
+1. **PromQL 与时序引擎的「空向量静默成功」语义**：Prometheus 规范规定选择器未命中任何时间线属于合法执行，返回 `HTTP 200 OK` 与空结果 `result: []` [[1]](https://prometheus.io/docs/prometheus/latest/querying/basics/)。当业务把 `service_name` 改写为 `service` 时，Agent 查询错误率会拿到空向量；若模板外层套了 `or vector(0)`，Agent 读到的就是精确数值 0，进而误判该服务零错误。
+2. **单位与量纲漂移引发的数量级错乱**：Prometheus 最佳实践要求使用国际基本单位（秒、字节）并在指标名后缀标明 [[8]](https://prometheus.io/docs/practices/naming/)，OpenTelemetry 采用 UCUM 编码单位字段（如 `s`、`ms`、`By`） [[7]](https://ucum.org/ucum)。若服务 B 误报 `ms` 却共用 `s` 指标名，缺量纲校验的 Agent 会把 250 ms 读作 250 秒并提议激进摘流。
 3. **跨信号关联键命名碎片化**：完整根因定位需横穿指标、日志、链路与变更事件四套存储（见 [OBS-15](./15-exemplars-signal-correlation.md) 与 [OBS-16](./16-change-aware-triage.md)）。若指标用 `cluster`、日志用 `k8s_cluster`、链路用 `k8s.cluster.name`，Agent 跨工具传参极易臆造字段名导致后半程取证脱节。
 4. **半结构化日志与错误分类缺失**：同一类数据库连接池耗尽，不同团队日志分别打印 `pool full`、`wait_queue_timeout` 或纯堆栈，缺少低基数 `error.type`，导致全文关键词检索漏报或误命中健康探针日志。
 
 ### 1.2 OpenTelemetry Semantic Conventions 与 Schema URL 版本演进机制
 
-消除语义断层的工程基石，是把遥测字段从「随手命名的字符串」升级为「受版本约束、机器可验证的强类型契约」。OpenTelemetry Semantic Conventions（SemConv）定义了跨语言、跨信号统一的资源与事件命名空间 [[1]](https://opentelemetry.io/docs/specs/semconv/) [[22]](https://github.com/open-telemetry/semantic-conventions)：
+消除语义断层的工程基石，是把遥测字段从「随手命名的字符串」升级为「受版本约束、机器可验证的强类型契约」。OpenTelemetry Semantic Conventions（SemConv）定义了跨语言、跨信号统一的资源与事件命名空间 [[9]](https://opentelemetry.io/docs/specs/semconv/) [[10]](https://github.com/open-telemetry/semantic-conventions)：
 
 - **统一拓扑与身份锚点**：`service.name`、`service.version`、`deployment.environment.name`、`k8s.cluster.name`、`k8s.namespace.name`、`cloud.availability_zone`。这组 Resource Attributes 在所有信号中必须字节级一致，作为 Agent 跨库关联的主键。
 - **统一错误与协议分类**：`error.type`（低基数标准错误类别，严禁塞入完整异常文本）、`http.request.method`、`http.route`、`http.response.status_code`、`db.system.name`、`rpc.system.name`。
-- **GenAI 与 Agent 自身遥测域**：`gen_ai.operation.name`、`gen_ai.request.model`、`gen_ai.usage.input_tokens` 等 [[7]](https://opentelemetry.io/docs/specs/semconv/gen-ai/)（详见 [OBS-19](./19-llm-inference-agent-tracing.md)）。
+- **GenAI 与 Agent 自身遥测域**：`gen_ai.operation.name`、`gen_ai.request.model`、`gen_ai.usage.input_tokens` 等 [[11]](https://opentelemetry.io/docs/specs/semconv/gen-ai/)（详见 [OBS-19](./19-llm-inference-agent-tracing.md)）。
 
-仅有静态规范仍不够，因为规范本身会演进。OpenTelemetry HTTP 语义约定从实验版迈向稳定版（v1.21+）时曾发生典型迁移 [[4]](https://opentelemetry.io/docs/specs/semconv/non-normative/http-migration/)：`http.method` 改为 `http.request.method`，`http.status_code` 改为 `http.response.status_code`，`net.peer.name` 改为 `server.address`，`http.server.duration`（ms）调整为 `http.server.request.duration`（s）。数百个微服务分批升级 SDK 的数月窗口内，线上必然并存新旧两套字段与单位。
+仅有静态规范仍不够，因为规范本身会演进。OpenTelemetry HTTP 语义约定从实验版迈向稳定版（v1.21+）时曾发生典型迁移 [[12]](https://opentelemetry.io/docs/specs/semconv/non-normative/http-migration/)：`http.method` 改为 `http.request.method`，`http.status_code` 改为 `http.response.status_code`，`net.peer.name` 改为 `server.address`，`http.server.duration`（ms）调整为 `http.server.request.duration`（s）。数百个微服务分批升级 SDK 的数月窗口内，线上必然并存新旧两套字段与单位。
 
-OpenTelemetry 规范为此引入了 Telemetry Schema 与 Schema URL 机制 [[3]](https://opentelemetry.io/docs/specs/otel/schemas/)：每批导出的 Resource 与 Scope 数据都显式携带 `schema_url`（如 `https://opentelemetry.io/schemas/1.28.0`），指向一份机器可读 YAML 演进清单，记录相邻版本间的 `rename_attributes`、`rename_metrics` 等确定性转换规则。下游 Collector 网关据此把旧版本遥测实时折叠到 Agent 依赖的目标契约版本，无需全站服务一夜同步发版。
+OpenTelemetry 规范为此引入了 Telemetry Schema 与 Schema URL 机制 [[13]](https://opentelemetry.io/docs/specs/otel/schemas/)：每批导出的 Resource 与 Scope 数据都显式携带 `schema_url`（如 `https://opentelemetry.io/schemas/1.28.0`），指向一份机器可读 YAML 演进清单，记录相邻版本间的 `rename_attributes`、`rename_metrics` 等确定性转换规则。下游 Collector 网关据此把旧版本遥测实时折叠到 Agent 依赖的目标契约版本，无需全站服务一夜同步发版。
 
 ### 1.3 基于 `otel/weaver` 的 Schema-as-Code 静态与实时校验流水线
 
@@ -57,7 +57,7 @@ OpenTelemetry 规范为此引入了 Telemetry Schema 与 Schema URL 机制 [[3]]
 2. **CI 静态策略校验（`weaver registry check`）**：配合 OPA Rego 策略在 PR 阶段拦截破坏性变更——删除 `stable` 级必填属性、修改已有指标单位、引入无界高基数标签（如 `user_id`、`order_id`）或破坏命名空间前缀。
 3. **代码生成与实时流量验真（`generate` / `live-check`）**：直接从 Registry 生成各语言强类型埋点常量，杜绝手拼字符串错误；在预发环境中用 `weaver registry live-check` 挂载 OTLP 端口，对真实发出的 Traces/Metrics/Logs 逐条核对是否缺必填键或超枚举范围。
 
-最小可落地的支付域契约 YAML 与 CI 门禁示例如下 [[2]](https://github.com/open-telemetry/weaver) [[3]](https://opentelemetry.io/docs/specs/otel/schemas/)：
+最小可落地的支付域契约 YAML 与 CI 门禁示例如下 [[2]](https://github.com/open-telemetry/weaver) [[13]](https://opentelemetry.io/docs/specs/otel/schemas/)：
 
 ```yaml
 # registry/checkout_contract.yaml
@@ -100,7 +100,7 @@ weaver registry live-check --registry ./registry --input-source otlp --otlp-grpc
 
 灰度发布或网络分区期间，下游查询层必须显式区分「无错误发生」与「遥测断联」。Agent 执行任何告警核查或根因查询时须落实双段契约：
 
-1. **存在性前置断言（Presence Probe）**：读取错误率分子前先核查分母请求量或心跳序列是否在线。例如在 PromQL 中使用 `count(http_server_request_duration_seconds_count{service_name="checkout", k8s_cluster_name="prod-us1"})`（假设已开启 OTel Resource 属性提升至指标标签，或关联 `target_info`）或 `absent(...)` [[8]](https://prometheus.io/docs/prometheus/latest/querying/basics/)：分母大于零且错误序列为空才判零错误；分母自身返回空向量时立刻返回状态 `TELEMETRY_UNAVAILABLE_OR_DRIFTED`，严禁向推理层吐出数值 0。
+1. **存在性前置断言（Presence Probe）**：读取错误率分子前先核查分母请求量或心跳序列是否在线。例如在 PromQL 中使用 `count(http_server_request_duration_seconds_count{service_name="checkout", k8s_cluster_name="prod-us1"})`（假设已开启 OTel Resource 属性提升至指标标签，或关联 `target_info`）或 `absent(...)` [[1]](https://prometheus.io/docs/prometheus/latest/querying/basics/)：分母大于零且错误序列为空才判零错误；分母自身返回空向量时立刻返回状态 `TELEMETRY_UNAVAILABLE_OR_DRIFTED`，严禁向推理层吐出数值 0。
 2. **禁止在 Agent 查询模板中无条件拼接 `or vector(0)`**：看板用 `or vector(0)` 只是为了连线美观，在机器消费接口里它会把采集断流、网关丢包与 Schema 改名统统伪装成零故障。
 
 ---
@@ -154,9 +154,9 @@ query fail 1.59%, silent false-green 1.11%, survival 98.41%
 
 如图 3 所示，进入网关的 OTLP 遥测流经三步确定性处理：
 
-1. **Schema URL 版本归一与兼容映射**：用 `transformprocessor` 的 OTTL 语句 [[5]](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/processor/transformprocessor) 将旧版 HTTP 属性 `http.method`、`net.peer.name` 补齐为 `http.request.method`、`server.address`，并把毫秒耗时按 0.001 归一为秒。
+1. **Schema URL 版本归一与兼容映射**：用 `transformprocessor` 的 OTTL 语句 [[14]](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/processor/transformprocessor) 将旧版 HTTP 属性 `http.method`、`net.peer.name` 补齐为 `http.request.method`、`server.address`，并把毫秒耗时按 0.001 归一为秒。
 2. **必填键与基数边界断言**：校验三大主键（`service.name`、`k8s.cluster.name`、`deployment.environment.name`）非空，并检查 `error.type` 长度与空白字符（拦截带 UUID 的异常长文本污染标签，见 [OBS-07](./07-cardinality-explosion.md)），违规记录打标 `telemetry.contract.status = "invalid"`。
-3. **基于 `routingconnector` 的主库/死信分流**：经 `routingconnector` [[6]](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/connector/routingconnector) 将合规流量送主存储供 Agent 消费，违规流量旁路至限额死信存储（1% 留样，并经 `countconnector` 100% 计数为自定义指标 `otelcol_contract_violation_total`）并按服务派单。
+3. **基于 `routingconnector` 的主库/死信分流**：经 `routingconnector` [[15]](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/connector/routingconnector) 将合规流量送主存储供 Agent 消费，违规流量旁路至限额死信存储（1% 留样，并经 `countconnector` 100% 计数为自定义指标 `otelcol_contract_violation_total`）并按服务派单。
 
 ```yaml
 # otel-collector-contract-gate.yaml — 版本归一、OTTL 校验与死信分流
@@ -189,7 +189,7 @@ service:
 
 ### 2.3 【示意】上下文窗口信噪比与排障 Token 成本的 46 倍分化
 
-即便字段 100% 合规，把面向人工 `grep` 的原始日志直接喂给 Agent 仍会引发第二重灾难：上下文窗口信噪比塌缩（Context Rot）与多步推理成本爆炸。Liu 等人在 TACL 2024 论文《Lost in the Middle》中基于多文档问答与键值检索任务实证指出 [[13]](https://arxiv.org/abs/2307.03172)，关键信息埋藏在长上下文无关文本中部而非首尾时，模型定位与利用准确率会显著衰退（呈 U 型位置曲线）。
+即便字段 100% 合规，把面向人工 `grep` 的原始日志直接喂给 Agent 仍会引发第二重灾难：上下文窗口信噪比塌缩（Context Rot）与多步推理成本爆炸。Liu 等人在 TACL 2024 论文《Lost in the Middle》中基于多文档问答与键值检索任务实证指出 [[3]](https://arxiv.org/abs/2307.03172)，关键信息埋藏在长上下文无关文本中部而非首尾时，模型定位与利用准确率会显著衰退（呈 U 型位置曲线）。
 
 按 `calc/23.py` Model 2 与 `tools/arith.py context_snr` 核算一次典型 5 分钟 P1 事故排障（示意定价：未缓存输入 3.00 美元/百万词、前缀缓存 0.30 美元/百万词、输出 15.00 美元/百万词）：
 
@@ -231,7 +231,7 @@ SNR 1.25% -> 76.19% (+24.03 dB), total input tokens 34.42x drop
 
 ## 第 3 章 · 面向人机闭环的告警信噪比治理与自动处置盈亏平衡红线
 
-遥测契约解决了「查得准」，下一个关口是「何时唤醒值班人或触发 Agent」。Google SRE 告警原则强调每条寻呼（Page）都须紧急、可执行且面向用户症状 [[11]](https://sre.google/sre-book/monitoring-distributed-systems/) [[20]](https://docs.google.com/document/d/199PqyG3UsyXlwieHaqbGiWVa8eMWi8zzAn0YfcApr8Q/edit)。当告警下游从会怀疑核实的人类变成自动执行写操作的 Agent 时，低信噪比告警会从值班疲劳升级为自动化故障放大器。
+遥测契约解决了「查得准」，下一个关口是「何时唤醒值班人或触发 Agent」。Google SRE 告警原则强调每条寻呼（Page）都须紧急、可执行且面向用户症状 [[16]](https://sre.google/sre-book/monitoring-distributed-systems/) [[17]](https://docs.google.com/document/d/199PqyG3UsyXlwieHaqbGiWVa8eMWi8zzAn0YfcApr8Q/edit)。当告警下游从会怀疑核实的人类变成自动执行写操作的 Agent 时，低信噪比告警会从值班疲劳升级为自动化故障放大器。
 
 ### 3.1 告警风暴中的「事件级精确率」与「告警级精确率」陷阱
 
@@ -255,8 +255,8 @@ $$
 
 压降告警风暴须沿三层结构提纯，避免盲目抬高阈值打穿召回率：
 
-1. **SLO 多窗口燃烧率替代静态阈值**：依据《The Site Reliability Workbook》第 5 章多窗口多燃烧率设计 [[12]](https://sre.google/workbook/alerting-on-slos/)（推导见 [OBS-09](./09-promql-recording-burnrate.md)），以 `5m + 1h`（14.4x）与 `30m + 6h`（6x）双窗口与门过滤瞬时毛刺。
-2. **Alertmanager 强语义分组与抑制**：依托统一 `k8s.cluster.name`、`service.name` 与拓扑域标签配置 `group_by` 与 `inhibit_rules` [[9]](https://prometheus.io/docs/alerting/latest/configuration/)——上游核心存储或可用区触发 `critical` 时，自动抑制下游微服务的连接超时派生风暴。
+1. **SLO 多窗口燃烧率替代静态阈值**：依据《The Site Reliability Workbook》第 5 章多窗口多燃烧率设计 [[4]](https://sre.google/workbook/alerting-on-slos/)（推导见 [OBS-09](./09-promql-recording-burnrate.md)），以 `5m + 1h`（14.4x）与 `30m + 6h`（6x）双窗口与门过滤瞬时毛刺。
+2. **Alertmanager 强语义分组与抑制**：依托统一 `k8s.cluster.name`、`service.name` 与拓扑域标签配置 `group_by` 与 `inhibit_rules` [[5]](https://prometheus.io/docs/alerting/latest/configuration/)——上游核心存储或可用区触发 `critical` 时，自动抑制下游微服务的连接超时派生风暴。
 3. **语义契约门控与变更相关性收敛**：先滤除因 `otelcol_contract_violation_total` 飙升或采集断流引起的假阳性，再将同一 15 分钟发布窗关联到同一 `service.version` 变更的多条症状收敛为单一事件包（衔接 [OBS-16](./16-change-aware-triage.md)）。
 
 ![分层降噪压减月触发 36 倍，事件精确率升至 84.9%](assets/23-agent-telemetry-schema-alert-eval/fig-05.svg)
@@ -272,7 +272,7 @@ $$
 
 将原始阈值告警直连写权限 Agent，每月制造 702,900 美元误操作期望损失，比纯人工值班贵 9 倍；经 36.36 倍降噪将精确率推至 84.85% 后，再由确定性安全壳把误动率压低 10 倍，月期望损失降至 300 美元，才把月均误动作压至 0.2 次的可运维安全水准。
 
-面向 Agent 消费的 Alertmanager 分组与抑制配置示意如下 [[9]](https://prometheus.io/docs/alerting/latest/configuration/)：
+面向 Agent 消费的 Alertmanager 分组与抑制配置示意如下 [[5]](https://prometheus.io/docs/alerting/latest/configuration/)：
 
 ```yaml
 # alertmanager-agent-ready.yaml — SemConv 故障域分组与断流/级联抑制
@@ -334,15 +334,15 @@ P 84.85%, R 93.33%, F1 88.89%, autonomous break-even P_min 94.94%
 
 近两年开源的三套代表性评测基准揭示了 Agent 诊断的共性挑战，也划清了公开基准与企业私有评测集的鸿沟：
 
-1. **AIOpsLab（动态云环境交互评测）** [[14]](https://arxiv.org/abs/2501.06706)：在真实 Kubernetes 集群中部署微服务并通过混沌注入实时产生多维遥测，经 Agent-Cloud-Interface（ACI）评测检测、定位、根因分析与修复闭环，证明了真实动态工具交互远难于静态文本问答。
-2. **OpenRCA（大规模生产级多模态静态回放）** [[15]](https://openreview.net/forum?id=M4qNIzQYpd)：收录大型真实系统 335 起故障与逾 68 GB 原始指标、日志、链路数据，要求模型独立定位故障时间、组件与原因三元组。结果显示前沿模型在海量原始噪声面前的一跳准确率远低于演示预期，印证了本文第 2 章语义契约与摘要器的必要性。
-3. **RCAEval（多系统微基准与故障分类评测）** [[16]](https://arxiv.org/abs/2412.17015)：涵盖 Online Boutique、Sock Shop 与 Train Ticket 三套基准、逾 700 组故障注入轨迹，用于横向对比统计法、因果图与大模型 Top-k 定位能力。EuroSys '24 云事件 LLM RCA 研究 [[21]](https://doi.org/10.1145/3627703.3629553) 也验证了结构化领域上下文的决定性影响。
+1. **AIOpsLab（动态云环境交互评测）** [[18]](https://arxiv.org/abs/2501.06706)：在真实 Kubernetes 集群中部署微服务并通过混沌注入实时产生多维遥测，经 Agent-Cloud-Interface（ACI）评测检测、定位、根因分析与修复闭环，证明了真实动态工具交互远难于静态文本问答。
+2. **OpenRCA（大规模生产级多模态静态回放）** [[19]](https://openreview.net/forum?id=M4qNIzQYpd)：收录大型真实系统 335 起故障与逾 68 GB 原始指标、日志、链路数据，要求模型独立定位故障时间、组件与原因三元组。结果显示前沿模型在海量原始噪声面前的一跳准确率远低于演示预期，印证了本文第 2 章语义契约与摘要器的必要性。
+3. **RCAEval（多系统微基准与故障分类评测）** [[20]](https://arxiv.org/abs/2412.17015)：涵盖 Online Boutique、Sock Shop 与 Train Ticket 三套基准、逾 700 组故障注入轨迹，用于横向对比统计法、因果图与大模型 Top-k 定位能力。EuroSys '24 云事件 LLM RCA 研究 [[21]](https://doi.org/10.1145/3627703.3629553) 也验证了结构化领域上下文的决定性影响。
 
 公开基准适合校验框架选型，但绝不能充当生产上线放行证：公开基准的拓扑规模、自定义 SemConv 字典与脏数据分布均不同于自家集群。每个团队都必须基于脱敏历史事故快照构建版本化、不可变的私有离线回放集。
 
 ### 4.2 【示意】为什么测 20 起事故的 85% 准确率不能放行自动修复
 
-设离线回放 $`n`$ 起历史事故命中 $`k`$ 起，点估计 $`\hat{p} = k / n`$。中小样本或比例偏高时，传统正态近似区间覆盖率失真，统计学界推荐采用 Wilson 评分区间（Wilson Score Interval） [[17]](https://doi.org/10.1080/01621459.1927.10502953) [[18]](https://doi.org/10.1214/ss/1009213286)：
+设离线回放 $`n`$ 起历史事故命中 $`k`$ 起，点估计 $`\hat{p} = k / n`$。中小样本或比例偏高时，传统正态近似区间覆盖率失真，统计学界推荐采用 Wilson 评分区间（Wilson Score Interval） [[6]](https://doi.org/10.1080/01621459.1927.10502953) [[22]](https://doi.org/10.1214/ss/1009213286)：
 
 $$
 \text{CI}_{\text{Wilson}} = \frac{\hat{p} + \frac{z^2}{2n} \pm z\sqrt{\frac{\hat{p}(1-\hat{p})}{n} + \frac{z^2}{4n^2}}}{1 + \frac{z^2}{n}}
@@ -371,7 +371,7 @@ est 85.00%, Wilson 95% CI [81.17%, 88.17%] (width 7.00 pp), Wald min n=196
 | 200 起 | 170 (85.00%) | 79.39% | 89.29% | 9.89 | 达 ±5 pp 精度（Wald 理论最小样本 196 起） |
 | 400 起 | 340 (85.00%) | 81.17% | 88.17% | 7.00 | 证明下界稳定过 80%（Wilson 精确临界点 246 起） |
 
-按 `calc/23.py` Model 4 反算：将 85% 估计半宽压至 ±5 pp 需 196 起（±3 pp 需 545 起）；若要证明观测 85.00% 的 Wilson 95% 下界不低于 80% 至少需 246 起（观测 90.00% 证下界不低于 85% 需 196 起）。准入审批必须拿 Wilson 95% 置信下界而非点估计去比较 $`P_{\min}`$；若年度真实事故不足 200 起，应通过受控混沌演练（参考 AIOpsLab [[14]](https://arxiv.org/abs/2501.06706)）扩充轨迹并分层报告真假样本得分。
+按 `calc/23.py` Model 4 反算：将 85% 估计半宽压至 ±5 pp 需 196 起（±3 pp 需 545 起）；若要证明观测 85.00% 的 Wilson 95% 下界不低于 80% 至少需 246 起（观测 90.00% 证下界不低于 85% 需 196 起）。准入审批必须拿 Wilson 95% 置信下界而非点估计去比较 $`P_{\min}`$；若年度真实事故不足 200 起，应通过受控混沌演练（参考 AIOpsLab [[18]](https://arxiv.org/abs/2501.06706)）扩充轨迹并分层报告真假样本得分。
 
 ### 4.3 离线评测防作弊与反事实扰动设计
 
@@ -459,49 +459,49 @@ est 85.00%, Wilson 95% CI [81.17%, 88.17%] (width 7.00 pp), Wald min n=196
 
 ## 参考文献
 
-[1] OpenTelemetry Authors. OpenTelemetry Semantic Conventions Overview (2025) [https://opentelemetry.io/docs/specs/semconv/](https://opentelemetry.io/docs/specs/semconv/)
+[1] Prometheus Authors. Querying Prometheus: Basics & Instant Vector Selectors (2025) [https://prometheus.io/docs/prometheus/latest/querying/basics/](https://prometheus.io/docs/prometheus/latest/querying/basics/)
 
 [2] OpenTelemetry Authors. OpenTelemetry Weaver — Observability by Design & Schema-as-Code Registry Tool (GitHub, 2025) [https://github.com/open-telemetry/weaver](https://github.com/open-telemetry/weaver)
 
-[3] OpenTelemetry Authors. OpenTelemetry Specification — Telemetry Schemas & Schema URL (2025) [https://opentelemetry.io/docs/specs/otel/schemas/](https://opentelemetry.io/docs/specs/otel/schemas/)
+[3] Nelson F. Liu et al. Lost in the Middle: How Language Models Use Long Contexts. Transactions of the Association for Computational Linguistics (TACL), Vol. 12 (2024) [https://arxiv.org/abs/2307.03172](https://arxiv.org/abs/2307.03172)
 
-[4] OpenTelemetry Authors. Semantic Conventions Non-Normative HTTP Migration Guide (2024) [https://opentelemetry.io/docs/specs/semconv/non-normative/http-migration/](https://opentelemetry.io/docs/specs/semconv/non-normative/http-migration/)
+[4] Betsy Beyer, Niall Richard Murphy, David K. Rensin, Kent Kawahara & Stephen Thorne. The Site Reliability Workbook — Ch. 5 Alerting on SLOs (O'Reilly, 2018) [https://sre.google/workbook/alerting-on-slos/](https://sre.google/workbook/alerting-on-slos/)
 
-[5] OpenTelemetry Collector Contrib Authors. Transform Processor & OTTL Documentation (GitHub, 2025) [https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/processor/transformprocessor](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/processor/transformprocessor)
+[5] Prometheus Authors. Alertmanager Configuration: Routing, Grouping & Inhibition Rules (2025) [https://prometheus.io/docs/alerting/latest/configuration/](https://prometheus.io/docs/alerting/latest/configuration/)
 
-[6] OpenTelemetry Collector Contrib Authors. Routing Connector Documentation (GitHub, 2025) [https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/connector/routingconnector](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/connector/routingconnector)
+[6] Edwin B. Wilson. Probable Inference, the Law of Succession, and Statistical Inference. Journal of the American Statistical Association, 22(158), 209–212 (1927) [https://doi.org/10.1080/01621459.1927.10502953](https://doi.org/10.1080/01621459.1927.10502953)
 
-[7] OpenTelemetry Authors. Semantic Conventions for Generative AI Systems (2026) [https://opentelemetry.io/docs/specs/semconv/gen-ai/](https://opentelemetry.io/docs/specs/semconv/gen-ai/)
+[7] Regenstrief Institute. The Unified Code for Units of Measure (UCUM) Specification [https://ucum.org/ucum](https://ucum.org/ucum)
 
-[8] Prometheus Authors. Querying Prometheus: Basics & Instant Vector Selectors (2025) [https://prometheus.io/docs/prometheus/latest/querying/basics/](https://prometheus.io/docs/prometheus/latest/querying/basics/)
+[8] Prometheus Authors. Metric and Label Naming Best Practices (2025) [https://prometheus.io/docs/practices/naming/](https://prometheus.io/docs/practices/naming/)
 
-[9] Prometheus Authors. Alertmanager Configuration: Routing, Grouping & Inhibition Rules (2025) [https://prometheus.io/docs/alerting/latest/configuration/](https://prometheus.io/docs/alerting/latest/configuration/)
+[9] OpenTelemetry Authors. OpenTelemetry Semantic Conventions Overview (2025) [https://opentelemetry.io/docs/specs/semconv/](https://opentelemetry.io/docs/specs/semconv/)
 
-[10] Prometheus Authors. Metric and Label Naming Best Practices (2025) [https://prometheus.io/docs/practices/naming/](https://prometheus.io/docs/practices/naming/)
+[10] OpenTelemetry Authors. OpenTelemetry Semantic Conventions Registry Repository (GitHub, 2025) [https://github.com/open-telemetry/semantic-conventions](https://github.com/open-telemetry/semantic-conventions)
 
-[11] Betsy Beyer, Chris Jones, Jennifer Petoff & Niall Richard Murphy. Site Reliability Engineering — Ch. 6 Monitoring Distributed Systems (O'Reilly, 2016) [https://sre.google/sre-book/monitoring-distributed-systems/](https://sre.google/sre-book/monitoring-distributed-systems/)
+[11] OpenTelemetry Authors. Semantic Conventions for Generative AI Systems (2026) [https://opentelemetry.io/docs/specs/semconv/gen-ai/](https://opentelemetry.io/docs/specs/semconv/gen-ai/)
 
-[12] Betsy Beyer, Niall Richard Murphy, David K. Rensin, Kent Kawahara & Stephen Thorne. The Site Reliability Workbook — Ch. 5 Alerting on SLOs (O'Reilly, 2018) [https://sre.google/workbook/alerting-on-slos/](https://sre.google/workbook/alerting-on-slos/)
+[12] OpenTelemetry Authors. Semantic Conventions Non-Normative HTTP Migration Guide (2024) [https://opentelemetry.io/docs/specs/semconv/non-normative/http-migration/](https://opentelemetry.io/docs/specs/semconv/non-normative/http-migration/)
 
-[13] Nelson F. Liu et al. Lost in the Middle: How Language Models Use Long Contexts. Transactions of the Association for Computational Linguistics (TACL), Vol. 12 (2024) [https://arxiv.org/abs/2307.03172](https://arxiv.org/abs/2307.03172)
+[13] OpenTelemetry Authors. OpenTelemetry Specification — Telemetry Schemas & Schema URL (2025) [https://opentelemetry.io/docs/specs/otel/schemas/](https://opentelemetry.io/docs/specs/otel/schemas/)
 
-[14] Yinfang Chen et al. AIOpsLab: A Holistic Framework to Evaluate AI Agents for Enabling Autonomous Clouds. arXiv:2501.06706 (2025) [https://arxiv.org/abs/2501.06706](https://arxiv.org/abs/2501.06706)
+[14] OpenTelemetry Collector Contrib Authors. Transform Processor & OTTL Documentation (GitHub, 2025) [https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/processor/transformprocessor](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/processor/transformprocessor)
 
-[15] Junjielong Xu et al. OpenRCA: Can Large Language Models Locate the Root Cause of Software Failures? ICLR '25 (2025) [https://openreview.net/forum?id=M4qNIzQYpd](https://openreview.net/forum?id=M4qNIzQYpd)
+[15] OpenTelemetry Collector Contrib Authors. Routing Connector Documentation (GitHub, 2025) [https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/connector/routingconnector](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/connector/routingconnector)
 
-[16] Luan Pham et al. RCAEval: A Benchmark for Root Cause Analysis of Microservice Systems with Telemetry Data. WWW '25 Companion / arXiv:2412.17015 (2025) [https://arxiv.org/abs/2412.17015](https://arxiv.org/abs/2412.17015)
+[16] Betsy Beyer, Chris Jones, Jennifer Petoff & Niall Richard Murphy. Site Reliability Engineering — Ch. 6 Monitoring Distributed Systems (O'Reilly, 2016) [https://sre.google/sre-book/monitoring-distributed-systems/](https://sre.google/sre-book/monitoring-distributed-systems/)
 
-[17] Edwin B. Wilson. Probable Inference, the Law of Succession, and Statistical Inference. Journal of the American Statistical Association, 22(158), 209–212 (1927) [https://doi.org/10.1080/01621459.1927.10502953](https://doi.org/10.1080/01621459.1927.10502953)
+[17] Rob Ewaschuk. My Philosophy on Alerting (Google SRE / Prometheus Alerting Principles, 2013) [https://docs.google.com/document/d/199PqyG3UsyXlwieHaqbGiWVa8eMWi8zzAn0YfcApr8Q/edit](https://docs.google.com/document/d/199PqyG3UsyXlwieHaqbGiWVa8eMWi8zzAn0YfcApr8Q/edit)
 
-[18] Lawrence D. Brown, T. Tony Cai & Anirban DasGupta. Interval Estimation for a Binomial Proportion. Statistical Science, 16(2), 101–133 (2001) [https://doi.org/10.1214/ss/1009213286](https://doi.org/10.1214/ss/1009213286)
+[18] Yinfang Chen et al. AIOpsLab: A Holistic Framework to Evaluate AI Agents for Enabling Autonomous Clouds. arXiv:2501.06706 (2025) [https://arxiv.org/abs/2501.06706](https://arxiv.org/abs/2501.06706)
 
-[19] Regenstrief Institute. The Unified Code for Units of Measure (UCUM) Specification [https://ucum.org/ucum](https://ucum.org/ucum)
+[19] Junjielong Xu et al. OpenRCA: Can Large Language Models Locate the Root Cause of Software Failures? ICLR '25 (2025) [https://openreview.net/forum?id=M4qNIzQYpd](https://openreview.net/forum?id=M4qNIzQYpd)
 
-[20] Rob Ewaschuk. My Philosophy on Alerting (Google SRE / Prometheus Alerting Principles, 2013) [https://docs.google.com/document/d/199PqyG3UsyXlwieHaqbGiWVa8eMWi8zzAn0YfcApr8Q/edit](https://docs.google.com/document/d/199PqyG3UsyXlwieHaqbGiWVa8eMWi8zzAn0YfcApr8Q/edit)
+[20] Luan Pham et al. RCAEval: A Benchmark for Root Cause Analysis of Microservice Systems with Telemetry Data. WWW '25 Companion / arXiv:2412.17015 (2025) [https://arxiv.org/abs/2412.17015](https://arxiv.org/abs/2412.17015)
 
 [21] Yinfang Chen et al. Automatic Root Cause Analysis via Large Language Models for Cloud Incidents. EuroSys '24 (2024) [https://doi.org/10.1145/3627703.3629553](https://doi.org/10.1145/3627703.3629553)
 
-[22] OpenTelemetry Authors. OpenTelemetry Semantic Conventions Registry Repository (GitHub, 2025) [https://github.com/open-telemetry/semantic-conventions](https://github.com/open-telemetry/semantic-conventions)
+[22] Lawrence D. Brown, T. Tony Cai & Anirban DasGupta. Interval Estimation for a Binomial Proportion. Statistical Science, 16(2), 101–133 (2001) [https://doi.org/10.1214/ss/1009213286](https://doi.org/10.1214/ss/1009213286)
 
 ---
 

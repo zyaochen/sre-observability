@@ -4,10 +4,10 @@
 
 ## 核心结论
 
-- **TSDB 内存消耗与「每秒采样点数」弱相关，却与「Head 块驻留唯一序列数（Active Series）」近似线性正比**。Gorilla XOR 虽能将单样本压至约 `1.37 B` [[1]](https://www.vldb.org/pvldb/vol8/p1816-teller.pdf)（见 [OBS-06](./06-tsdb-gorilla-internals.md)），但任意标签键值变化都会迫使引擎新建 `memSeries`、标签切片、热写 Chunk 与倒排链表项 [[2]](https://web.archive.org/web/20220205173824/https://fabxc.org/tsdb/) [[5]](https://ganeshvernekar.com/blog/prometheus-tsdb-the-head-block/)。按公开估算口径，单条活跃序列常驻开销约 3072～`4096 B`（3～4 KiB）[[23]](https://www.robustperception.io/how-much-ram-does-prometheus-2-x-need-for-cardinality-and-ingestion/)。
-- **五个合规维度的正交连乘足以吃满单机内存，叠加一个无界标签即可在 90 s 内触发 OOM**。50 服务 × 40 Pod × 25 路由 × 12 状态码 × 22 个 `le` 分桶已达 13,200,000（13.2M）条序列，稳态占用 37.766～50.354 GiB Head 内存。若误塞入 `user_id` 或裸路径 `/orders/981723` [[4]](https://prometheus.io/docs/practices/naming/)，7,000 QPS 不重复路径在 90 s 内即新增 13,860,000 条序列（39.654 GiB），叠加基线突破 64 GiB 节点上限；若再加一个仅 10 种取值的标签，总序列直接升至 1.32 亿条（377.655 GiB）。
-- **短命 Pod 制造的 Series Churn 会让「死序列」在 2h Head 窗口内持续锁死倒排索引**。Prometheus Head 块按 2h（120 min）分界，写满 1.5 倍窗口即 180 min 才触发首块落盘与内存截断 [[5]](https://ganeshvernekar.com/blog/prometheus-tsdb-the-head-block/)。若 500,000 活跃序列因 Spot 或 CronJob 每 5 min 全量轮转（更替率 `1200%/h`），Head 驻留序列将膨胀 25.00 倍至 12,500,000 条（35.76 GiB）。
-- **高基数治理需布设四层独立防线**。① SDK 层收敛 `/orders/:id` 路由并用 OTel `Views` 白名单砍掉 99% 动态维 [[9]](https://opentelemetry.io/docs/specs/semconv/http/http-metrics/) [[10]](https://opentelemetry.io/docs/specs/otel/metrics/sdk/)；② 抓取层先经 `metric_relabel_configs`（`drop`/`labeldrop`）削峰，再由 `sample_limit: 15000` 与 `label_limit: 30` 原子回滚 [[11]](https://prometheus.io/docs/prometheus/latest/configuration/configuration/)。③ 网关层施加租户 1,500,000 与单指标 50,000 硬配额，配合自适应预聚合，第 4 章算例中四层叠加后序列较基线减少 72% [[13]](https://grafana.com/docs/mimir/latest/configure/configuration-parameters/) [[16]](https://grafana.com/docs/grafana-cloud/observe-and-act/adaptive-telemetry/adaptive-metrics/)；④ 将 `user_id`、`trace_id`、`container_id` 等 $`10^8`$～$`10^{12}`$ 级高维字段分流至 `Exemplar` 与列式引擎 [[17]](https://github.com/prometheus/OpenMetrics/blob/main/specification/OpenMetrics.md)。
+- **TSDB 内存消耗与「每秒采样点数」弱相关，却与「Head 块驻留唯一序列数（Active Series）」近似线性正比**。Gorilla XOR 虽能将单样本压至约 `1.37 B` [[1]](https://www.vldb.org/pvldb/vol8/p1816-teller.pdf)（见 [OBS-06](./06-tsdb-gorilla-internals.md)），但任意标签键值变化都会迫使引擎新建 `memSeries`、标签切片、热写 Chunk 与倒排链表项 [[2]](https://web.archive.org/web/20220205173824/https://fabxc.org/tsdb/) [[3]](https://ganeshvernekar.com/blog/prometheus-tsdb-the-head-block/)。按公开估算口径，单条活跃序列常驻开销约 3072～`4096 B`（3～4 KiB）[[4]](https://www.robustperception.io/how-much-ram-does-prometheus-2-x-need-for-cardinality-and-ingestion/)。
+- **五个合规维度的正交连乘足以吃满单机内存，叠加一个无界标签即可在 90 s 内触发 OOM**。50 服务 × 40 Pod × 25 路由 × 12 状态码 × 22 个 `le` 分桶已达 13,200,000（13.2M）条序列，稳态占用 37.766～50.354 GiB Head 内存。若误塞入 `user_id` 或裸路径 `/orders/981723` [[5]](https://prometheus.io/docs/practices/naming/)，7,000 QPS 不重复路径在 90 s 内即新增 13,860,000 条序列（39.654 GiB），叠加基线突破 64 GiB 节点上限；若再加一个仅 10 种取值的标签，总序列直接升至 1.32 亿条（377.655 GiB）。
+- **短命 Pod 制造的 Series Churn 会让「死序列」在 2h Head 窗口内持续锁死倒排索引**。Prometheus Head 块按 2h（120 min）分界，写满 1.5 倍窗口即 180 min 才触发首块落盘与内存截断 [[3]](https://ganeshvernekar.com/blog/prometheus-tsdb-the-head-block/)。若 500,000 活跃序列因 Spot 或 CronJob 每 5 min 全量轮转（更替率 `1200%/h`），Head 驻留序列将膨胀 25.00 倍至 12,500,000 条（35.76 GiB）。
+- **高基数治理需布设四层独立防线**。① SDK 层收敛 `/orders/:id` 路由并用 OTel `Views` 白名单砍掉 99% 动态维 [[6]](https://opentelemetry.io/docs/specs/semconv/http/http-metrics/) [[7]](https://opentelemetry.io/docs/specs/otel/metrics/sdk/)；② 抓取层先经 `metric_relabel_configs`（`drop`/`labeldrop`）削峰，再由 `sample_limit: 15000` 与 `label_limit: 30` 原子回滚 [[8]](https://prometheus.io/docs/prometheus/latest/configuration/configuration/)。③ 网关层施加租户 1,500,000 与单指标 50,000 硬配额，配合自适应预聚合，第 4 章算例中四层叠加后序列较基线减少 72% [[9]](https://grafana.com/docs/mimir/latest/configure/configuration-parameters/) [[10]](https://grafana.com/docs/grafana-cloud/observe-and-act/adaptive-telemetry/adaptive-metrics/)；④ 将 `user_id`、`trace_id`、`container_id` 等 $`10^8`$～$`10^{12}`$ 级高维字段分流至 `Exemplar` 与列式引擎 [[11]](https://github.com/prometheus/OpenMetrics/blob/main/specification/OpenMetrics.md)。
 
 本文紧扣全书四个维度：高基数与存储引擎拆解笛卡尔积边界、`memSeries` 堆布局与 2h 驻留规律；采集背压与隔离靠 `sample_limit` 原子拒收与租户 429 配额阻断异常载荷连带受波及；信号保真与口径保留可加和 `_bucket`/`_sum`/`_count` 并用 `Exemplar` 锚定慢请求；信噪比与单位成本清退零查询冗余分桶。
 
@@ -25,7 +25,7 @@
 
 ## 第 1 章 · 笛卡尔积内存膨胀：为什么正交标签连乘与一个动态路径能在 90 秒内打满 TSDB
 
-监控集群发生内存雪崩时，研发常质疑：「网关总共才 5,000 QPS，只加了几个常见业务维度，怎会把 64 GiB Prometheus 节点写崩？」根源在于 TSDB 中每条时间线由指标名 `__name__` 与排序键值对 $`\{k_1=v_1, \dots, k_m=v_m\}`$ 唯一标识 [[2]](https://web.archive.org/web/20220205173824/https://fabxc.org/tsdb/) [[4]](https://prometheus.io/docs/practices/naming/)，多标签共同作用时，时间线总数遵循正交乘法（笛卡尔积）而非加法。
+监控集群发生内存雪崩时，研发常质疑：「网关总共才 5,000 QPS，只加了几个常见业务维度，怎会把 64 GiB Prometheus 节点写崩？」根源在于 TSDB 中每条时间线由指标名 `__name__` 与排序键值对 $`\{k_1=v_1, \dots, k_m=v_m\}`$ 唯一标识 [[2]](https://web.archive.org/web/20220205173824/https://fabxc.org/tsdb/) [[5]](https://prometheus.io/docs/practices/naming/)，多标签共同作用时，时间线总数遵循正交乘法（笛卡尔积）而非加法。
 
 ### 1.1 五个「合理标签」的连乘算术：从 50 条直奔 13,200,000 条
 
@@ -33,7 +33,7 @@
 
 $$N_{\text{active}} = \prod_{i=1}^{m} D_i, \qquad M_{\text{head}} = N_{\text{active}} \times B_{\text{series}}$$
 
-考察一个中等规模微服务集群暴露标准 HTTP 服务端延迟直方图 `http_server_request_duration_seconds_bucket` [[9]](https://opentelemetry.io/docs/specs/semconv/http/http-metrics/)：
+考察一个中等规模微服务集群暴露标准 HTTP 服务端延迟直方图 `http_server_request_duration_seconds_bucket` [[6]](https://opentelemetry.io/docs/specs/semconv/http/http-metrics/)：
 
 1. **服务维 `service`**（$`D_1 = 50`$）：50 个微服务，仅按服务聚合只有 50 条序列。
 2. **实例维 `pod`**（$`D_2 = 40`$）：每服务平均 40 个副本，组合升至 $`50 \times 40 = 2,000`$ 条。
@@ -43,7 +43,7 @@ $$N_{\text{active}} = \prod_{i=1}^{m} D_i, \qquad M_{\text{head}} = N_{\text{act
 
 $$N_{\text{active}} = 50 \times 40 \times 25 \times 12 \times 22 = 13,200,000 \text{ 条（13.2M）}$$
 
-直接调用本书配套复算脚本 `tools/arith.py cardinality`，分别按常规标签集基准开销 `3072 B/序列`（3 KiB） 与包含长标签集及 Go 运行时 GC 余量（默认 `GOGC=100`）的保守估算开销 `4096 B/序列`（4 KiB） 逐级核算 [[23]](https://www.robustperception.io/how-much-ram-does-prometheus-2-x-need-for-cardinality-and-ingestion/)：
+直接调用本书配套复算脚本 `tools/arith.py cardinality`，分别按常规标签集基准开销 `3072 B/序列`（3 KiB） 与包含长标签集及 Go 运行时 GC 余量（默认 `GOGC=100`）的保守估算开销 `4096 B/序列`（4 KiB） 逐级核算 [[4]](https://www.robustperception.io/how-much-ram-does-prometheus-2-x-need-for-cardinality-and-ingestion/)：
 
 ```bash
 # 常规标签集基准（3072 B/序列）逐级连乘复算
@@ -73,24 +73,24 @@ active series 132,000,000, Head RAM 515625.0 MiB (503.540 GiB)
 
 ### 1.2 解剖 3072～`4096 B`：Gorilla 压缩救不了 Head 块内存的四个物理原因
 
-不少工程师误以为 Gorilla 将单样本压到 `1.37 B` [[1]](https://www.vldb.org/pvldb/vol8/p1816-teller.pdf) 后内存理应很省。实则 Gorilla 只压缩单条时间线内部的数值流，而高基数制造的是海量「单样本孤立时间线骨架」。对照下图 `fig-03`，翻开 Prometheus `tsdb/head.go` 源码 [[5]](https://ganeshvernekar.com/blog/prometheus-tsdb-the-head-block/) [[6]](https://ganeshvernekar.com/blog/prometheus-tsdb-queries/)，每条 Head 活跃序列都在堆内常驻四大组件：
+不少工程师误以为 Gorilla 将单样本压到 `1.37 B` [[1]](https://www.vldb.org/pvldb/vol8/p1816-teller.pdf) 后内存理应很省。实则 Gorilla 只压缩单条时间线内部的数值流，而高基数制造的是海量「单样本孤立时间线骨架」。对照下图 `fig-03`，翻开 Prometheus `tsdb/head.go` 源码 [[3]](https://ganeshvernekar.com/blog/prometheus-tsdb-the-head-block/) [[12]](https://ganeshvernekar.com/blog/prometheus-tsdb-queries/)，每条 Head 活跃序列都在堆内常驻四大组件：
 
 1. **`memSeries` 结构体（约 320～`480 B`）**：维护 64 位序列号 `HeadSeriesRef`、互斥锁、首尾时间戳、乱序指针与切片头；叠加 Go Size Class 对齐与 `GOGC` 标记余量占 320～`480 B`。
 2. **`Labels` 标签集（约 600～`1024 B`）**：K8s 目标默认携带 8～15 对基础与业务标签，字符串切片引用、哈希值与全局符号表（Symbol Table）字典项均摊约 600～`1024 B`。
-3. **热写 `headChunk` 缓冲（约 `192 B`）**：源码中新建 XOR 块预分配 `128 B`，Robust Perception 估算实际约 `192 B`。每条活跃序列保留当前开放 XOR 块（上限 120 样本，满块后 `mmap` 映射至 `chunks_head/`，见 [OBS-06](./06-tsdb-gorilla-internals.md)）[[5]](https://ganeshvernekar.com/blog/prometheus-tsdb-the-head-block/)；哪怕动态 URL 一生只写 1 个样本，仍须预分配块缓冲与 `mmap` 偏移索引。
-4. **倒排索引 `MemPostings` 与 16384 分片表（约 1128～`1312 B`）**：Head 维护全局倒排表 `map[string]map[string][]storage.SeriesRef` [[2]](https://web.archive.org/web/20220205173824/https://fabxc.org/tsdb/) [[6]](https://ganeshvernekar.com/blog/prometheus-tsdb-queries/)。一条含 12 对标签的序列需向 12 条有序链表各插入 `8 B` 引用（含 Go `slice` 扩容余量），并挂入 `tsdb/head.go` 中 `DefaultStripeSize = 1 << 14`（16384）个分片锁保护的 `stripeSeries` 哈希槽。
+3. **热写 `headChunk` 缓冲（约 `192 B`）**：源码中新建 XOR 块预分配 `128 B`，Robust Perception 估算实际约 `192 B`。每条活跃序列保留当前开放 XOR 块（上限 120 样本，满块后 `mmap` 映射至 `chunks_head/`，见 [OBS-06](./06-tsdb-gorilla-internals.md)）[[3]](https://ganeshvernekar.com/blog/prometheus-tsdb-the-head-block/)；哪怕动态 URL 一生只写 1 个样本，仍须预分配块缓冲与 `mmap` 偏移索引。
+4. **倒排索引 `MemPostings` 与 16384 分片表（约 1128～`1312 B`）**：Head 维护全局倒排表 `map[string]map[string][]storage.SeriesRef` [[2]](https://web.archive.org/web/20220205173824/https://fabxc.org/tsdb/) [[12]](https://ganeshvernekar.com/blog/prometheus-tsdb-queries/)。一条含 12 对标签的序列需向 12 条有序链表各插入 `8 B` 引用（含 Go `slice` 扩容余量），并挂入 `tsdb/head.go` 中 `DefaultStripeSize = 1 << 14`（16384）个分片锁保护的 `stripeSeries` 哈希槽。
 
-上述分项是按结构体与 Go 分配粒度做的估算拆分，并非 pprof 实测，其中热写块按源码仅约 `200 B`。单序列总量以 Robust Perception 估算为准：每条序列约 `732 B`，每对标签另加 `32 B` 并含两份指标名，Go GC 使总量翻倍 [[23]](https://www.robustperception.io/how-much-ram-does-prometheus-2-x-need-for-cardinality-and-ingestion/)，据此 12 对标签约 2.4 KB。后文取 3072～`4096 B` 作为含长标签与运行时余量的保守口径，高基数的本质是对内存倒排索引的元数据放大攻击。
+上述分项是按结构体与 Go 分配粒度做的估算拆分，并非 pprof 实测，其中热写块按源码仅约 `200 B`。单序列总量以 Robust Perception 估算为准：每条序列约 `732 B`，每对标签另加 `32 B` 并含两份指标名，Go GC 使总量翻倍 [[4]](https://www.robustperception.io/how-much-ram-does-prometheus-2-x-need-for-cardinality-and-ingestion/)，据此 12 对标签约 2.4 KB。后文取 3072～`4096 B` 作为含长标签与运行时余量的保守口径，高基数的本质是对内存倒排索引的元数据放大攻击。
 
 ![单条活跃时间线在 Head 块常驻约 3072 至 4096 B](assets/07-cardinality-explosion/fig-03.svg)
 
 ### 1.3 【示意】90 秒 OOM 算例：一行 `/orders/981723` 或 `user_id` 如何打满监控节点
 
-设订单服务部署 40 个 Pod、挂 22 个分桶序列，研发误将裸 `req.URL.Path`（如 `GET /orders/981723`）或 `user_id` 打入标签 [[4]](https://prometheus.io/docs/practices/naming/)：
+设订单服务部署 40 个 Pod、挂 22 个分桶序列，研发误将裸 `req.URL.Path`（如 `GET /orders/981723`）或 `user_id` 打入标签 [[5]](https://prometheus.io/docs/practices/naming/)：
 
 - 仅 2,000 QPS 不重复订单查询，每秒就在集群内创造 $`2,000 \times 22 = 44,000`$ 条新序列；若叠加 5,000 QPS 随机 404 爬虫扫描，新序列生成速率升至 $`(2,000 + 5,000) \times 22 = 154,000`$ 条/秒（网关重试复用同一路径，不产生新序列）。
 - 短短 90 秒（6 个 15 s 抓取周期），累计新增 13,860,000 条唯一序列，按 `3072 B/序列` 需 39.654 GiB 堆内存，叠加第 1 章 37.766 GiB 基线达 77.42 GiB，打满 64 GiB TSDB 节点。
-- 紧接着触发 WAL 回放死循环：上千万条异常载荷序列定义已落盘 `wal/`，进程重启回放 WAL 时将这些序列重新装入内存，未等开放查询便再次 `OOMKilled` [[3]](https://prometheus.io/docs/prometheus/latest/storage/) [[20]](https://grafana.com/blog/what-are-cardinality-spikes-and-why-do-they-matter/)。Google Monarch 的数据模型同样把时间线拆成 Target Schema（被监控实体）与 Metric Schema（指标及其字段）两部分，并按 target 字符串做字典序分片 [[8]](https://www.vldb.org/pvldb/vol13/p3181-adams.pdf)。
+- 紧接着触发 WAL 回放死循环：上千万条异常载荷序列定义已落盘 `wal/`，进程重启回放 WAL 时将这些序列重新装入内存，未等开放查询便再次 `OOMKilled` [[13]](https://prometheus.io/docs/prometheus/latest/storage/) [[14]](https://grafana.com/blog/what-are-cardinality-spikes-and-why-do-they-matter/)。Google Monarch 的数据模型同样把时间线拆成 Target Schema（被监控实体）与 Metric Schema（指标及其字段）两部分，并按 target 字符串做字典序分片 [[15]](https://www.vldb.org/pvldb/vol13/p3181-adams.pdf)。
 
 ---
 
@@ -100,10 +100,10 @@ active series 132,000,000, Head RAM 515625.0 MiB (503.540 GiB)
 
 ### 2.1 2h Head 块驻留机制与 180 min 截断回收延迟
 
-Pod 退出销毁后，其时间线无法立刻从内存释放，根源在于 TSDB 的追加写分块机制 [[2]](https://web.archive.org/web/20220205173824/https://fabxc.org/tsdb/) [[7]](https://ganeshvernekar.com/blog/prometheus-tsdb-compaction-and-retention/)：
+Pod 退出销毁后，其时间线无法立刻从内存释放，根源在于 TSDB 的追加写分块机制 [[2]](https://web.archive.org/web/20220205173824/https://fabxc.org/tsdb/) [[16]](https://ganeshvernekar.com/blog/prometheus-tsdb-compaction-and-retention/)：
 
 1. **历史查询仍需内存寻址**：0～5 min 存活的批次 `#1`、55～60 min 的批次 `#12` 与 115～120 min 的批次 `#24` 销毁后，只要所属 2h 窗口尚未落盘生成独立磁盘 `index`，查询过去 2h 吞吐就仍须依赖内存里的 `memSeries` 与 `MemPostings` 定位样本。
-2. **120 min 块边界与 180 min 实际截断水位**：对照下图 `fig-04`，默认块跨度 $`T_{\text{block}} = 2\text{ h}`$（120 min）。引擎会继续写至 $`1.5 \times T_{\text{block}} = 180\text{ min}`$（3h）才将前 120 min 切块落盘，随后执行 `Head.truncateMemory()` 回收 `[120, 180] min` 内无新样本的僵尸序列 [[5]](https://ganeshvernekar.com/blog/prometheus-tsdb-the-head-block/)，因此瞬态序列至少钉死内存 60～180 min（均值 $`T_{\text{head}} = 2.0\text{ h}`$）。
+2. **120 min 块边界与 180 min 实际截断水位**：对照下图 `fig-04`，默认块跨度 $`T_{\text{block}} = 2\text{ h}`$（120 min）。引擎会继续写至 $`1.5 \times T_{\text{block}} = 180\text{ min}`$（3h）才将前 120 min 切块落盘，随后执行 `Head.truncateMemory()` 回收 `[120, 180] min` 内无新样本的僵尸序列 [[3]](https://ganeshvernekar.com/blog/prometheus-tsdb-the-head-block/)，因此瞬态序列至少钉死内存 60～180 min（均值 $`T_{\text{head}} = 2.0\text{ h}`$）。
 
 ![5 分钟短命 Pod 退出后，僵尸序列仍钉死 2h Head 内存](assets/07-cardinality-explosion/fig-04.svg)
 
@@ -130,8 +130,8 @@ churn 25.00x, Head series 12,500,000, Head RAM 35.76 GiB
 
 ### 2.3 Churn 的次生伤害：倒排求交退化与切块内存尖刺
 
-1. **倒排求交放大 25 倍**：查询 `5m` 窗口时，匹配到的 postings 里仍包含已停写的死序列，要逐条按时间范围排除 [[6]](https://ganeshvernekar.com/blog/prometheus-tsdb-queries/)；全量匹配时 12,500,000 条中 96%（12,000,000 条）是死序列，按本书估算，Cache Miss 可将 40 ms 查询拖慢至 3～8 s（未见公开实测）（见 [OBS-09](./09-promql-recording-burnrate.md)）。
-2. **180 min 切块内存尖刺**：Head 每 2h 切块后执行 `truncateMemory`，删除旧 chunk 并对内存索引做垃圾回收 [[5]](https://ganeshvernekar.com/blog/prometheus-tsdb-the-head-block/)；按本书估算期间瞬时堆内存可再上浮 20%～35%（未见公开实测），内存贴近上限的实例会出现每 2h 一次的周期性 OOM。
+1. **倒排求交放大 25 倍**：查询 `5m` 窗口时，匹配到的 postings 里仍包含已停写的死序列，要逐条按时间范围排除 [[12]](https://ganeshvernekar.com/blog/prometheus-tsdb-queries/)；全量匹配时 12,500,000 条中 96%（12,000,000 条）是死序列，按本书估算，Cache Miss 可将 40 ms 查询拖慢至 3～8 s（未见公开实测）（见 [OBS-09](./09-promql-recording-burnrate.md)）。
+2. **180 min 切块内存尖刺**：Head 每 2h 切块后执行 `truncateMemory`，删除旧 chunk 并对内存索引做垃圾回收 [[3]](https://ganeshvernekar.com/blog/prometheus-tsdb-the-head-block/)；按本书估算期间瞬时堆内存可再上浮 20%～35%（未见公开实测），内存贴近上限的实例会出现每 2h 一次的周期性 OOM。
 
 用以下三条自监控 PromQL 即可秒级定性 Churn：
 
@@ -151,17 +151,17 @@ rate(prometheus_tsdb_head_series_removed_total[5m])           # 与 created 长�
 
 ### 3.1 第一道防线：HTTP 路由模板收敛、404 备用保障与 OpenTelemetry `Views`
 
-OpenTelemetry HTTP 指标语义约定（v1.27+）的服务端指标属性里没有 `url.path` 与 `url.query`，并规定 `http.route` 必须是低基数的路由模板（如 `/orders/:id`），不能用 URI 路径顶替 [[9]](https://opentelemetry.io/docs/specs/semconv/http/http-metrics/)。落地时须堵死三个漏点：
+OpenTelemetry HTTP 指标语义约定（v1.27+）的服务端指标属性里没有 `url.path` 与 `url.query`，并规定 `http.route` 必须是低基数的路由模板（如 `/orders/:id`），不能用 URI 路径顶替 [[6]](https://opentelemetry.io/docs/specs/semconv/http/http-metrics/)。落地时须堵死三个漏点：
 
 1. **路由匹配后再打点，未命中 404 统一归入常量桶**：在进入 Router 前打点会回退读取 `req.URL.Path`，遭遇外网扫描随机路径时每个 404 都会变成独立时间线；必须在路由匹配后提取模板，未命中请求统一赋值 `http.route="UNMATCHED"`。
-2. **用 OpenTelemetry `Views` 执行属性白名单裁剪与分桶收敛**：无需改动插桩库源码，在 `MeterProvider` 用 `View` 白名单仅留 4 个核心属性，并将默认 15～22 个分桶收敛为围绕 SLO 阈值的 8 个核心分桶 [[10]](https://opentelemetry.io/docs/specs/otel/metrics/sdk/)。
-3. **启用 SDK 基数硬上限（默认 2000）**：单 Instrument 突破 1999 条属性组合后，新组合自动坍缩进 `otel.metric.overflow="true"` 溢出序列，锁死单进程内存上限 [[10]](https://opentelemetry.io/docs/specs/otel/metrics/sdk/)。
+2. **用 OpenTelemetry `Views` 执行属性白名单裁剪与分桶收敛**：无需改动插桩库源码，在 `MeterProvider` 用 `View` 白名单仅留 4 个核心属性，并将默认 15～22 个分桶收敛为围绕 SLO 阈值的 8 个核心分桶 [[7]](https://opentelemetry.io/docs/specs/otel/metrics/sdk/)。
+3. **启用 SDK 基数硬上限（默认 2000）**：单 Instrument 突破 1999 条属性组合后，新组合自动坍缩进 `otel.metric.overflow="true"` 溢出序列，锁死单进程内存上限 [[7]](https://opentelemetry.io/docs/specs/otel/metrics/sdk/)。
 
 对照下图 `fig-05`，含 30 条注册路由的服务经路径归一化（`GET /orders/981723` → `/orders/:id`）、状态码前缀归类（`2xx`/`3xx`/`4xx`/`5xx` 四类）与 8 分桶裁剪后，单实例每种 HTTP 方法的直方图恒定为 $`30 \times 4 \times (8 + 1 + 2) = 1,320`$ 条序列。其中 8 个边界产生 9 个 `le` 桶，另有 `_sum` 与 `_count`，共砍掉 99% 以上动态噪声：
 
 ![SDK 路由收敛与 OTel Views 在进程内砍掉 99% 动态维](assets/07-cardinality-explosion/fig-05.svg)
 
-以下 Go 代码展示了在 `MeterProvider` 中装配白名单 `View` 与 2000 基数校验机制的标准写法 [[10]](https://opentelemetry.io/docs/specs/otel/metrics/sdk/)：
+以下 Go 代码展示了在 `MeterProvider` 中装配白名单 `View` 与 2000 基数校验机制的标准写法 [[7]](https://opentelemetry.io/docs/specs/otel/metrics/sdk/)：
 
 ```go
 // cmd/order-api/metrics.go —— 用 OTel View 锁定白名单属性与 8 个 SLO 核心延迟分桶
@@ -190,15 +190,15 @@ meterProvider := metric.NewMeterProvider(
 
 ### 3.2 第二道防线：抓取端 `metric_relabel_configs` 削峰与 `sample_limit` 原子回滚
 
-面对无法立刻改代码的存量服务与第三方 Exporter（如 `cAdvisor`），必须在 Prometheus / VMagent 抓取层或 OTel Collector 网关层部署无侵入拦截网 [[11]](https://prometheus.io/docs/prometheus/latest/configuration/configuration/) [[12]](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/processor/filterprocessor)。对照下图 `fig-06`，`scrape_config` 的执行顺序决定了防护效果 [[11]](https://prometheus.io/docs/prometheus/latest/configuration/configuration/)：
+面对无法立刻改代码的存量服务与第三方 Exporter（如 `cAdvisor`），必须在 Prometheus / VMagent 抓取层或 OTel Collector 网关层部署无侵入拦截网 [[8]](https://prometheus.io/docs/prometheus/latest/configuration/configuration/) [[17]](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/processor/filterprocessor)。对照下图 `fig-06`，`scrape_config` 的执行顺序决定了防护效果 [[8]](https://prometheus.io/docs/prometheus/latest/configuration/configuration/)：
 
 1. 拉取 `/metrics` 响应（如异常吐出 200,000 个样本）；
 2. **先跑 `metric_relabel_configs`**：用 `action: drop` 丢弃零查询调试指标，用 `action: labeldrop` 剥离 `container_id`、`uid` 等高抖动键；
-3. **后判 `sample_limit` 与 `label_limit`**：清洗后样本 ≤ 15,000 则正常入库；仍 > 15,000 则整批抓取事务原子回滚（零样本写入 Head），将该目标置 `up=0` 并触发告警 [[11]](https://prometheus.io/docs/prometheus/latest/configuration/configuration/)。
+3. **后判 `sample_limit` 与 `label_limit`**：清洗后样本 ≤ 15,000 则正常入库；仍 > 15,000 则整批抓取事务原子回滚（零样本写入 Head），将该目标置 `up=0` 并触发告警 [[8]](https://prometheus.io/docs/prometheus/latest/configuration/configuration/)。
 
 ![抓取端先由 Relabel 削峰，再靠 sample_limit 备用保障熔断](assets/07-cardinality-explosion/fig-06.svg)
 
-生产环境标准抓取防护配置与配套 OTel Collector `transform`/`filter` 规则如下 [[11]](https://prometheus.io/docs/prometheus/latest/configuration/configuration/) [[12]](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/processor/filterprocessor)：
+生产环境标准抓取防护配置与配套 OTel Collector `transform`/`filter` 规则如下 [[8]](https://prometheus.io/docs/prometheus/latest/configuration/configuration/) [[17]](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/processor/filterprocessor)：
 
 ```yaml
 # prometheus.yml —— 抓取层先 Relabel 清洗，再用四项硬门禁阻断毒丸 Pod
@@ -234,11 +234,11 @@ scrape_configs:
 
 ### 4.1 Mimir v2.14 与 VictoriaMetrics v1.106 四级配额：锁死单指标爆炸半径
 
-现代多租户 TSDB 在写入链路上分层设限：Grafana Mimir v2.14 的 `Distributor` 校验样本速率与标签（`ingestion_rate`、`max_label_names_per_series`），序列数上限 `max_global_series_per_user` / `max_global_series_per_metric` 由各 `Ingester` 按集群总量折算后执行。VictoriaMetrics v1.106 的 `-maxLabelsPerTimeseries` 在 `vminsert` 生效，`-storage.maxHourlySeries` 在每个 `vmstorage` 节点上对全部租户合计生效，合起来构成四级硬拦截 [[13]](https://grafana.com/docs/mimir/latest/configure/configuration-parameters/) [[15]](https://docs.victoriametrics.com/victoriametrics/single-server-victoriametrics/#cardinality-explorer)（见下图 `fig-07`）：
+现代多租户 TSDB 在写入链路上分层设限：Grafana Mimir v2.14 的 `Distributor` 校验样本速率与标签（`ingestion_rate`、`max_label_names_per_series`），序列数上限 `max_global_series_per_user` / `max_global_series_per_metric` 由各 `Ingester` 按集群总量折算后执行。VictoriaMetrics v1.106 的 `-maxLabelsPerTimeseries` 在 `vminsert` 生效，`-storage.maxHourlySeries` 在每个 `vmstorage` 节点上对全部租户合计生效，合起来构成四级硬拦截 [[9]](https://grafana.com/docs/mimir/latest/configure/configuration-parameters/) [[18]](https://docs.victoriametrics.com/victoriametrics/single-server-victoriametrics/#cardinality-explorer)（见下图 `fig-07`）：
 
 ![多租户 TSDB 用四级硬配额隔离流氓微服务爆炸半径](assets/07-cardinality-explosion/fig-07.svg)
 
-最关键的隔离阀是单指标硬限额 `max_global_series_per_metric: 50000` [[13]](https://grafana.com/docs/mimir/latest/configure/configuration-parameters/)。若只配租户总上限 `max_global_series_per_user: 1500000`，单个失控新埋点打满 1,500,000 配额后，同租户核心 SLO 指标的新序列也会被拒收（Mimir 对序列超限返回 HTTP 400，客户端不重试且直接丢弃）。加上 50,000 单指标限额即可单独冻结故障指标，保全其余 1,450,000 条配额。配合 VictoriaMetrics `-storage.maxHourlySeries=600000` 与 `-maxLabelsPerTimeseries=30` [[15]](https://docs.victoriametrics.com/victoriametrics/single-server-victoriametrics/#cardinality-explorer)，还能直接拦下 5 min 短命容器造成的 600,000 条/h 轮转洪峰。Mimir 热加载配额示例如下 [[13]](https://grafana.com/docs/mimir/latest/configure/configuration-parameters/)：
+最关键的隔离阀是单指标硬限额 `max_global_series_per_metric: 50000` [[9]](https://grafana.com/docs/mimir/latest/configure/configuration-parameters/)。若只配租户总上限 `max_global_series_per_user: 1500000`，单个失控新埋点打满 1,500,000 配额后，同租户核心 SLO 指标的新序列也会被拒收（Mimir 对序列超限返回 HTTP 400，客户端不重试且直接丢弃）。加上 50,000 单指标限额即可单独冻结故障指标，保全其余 1,450,000 条配额。配合 VictoriaMetrics `-storage.maxHourlySeries=600000` 与 `-maxLabelsPerTimeseries=30` [[18]](https://docs.victoriametrics.com/victoriametrics/single-server-victoriametrics/#cardinality-explorer)，还能直接拦下 5 min 短命容器造成的 600,000 条/h 轮转洪峰。Mimir 热加载配额示例如下 [[9]](https://grafana.com/docs/mimir/latest/configure/configuration-parameters/)：
 
 ```yaml
 # mimir-runtime-limits.yaml —— 按租户分级热更新基数护栏
@@ -254,7 +254,7 @@ overrides:
 
 ### 4.2 自适应指标预聚合（Adaptive Metrics）：四层叠加后序列较基线削减 72%
 
-Grafana Adaptive Metrics 按仪表盘、告警、Recording Rule 与查询的实际使用情况，把指标分成未使用、部分使用和在用三类，并对未使用指标中贡献基数最多的维度给出聚合建议 [[16]](https://grafana.com/docs/grafana-cloud/observe-and-act/adaptive-telemetry/adaptive-metrics/) （例如大盘只查 `sum by (service, http_route)`，底层却存着 40 个 `pod` × 12 种状态码明细）。结合 Mimir `/prometheus/api/v1/cardinality/label_names` [[14]](https://grafana.com/docs/mimir/latest/references/http-api/#cardinality-analysis) 或 VictoriaMetrics Cardinality Explorer [[15]](https://docs.victoriametrics.com/victoriametrics/single-server-victoriametrics/#cardinality-explorer) 比对查询审计日志，即可在写入网关开启自适应流式预聚合 [[16]](https://grafana.com/docs/grafana-cloud/observe-and-act/adaptive-telemetry/adaptive-metrics/) [[19]](https://web.archive.org/web/20220714165559/https://eng.uber.com/m3/)，入库前流式剥离未引用维度。
+Grafana Adaptive Metrics 按仪表盘、告警、Recording Rule 与查询的实际使用情况，把指标分成未使用、部分使用和在用三类，并对未使用指标中贡献基数最多的维度给出聚合建议 [[10]](https://grafana.com/docs/grafana-cloud/observe-and-act/adaptive-telemetry/adaptive-metrics/) （例如大盘只查 `sum by (service, http_route)`，底层却存着 40 个 `pod` × 12 种状态码明细）。结合 Mimir `/prometheus/api/v1/cardinality/label_names` [[19]](https://grafana.com/docs/mimir/latest/references/http-api/#cardinality-analysis) 或 VictoriaMetrics Cardinality Explorer [[18]](https://docs.victoriametrics.com/victoriametrics/single-server-victoriametrics/#cardinality-explorer) 比对查询审计日志，即可在写入网关开启自适应流式预聚合 [[10]](https://grafana.com/docs/grafana-cloud/observe-and-act/adaptive-telemetry/adaptive-metrics/) [[20]](https://web.archive.org/web/20220714165559/https://eng.uber.com/m3/)，入库前流式剥离未引用维度。
 
 对照下图 `fig-08`，第 1 章的 50 服务集群裸埋点达 1,320 万条、稳态 37.77 GiB，`50%/h` 发布峰值 75.53 GiB 会突破 64 GiB 节点上限触发 OOM。经四层治理后，SDK 收敛压至 24.03 / 48.07 GiB（840 万条），抓取重写压至 17.17 / 34.33 GiB（600 万条），网关配额压至 14.88 / 29.75 GiB（520 万条）。最终自适应聚合较基线削减 72% 至 369.6 万条（3,696,000 条），稳态内存降至 10.57 GiB（`arith.py` 精确值 10.574 GiB），发布峰值降至 21.15 GiB。
 
@@ -268,19 +268,19 @@ Grafana Adaptive Metrics 按仪表盘、告警、Recording Rule 与查询的实�
 
 ### 5.1 第四道防线：`TSDB 标签` × `Histogram Exemplar` × `列式日志/链路` 分流
 
-对照下图 `fig-09`，三类引擎各司其职 [[4]](https://prometheus.io/docs/practices/naming/) [[17]](https://github.com/prometheus/OpenMetrics/blob/main/specification/OpenMetrics.md)：
+对照下图 `fig-09`，三类引擎各司其职 [[5]](https://prometheus.io/docs/practices/naming/) [[11]](https://github.com/prometheus/OpenMetrics/blob/main/specification/OpenMetrics.md)：
 
 1. **TSDB 时序标签（单维 ≤ 100～1,000）**：仅存 `service`、`zone`、`status_class` 等有界维度，以 3072～`4096 B/序列` 常驻堆换取毫秒级 `O(1)` 烧钱率评估。
-2. **OpenMetrics Histogram Exemplar（承载 $`10^{12}`$ 级 `trace_id`，零倒排膨胀）**：直方图更新 `le` 桶时附带采样锚点（规范限制标签总长 ≤ 128 字符）[[17]](https://github.com/prometheus/OpenMetrics/blob/main/specification/OpenMetrics.md)。锚点存于独立定长环形缓冲区（如 100,000 槽），不进 `memSeries` 与 `MemPostings`，支持从 P99 毛刺 `O(1)` 一跳打开慢 Trace（见 [OBS-15](./15-exemplars-signal-correlation.md)）。
+2. **OpenMetrics Histogram Exemplar（承载 $`10^{12}`$ 级 `trace_id`，零倒排膨胀）**：直方图更新 `le` 桶时附带采样锚点（规范限制标签总长 ≤ 128 字符）[[11]](https://github.com/prometheus/OpenMetrics/blob/main/specification/OpenMetrics.md)。锚点存于独立定长环形缓冲区（如 100,000 槽），不进 `memSeries` 与 `MemPostings`，支持从 P99 毛刺 `O(1)` 一跳打开慢 Trace（见 [OBS-15](./15-exemplars-signal-correlation.md)）。
 3. **列式日志与链路库（承载 $`10^8`$～$`10^{10}`$ 级 `user_id` / `container_id`）**：ClickHouse、Loki 与 Tempo 采用 ZSTD 列存落盘加稀疏主键与 Bloom 跳块索引（见 [OBS-11](./11-columnar-log-engines.md)），亿级 `user_id` 常驻内存近乎为零，秒级完成单户下钻。
 
 ![高基数维度按基数规模分流至指标、Exemplar 与列式日志](assets/07-cardinality-explosion/fig-09.svg)
 
 ### 5.2 高基数与遥测过载公开案例复盘
 
-- **【厂商公告】Kubernetes 系统组件指标基数校验机制** [[22]](https://kubernetes.io/docs/concepts/cluster-administration/system-metrics/)：Kubernetes 官方文档写明，带无界维度的指标会让被插桩组件出现内存问题。SIG Instrumentation 为此提供指标稳定性分级与 `--allow-metric-labels`（或 `--allow-metric-labels-manifest`）按指标配置标签值白名单，白名单外的取值记为 `unexpected`，并计入 `cardinality_enforcement_unexpected_categorizations_total` [[22]](https://kubernetes.io/docs/concepts/cluster-administration/system-metrics/)。
-- **【公开事故】Cloudflare 2023 年 11 月 2 日控制面与分析系统级联故障** [[21]](https://blog.cloudflare.com/post-mortem-on-cloudflare-control-plane-and-analytics-outage/)：俄勒冈 `PDX-04` 设施掉电导致单中心 `Kafka` / `ClickHouse` 分析集群离线。控制面切流至灾备站后遭遇重试洪峰（需紧急启用 API 限流），且高可用集群中部分服务依赖仅部署在 `PDX-04` 的 Kafka 与 ClickHouse。控制面大部分于 11 月 2 日 17:57 UTC 在欧洲灾备站恢复，原始日志等服务至 11 月 4 日 04:25 UTC 才全部恢复 [[21]](https://blog.cloudflare.com/post-mortem-on-cloudflare-control-plane-and-analytics-outage/)（独立元监控见 [OBS-05](./05-meta-monitoring-plane.md)）。
-- **【公开事故】Uber M3 摄入时聚合（2018 年工程博客）** [[19]](https://web.archive.org/web/20220714165559/https://eng.uber.com/m3/)：Uber 2018 年公开介绍，M3 当时存有超过 66 亿条时间序列，每秒聚合 5 亿个指标、只把约 2,000 万个聚合结果写入 M3DB；它按 rollup 规则在摄入时跨维度聚合，而不是等查询时再聚合 [[19]](https://web.archive.org/web/20220714165559/https://eng.uber.com/m3/)。
+- **【厂商公告】Kubernetes 系统组件指标基数校验机制** [[21]](https://kubernetes.io/docs/concepts/cluster-administration/system-metrics/)：Kubernetes 官方文档写明，带无界维度的指标会让被插桩组件出现内存问题。SIG Instrumentation 为此提供指标稳定性分级与 `--allow-metric-labels`（或 `--allow-metric-labels-manifest`）按指标配置标签值白名单，白名单外的取值记为 `unexpected`，并计入 `cardinality_enforcement_unexpected_categorizations_total` [[21]](https://kubernetes.io/docs/concepts/cluster-administration/system-metrics/)。
+- **【公开事故】Cloudflare 2023 年 11 月 2 日控制面与分析系统级联故障** [[22]](https://blog.cloudflare.com/post-mortem-on-cloudflare-control-plane-and-analytics-outage/)：俄勒冈 `PDX-04` 设施掉电导致单中心 `Kafka` / `ClickHouse` 分析集群离线。控制面切流至灾备站后遭遇重试洪峰（需紧急启用 API 限流），且高可用集群中部分服务依赖仅部署在 `PDX-04` 的 Kafka 与 ClickHouse。控制面大部分于 11 月 2 日 17:57 UTC 在欧洲灾备站恢复，原始日志等服务至 11 月 4 日 04:25 UTC 才全部恢复 [[22]](https://blog.cloudflare.com/post-mortem-on-cloudflare-control-plane-and-analytics-outage/)（独立元监控见 [OBS-05](./05-meta-monitoring-plane.md)）。
+- **【公开事故】Uber M3 摄入时聚合（2018 年工程博客）** [[20]](https://web.archive.org/web/20220714165559/https://eng.uber.com/m3/)：Uber 2018 年公开介绍，M3 当时存有超过 66 亿条时间序列，每秒聚合 5 亿个指标、只把约 2,000 万个聚合结果写入 M3DB；它按 rollup 规则在摄入时跨维度聚合，而不是等查询时再聚合 [[20]](https://web.archive.org/web/20220714165559/https://eng.uber.com/m3/)。
 
 ---
 
@@ -288,18 +288,18 @@ Grafana Adaptive Metrics 按仪表盘、告警、Recording Rule 与查询的实�
 
 线上收到 `PrometheusTSDBHeadSeriesHigh`、Mimir Ingester 内存超 80% 或写入报 `HTTP 429` 时，按以下 12 步量化清单执行诊断与止血：
 
-- [ ] **1. 调取 `/api/v1/status/tsdb` 定位 Top-10 罪魁指标与高基数标签**：执行 `curl -s http://localhost:9090/api/v1/status/tsdb | jq '.data | {topMetrics: .seriesCountByMetricName[:10], topLabels: .labelValueCountByLabelName[:10], topMemLabels: .memoryInBytesByLabelName[:10]}'` [[18]](https://prometheus.io/docs/prometheus/latest/querying/api/#tsdb-stats)。判据：单指标序列 > 100,000 或非实例标签唯一值 > 5,000 即为泄漏源（严禁对过载实例跑 `{__name__=~".+"}` 全表扫描）。
+- [ ] **1. 调取 `/api/v1/status/tsdb` 定位 Top-10 罪魁指标与高基数标签**：执行 `curl -s http://localhost:9090/api/v1/status/tsdb | jq '.data | {topMetrics: .seriesCountByMetricName[:10], topLabels: .labelValueCountByLabelName[:10], topMemLabels: .memoryInBytesByLabelName[:10]}'` [[23]](https://prometheus.io/docs/prometheus/latest/querying/api/#tsdb-stats)。判据：单指标序列 > 100,000 或非实例标签唯一值 > 5,000 即为泄漏源（严禁对过载实例跑 `{__name__=~".+"}` 全表扫描）。
 - [ ] **2. 区分「静态笛卡尔积爆炸」与「动态 Series Churn 抖动」**：查询 `rate(prometheus_tsdb_head_series_created_total[5m])` 与 `prometheus_tsdb_head_series / sum(scrape_samples_post_metric_relabeling)`。判据：新建速率 `> 2,000 series/s` 或驻留/抓取样本比 > 3.0，判定为短命 Pod 轮转（如 5 min CronJob）或动态 URL 注入。
 - [ ] **3. 定位吐出海量样本的「异常载荷 Target」**：执行 `topk(10, scrape_samples_post_metric_relabeling)` 与 `topk(10, scrape_series_added)`。判据：单目标样本 > 15,000 或单次新增序列 > 500，立即定位 `job`/`instance` 回滚或下发 Relabel 止血。
-- [ ] **4. 紧急下发 `metric_relabel_configs` 热加载止血**：对失控指标配置 `action: labeldrop` 或 `action: drop`，执行 `curl -X POST http://localhost:9090/-/reload` [[11]](https://prometheus.io/docs/prometheus/latest/configuration/configuration/)。判据：60 s 内 `rate(prometheus_tsdb_head_series_created_total[1m])` 降至 `< 100 series/s`（已驻留死序列待下次 2h 切块后释放）。
+- [ ] **4. 紧急下发 `metric_relabel_configs` 热加载止血**：对失控指标配置 `action: labeldrop` 或 `action: drop`，执行 `curl -X POST http://localhost:9090/-/reload` [[8]](https://prometheus.io/docs/prometheus/latest/configuration/configuration/)。判据：60 s 内 `rate(prometheus_tsdb_head_series_created_total[1m])` 降至 `< 100 series/s`（已驻留死序列待下次 2h 切块后释放）。
 - [ ] **5. 巡检抓取任务 `sample_limit` 与 `label_limit` 覆盖率**：扫描全部 `scrape_configs` 与 `ServiceMonitor`。判据：覆盖率达 100%（常规服务 `sample_limit` 10,000～15,000，核心网关审批上限 50,000），`label_limit` 设 30，`label_value_length_limit` 设 512。
-- [ ] **6. 核查 HTTP / RPC 路由归一化与 404 备用保障桶**：调用 `/api/v1/label/http_route/values` 统计唯一值 [[9]](https://opentelemetry.io/docs/specs/semconv/http/http-metrics/)。判据：单服务路由基数 `≤ 注册路由数 + 2`（常 < 200），禁现 `/orders/981723` 数字片段；未命中 404 统一收敛至 `UNMATCHED`。
-- [ ] **7. 审计 OpenTelemetry SDK `Views` 与溢出告警**：查询 `sum by (service_name) ({otel_metric_overflow="true"})` [[10]](https://opentelemetry.io/docs/specs/otel/metrics/sdk/)。判据：溢出序列数恒为 0；大于 0 说明突破默认 2000 组合上限，须用 `View` 白名单裁剪冗余属性。
+- [ ] **6. 核查 HTTP / RPC 路由归一化与 404 备用保障桶**：调用 `/api/v1/label/http_route/values` 统计唯一值 [[6]](https://opentelemetry.io/docs/specs/semconv/http/http-metrics/)。判据：单服务路由基数 `≤ 注册路由数 + 2`（常 < 200），禁现 `/orders/981723` 数字片段；未命中 404 统一收敛至 `UNMATCHED`。
+- [ ] **7. 审计 OpenTelemetry SDK `Views` 与溢出告警**：查询 `sum by (service_name) ({otel_metric_overflow="true"})` [[7]](https://opentelemetry.io/docs/specs/otel/metrics/sdk/)。判据：溢出序列数恒为 0；大于 0 说明突破默认 2000 组合上限，须用 `View` 白名单裁剪冗余属性。
 - [ ] **8. 治理短命 `CronJob` 与 CI Pod 的 25x Churn**：核查高 Churn 命名空间标签。判据：生命周期 < 30 min 的批任务严禁携带随机 `pod`、`pod_ip`、`container_id` 入库，必须在采集端 `labeldrop` 随机后缀或经流式聚合网关合并。
-- [ ] **9. 校准 Mimir / VictoriaMetrics 四级多租户硬配额**：核验 `max_global_series_per_user`（1,500,000）、`max_global_series_per_metric`（50,000）与 `-storage.maxHourlySeries`（600,000）[[13]](https://grafana.com/docs/mimir/latest/configure/configuration-parameters/) [[15]](https://docs.victoriametrics.com/victoriametrics/single-server-victoriametrics/#cardinality-explorer)。判据：监控 `cortex_discarded_samples_total`，单指标触顶时确保同租户核心 SLO 指标 0 丢包。
-- [ ] **10. 破解 WAL 回放 `OOMKilled` 重启死循环**：TSDB 吃进 `10^8` 异常载荷序列陷入启动回放死锁时 [[3]](https://prometheus.io/docs/prometheus/latest/storage/)。判据与处置：严禁全删 `data/`。优先临时将 `memory.limits` 扩 2x 并配 `GOMEMLIMIT`（85% 上限）撑过回放切块；无余量则隔离备份最末几个异常载荷 `wal/` 段后再拉起。
-- [ ] **11. 周期性清退 30 天零查询僵尸序列**：每月比对 Cardinality Analysis API [[14]](https://grafana.com/docs/mimir/latest/references/http-api/#cardinality-analysis) 与查询审计日志。判据：零查询序列占比压至 < 20%；启用自适应流式预聚合或 Native Histogram 回收零查询维度占用的 Head 内存（第 4 章算例四层叠加后序列较基线降 72%）[[16]](https://grafana.com/docs/grafana-cloud/observe-and-act/adaptive-telemetry/adaptive-metrics/)。
-- [ ] **12. 验证高维字段向 Exemplar 与列式日志分流**：扫描标签名正则 `user_id|uid|order_id|trace_id|span_id|email|ip`。判据：TSDB 标签检出数为 0；核验 `prometheus_tsdb_exemplar_exemplars_appended_total` 持续增长（标签 ≤ 128 字符 [[17]](https://github.com/prometheus/OpenMetrics/blob/main/specification/OpenMetrics.md)），从告警跳入慢 Trace 耗时 < 5 s。
+- [ ] **9. 校准 Mimir / VictoriaMetrics 四级多租户硬配额**：核验 `max_global_series_per_user`（1,500,000）、`max_global_series_per_metric`（50,000）与 `-storage.maxHourlySeries`（600,000）[[9]](https://grafana.com/docs/mimir/latest/configure/configuration-parameters/) [[18]](https://docs.victoriametrics.com/victoriametrics/single-server-victoriametrics/#cardinality-explorer)。判据：监控 `cortex_discarded_samples_total`，单指标触顶时确保同租户核心 SLO 指标 0 丢包。
+- [ ] **10. 破解 WAL 回放 `OOMKilled` 重启死循环**：TSDB 吃进 `10^8` 异常载荷序列陷入启动回放死锁时 [[13]](https://prometheus.io/docs/prometheus/latest/storage/)。判据与处置：严禁全删 `data/`。优先临时将 `memory.limits` 扩 2x 并配 `GOMEMLIMIT`（85% 上限）撑过回放切块；无余量则隔离备份最末几个异常载荷 `wal/` 段后再拉起。
+- [ ] **11. 周期性清退 30 天零查询僵尸序列**：每月比对 Cardinality Analysis API [[19]](https://grafana.com/docs/mimir/latest/references/http-api/#cardinality-analysis) 与查询审计日志。判据：零查询序列占比压至 < 20%；启用自适应流式预聚合或 Native Histogram 回收零查询维度占用的 Head 内存（第 4 章算例四层叠加后序列较基线降 72%）[[10]](https://grafana.com/docs/grafana-cloud/observe-and-act/adaptive-telemetry/adaptive-metrics/)。
+- [ ] **12. 验证高维字段向 Exemplar 与列式日志分流**：扫描标签名正则 `user_id|uid|order_id|trace_id|span_id|email|ip`。判据：TSDB 标签检出数为 0；核验 `prometheus_tsdb_exemplar_exemplars_appended_total` 持续增长（标签 ≤ 128 字符 [[11]](https://github.com/prometheus/OpenMetrics/blob/main/specification/OpenMetrics.md)），从告警跳入慢 Trace 耗时 < 5 s。
 
 ## 延伸阅读
 
@@ -316,47 +316,47 @@ Grafana Adaptive Metrics 按仪表盘、告警、Recording Rule 与查询的实�
 
 [2] Fabian Reinartz. Writing a Time Series Database from Scratch (2017) [https://web.archive.org/web/20220205173824/https://fabxc.org/tsdb/](https://web.archive.org/web/20220205173824/https://fabxc.org/tsdb/)
 
-[3] Prometheus Authors. Prometheus Documentation — Local Storage, In-Memory Head Block & Operational Aspects (2024) [https://prometheus.io/docs/prometheus/latest/storage/](https://prometheus.io/docs/prometheus/latest/storage/)
+[3] Ganesh Vernekar. Prometheus TSDB (Part 1): The Head Block (2020) [https://ganeshvernekar.com/blog/prometheus-tsdb-the-head-block/](https://ganeshvernekar.com/blog/prometheus-tsdb-the-head-block/)
 
-[4] Prometheus Authors. Metric and Label Naming Best Practices — Cardinality and Label Usage Guidelines (2024) [https://prometheus.io/docs/practices/naming/](https://prometheus.io/docs/practices/naming/)
+[4] Brian Brazil. How much RAM does Prometheus 2.x need for cardinality and ingestion? Robust Perception (2019) [https://www.robustperception.io/how-much-ram-does-prometheus-2-x-need-for-cardinality-and-ingestion/](https://www.robustperception.io/how-much-ram-does-prometheus-2-x-need-for-cardinality-and-ingestion/)
 
-[5] Ganesh Vernekar. Prometheus TSDB (Part 1): The Head Block (2020) [https://ganeshvernekar.com/blog/prometheus-tsdb-the-head-block/](https://ganeshvernekar.com/blog/prometheus-tsdb-the-head-block/)
+[5] Prometheus Authors. Metric and Label Naming Best Practices — Cardinality and Label Usage Guidelines (2024) [https://prometheus.io/docs/practices/naming/](https://prometheus.io/docs/practices/naming/)
 
-[6] Ganesh Vernekar. Prometheus TSDB (Part 5): Queries (2021) [https://ganeshvernekar.com/blog/prometheus-tsdb-queries/](https://ganeshvernekar.com/blog/prometheus-tsdb-queries/)
+[6] OpenTelemetry Authors. Semantic Conventions for HTTP Client and Server Metrics — Low-Cardinality `http.route` Requirement (v1.27+) (2024) [https://opentelemetry.io/docs/specs/semconv/http/http-metrics/](https://opentelemetry.io/docs/specs/semconv/http/http-metrics/)
 
-[7] Ganesh Vernekar. Prometheus TSDB (Part 6): Compaction and Retention (2021) [https://ganeshvernekar.com/blog/prometheus-tsdb-compaction-and-retention/](https://ganeshvernekar.com/blog/prometheus-tsdb-compaction-and-retention/)
+[7] OpenTelemetry Authors. OpenTelemetry Metrics SDK Specification — Views, Attribute Filtering, and Stream Cardinality Limits (2024) [https://opentelemetry.io/docs/specs/otel/metrics/sdk/](https://opentelemetry.io/docs/specs/otel/metrics/sdk/)
 
-[8] Colin Adams, Luis Alonso, Benjamin Atkin, John Banning, Sumeer Bhola, Rick Buskens et al. Monarch: Google's Planet-Scale In-Memory Time Series Database. Proceedings of the VLDB Endowment, Vol. 13, No. 12 (2020) [https://www.vldb.org/pvldb/vol13/p3181-adams.pdf](https://www.vldb.org/pvldb/vol13/p3181-adams.pdf)
+[8] Prometheus Authors. Prometheus Configuration — `scrape_config` (`sample_limit`, `label_limit`) and `metric_relabel_configs` (2024) [https://prometheus.io/docs/prometheus/latest/configuration/configuration/](https://prometheus.io/docs/prometheus/latest/configuration/configuration/)
 
-[9] OpenTelemetry Authors. Semantic Conventions for HTTP Client and Server Metrics — Low-Cardinality `http.route` Requirement (v1.27+) (2024) [https://opentelemetry.io/docs/specs/semconv/http/http-metrics/](https://opentelemetry.io/docs/specs/semconv/http/http-metrics/)
+[9] Grafana Labs. Grafana Mimir Configuration Parameters — Per-Tenant Limits (`max_global_series_per_user` & `max_global_series_per_metric`) (2024) [https://grafana.com/docs/mimir/latest/configure/configuration-parameters/](https://grafana.com/docs/mimir/latest/configure/configuration-parameters/)
 
-[10] OpenTelemetry Authors. OpenTelemetry Metrics SDK Specification — Views, Attribute Filtering, and Stream Cardinality Limits (2024) [https://opentelemetry.io/docs/specs/otel/metrics/sdk/](https://opentelemetry.io/docs/specs/otel/metrics/sdk/)
+[10] Grafana Labs. Grafana Adaptive Metrics — Aggregating Unused and High-Cardinality Time Series (2024) [https://grafana.com/docs/grafana-cloud/observe-and-act/adaptive-telemetry/adaptive-metrics/](https://grafana.com/docs/grafana-cloud/observe-and-act/adaptive-telemetry/adaptive-metrics/)
 
-[11] Prometheus Authors. Prometheus Configuration — `scrape_config` (`sample_limit`, `label_limit`) and `metric_relabel_configs` (2024) [https://prometheus.io/docs/prometheus/latest/configuration/configuration/](https://prometheus.io/docs/prometheus/latest/configuration/configuration/)
+[11] Richard Hartmann et al. OpenMetrics Specification v1.0 — Exemplars Format and 128-Rune Length Constraint (CNCF) (2022) [https://github.com/prometheus/OpenMetrics/blob/main/specification/OpenMetrics.md](https://github.com/prometheus/OpenMetrics/blob/main/specification/OpenMetrics.md)
 
-[12] OpenTelemetry Collector Authors. Filter Processor & Transform Processor Documentation for OTTL Metric Filtering (2024) [https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/processor/filterprocessor](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/processor/filterprocessor)
+[12] Ganesh Vernekar. Prometheus TSDB (Part 5): Queries (2021) [https://ganeshvernekar.com/blog/prometheus-tsdb-queries/](https://ganeshvernekar.com/blog/prometheus-tsdb-queries/)
 
-[13] Grafana Labs. Grafana Mimir Configuration Parameters — Per-Tenant Limits (`max_global_series_per_user` & `max_global_series_per_metric`) (2024) [https://grafana.com/docs/mimir/latest/configure/configuration-parameters/](https://grafana.com/docs/mimir/latest/configure/configuration-parameters/)
+[13] Prometheus Authors. Prometheus Documentation — Local Storage, In-Memory Head Block & Operational Aspects (2024) [https://prometheus.io/docs/prometheus/latest/storage/](https://prometheus.io/docs/prometheus/latest/storage/)
 
-[14] Grafana Labs. Grafana Mimir Cardinality Analysis HTTP API (`label_names` & `label_values`) (2024) [https://grafana.com/docs/mimir/latest/references/http-api/#cardinality-analysis](https://grafana.com/docs/mimir/latest/references/http-api/#cardinality-analysis)
+[14] Mary Sitzenstatter. What are cardinality spikes and why do they matter? Grafana Labs Blog (2022) [https://grafana.com/blog/what-are-cardinality-spikes-and-why-do-they-matter/](https://grafana.com/blog/what-are-cardinality-spikes-and-why-do-they-matter/)
 
-[15] VictoriaMetrics Authors. VictoriaMetrics Cardinality Explorer & Series Limiter (`-storage.maxHourlySeries` & `-maxLabelsPerTimeseries`) (2024) [https://docs.victoriametrics.com/victoriametrics/single-server-victoriametrics/#cardinality-explorer](https://docs.victoriametrics.com/victoriametrics/single-server-victoriametrics/#cardinality-explorer)
+[15] Colin Adams, Luis Alonso, Benjamin Atkin, John Banning, Sumeer Bhola, Rick Buskens et al. Monarch: Google's Planet-Scale In-Memory Time Series Database. Proceedings of the VLDB Endowment, Vol. 13, No. 12 (2020) [https://www.vldb.org/pvldb/vol13/p3181-adams.pdf](https://www.vldb.org/pvldb/vol13/p3181-adams.pdf)
 
-[16] Grafana Labs. Grafana Adaptive Metrics — Aggregating Unused and High-Cardinality Time Series (2024) [https://grafana.com/docs/grafana-cloud/observe-and-act/adaptive-telemetry/adaptive-metrics/](https://grafana.com/docs/grafana-cloud/observe-and-act/adaptive-telemetry/adaptive-metrics/)
+[16] Ganesh Vernekar. Prometheus TSDB (Part 6): Compaction and Retention (2021) [https://ganeshvernekar.com/blog/prometheus-tsdb-compaction-and-retention/](https://ganeshvernekar.com/blog/prometheus-tsdb-compaction-and-retention/)
 
-[17] Richard Hartmann et al. OpenMetrics Specification v1.0 — Exemplars Format and 128-Rune Length Constraint (CNCF) (2022) [https://github.com/prometheus/OpenMetrics/blob/main/specification/OpenMetrics.md](https://github.com/prometheus/OpenMetrics/blob/main/specification/OpenMetrics.md)
+[17] OpenTelemetry Collector Authors. Filter Processor & Transform Processor Documentation for OTTL Metric Filtering (2024) [https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/processor/filterprocessor](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/processor/filterprocessor)
 
-[18] Prometheus Authors. Prometheus HTTP Querying API — TSDB Stats (`/api/v1/status/tsdb`) (2024) [https://prometheus.io/docs/prometheus/latest/querying/api/#tsdb-stats](https://prometheus.io/docs/prometheus/latest/querying/api/#tsdb-stats)
+[18] VictoriaMetrics Authors. VictoriaMetrics Cardinality Explorer & Series Limiter (`-storage.maxHourlySeries` & `-maxLabelsPerTimeseries`) (2024) [https://docs.victoriametrics.com/victoriametrics/single-server-victoriametrics/#cardinality-explorer](https://docs.victoriametrics.com/victoriametrics/single-server-victoriametrics/#cardinality-explorer)
 
-[19] Rob Skillington. M3: Uber's Open Source, Large-scale Metrics Platform for Prometheus. Uber Engineering Blog (2018) [https://web.archive.org/web/20220714165559/https://eng.uber.com/m3/](https://web.archive.org/web/20220714165559/https://eng.uber.com/m3/)
+[19] Grafana Labs. Grafana Mimir Cardinality Analysis HTTP API (`label_names` & `label_values`) (2024) [https://grafana.com/docs/mimir/latest/references/http-api/#cardinality-analysis](https://grafana.com/docs/mimir/latest/references/http-api/#cardinality-analysis)
 
-[20] Mary Sitzenstatter. What are cardinality spikes and why do they matter? Grafana Labs Blog (2022) [https://grafana.com/blog/what-are-cardinality-spikes-and-why-do-they-matter/](https://grafana.com/blog/what-are-cardinality-spikes-and-why-do-they-matter/)
+[20] Rob Skillington. M3: Uber's Open Source, Large-scale Metrics Platform for Prometheus. Uber Engineering Blog (2018) [https://web.archive.org/web/20220714165559/https://eng.uber.com/m3/](https://web.archive.org/web/20220714165559/https://eng.uber.com/m3/)
 
-[21] Cloudflare Engineering. Post-Mortem on Cloudflare Control Plane and Analytics Outage on November 2, 2023 (2023) [https://blog.cloudflare.com/post-mortem-on-cloudflare-control-plane-and-analytics-outage/](https://blog.cloudflare.com/post-mortem-on-cloudflare-control-plane-and-analytics-outage/)
+[21] Kubernetes Authors. Metrics For Kubernetes System Components — Metric cardinality enforcement (`--allow-metric-labels`) [https://kubernetes.io/docs/concepts/cluster-administration/system-metrics/](https://kubernetes.io/docs/concepts/cluster-administration/system-metrics/)
 
-[22] Kubernetes Authors. Metrics For Kubernetes System Components — Metric cardinality enforcement (`--allow-metric-labels`) [https://kubernetes.io/docs/concepts/cluster-administration/system-metrics/](https://kubernetes.io/docs/concepts/cluster-administration/system-metrics/)
+[22] Cloudflare Engineering. Post-Mortem on Cloudflare Control Plane and Analytics Outage on November 2, 2023 (2023) [https://blog.cloudflare.com/post-mortem-on-cloudflare-control-plane-and-analytics-outage/](https://blog.cloudflare.com/post-mortem-on-cloudflare-control-plane-and-analytics-outage/)
 
-[23] Brian Brazil. How much RAM does Prometheus 2.x need for cardinality and ingestion? Robust Perception (2019) [https://www.robustperception.io/how-much-ram-does-prometheus-2-x-need-for-cardinality-and-ingestion/](https://www.robustperception.io/how-much-ram-does-prometheus-2-x-need-for-cardinality-and-ingestion/)
+[23] Prometheus Authors. Prometheus HTTP Querying API — TSDB Stats (`/api/v1/status/tsdb`) (2024) [https://prometheus.io/docs/prometheus/latest/querying/api/#tsdb-stats](https://prometheus.io/docs/prometheus/latest/querying/api/#tsdb-stats)
 
 ---
 

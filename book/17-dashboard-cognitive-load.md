@@ -4,9 +4,9 @@
 
 ## 核心结论
 
-- **人的短时记忆容量约 4 个组块（Cowan 给出 `3～5`），本文据此建议 `L0` 指挥视图控制在 ≤ 6 张面板并在 15 s 内回答「是否真故障、谁受损」** [[1]](https://doi.org/10.1201/9781420038194) [[4]](https://doi.org/10.1017/S0140525X01003922) [[7]](https://sre.google/workbook/alerting-on-slos/)。按第 1 章示意模型，单页平铺 80 张面板会把首跳定界拉长至约 200 s。收敛为 `L0 (≤ 6 张)` → `L1 (≤ 12 张)` → `L2 (≤ 18 张)` 并用 URL 参数透传 `region`、`cell` 与时间窗 `[from, to]` 后，首跳压至 11 s，3 跳（90 s 内）直达阻塞源。
-- **窗口平滑与坐标失真是隐蔽的「虚高绿灯 / 误报红灯」成因** [[13]](https://www.edwardtufte.com/book/the-visual-display-of-quantitative-information/) [[15]](https://grafana.com/docs/grafana/latest/datasources/prometheus/query-editor/) [[16]](https://prometheus.io/docs/prometheus/latest/querying/basics/)。持续 5 min 的 100.0% 全量报错在 `rate([1h])` 或低像素 `maxDataPoints` 下会被稀释为 8.3%（约 8%）并拖尾 60 min；非零自动缩放轴则将 0.01% 微噪撑满 100% 画布。吞吐与饱和度面板应锁定 `min = 0` 并常驻容量红线，禁用延迟堆叠图与双 Y 轴。
-- **视觉编码须遵循色盲安全双通道冗余，生产看板全部纳入 `Dashboards-as-Code` 只读同步与 90 天僵尸清退** [[18]](https://jfly.uni-koeln.de/color/) [[20]](https://perses.dev/docs/perses/latest/dac/cue/) [[21]](https://grafana.github.io/grafonnet/index.html)。采用 Okabe-Ito 蓝（`#0072B2`）橙（`#D55E00`）色板叠加阈值虚线与符号前缀，可减少红绿色觉异常（白种人男性约 8%、亚裔男性约 5%）值班员的误读；每张图默认注入发布与开关竖线标注（见 [OBS-16](./16-change-aware-triage.md)）。
+- **人的短时记忆容量约 4 个组块（Cowan 给出 `3～5`），本文据此建议 `L0` 指挥视图控制在 ≤ 6 张面板并在 15 s 内回答「是否真故障、谁受损」** [[1]](https://doi.org/10.1201/9781420038194) [[2]](https://doi.org/10.1017/S0140525X01003922) [[3]](https://sre.google/workbook/alerting-on-slos/)。按第 1 章示意模型，单页平铺 80 张面板会把首跳定界拉长至约 200 s。收敛为 `L0 (≤ 6 张)` → `L1 (≤ 12 张)` → `L2 (≤ 18 张)` 并用 URL 参数透传 `region`、`cell` 与时间窗 `[from, to]` 后，首跳压至 11 s，3 跳（90 s 内）直达阻塞源。
+- **窗口平滑与坐标失真是隐蔽的「虚高绿灯 / 误报红灯」成因** [[4]](https://www.edwardtufte.com/book/the-visual-display-of-quantitative-information/) [[5]](https://grafana.com/docs/grafana/latest/datasources/prometheus/query-editor/) [[6]](https://prometheus.io/docs/prometheus/latest/querying/basics/)。持续 5 min 的 100.0% 全量报错在 `rate([1h])` 或低像素 `maxDataPoints` 下会被稀释为 8.3%（约 8%）并拖尾 60 min；非零自动缩放轴则将 0.01% 微噪撑满 100% 画布。吞吐与饱和度面板应锁定 `min = 0` 并常驻容量红线，禁用延迟堆叠图与双 Y 轴。
+- **视觉编码须遵循色盲安全双通道冗余，生产看板全部纳入 `Dashboards-as-Code` 只读同步与 90 天僵尸清退** [[7]](https://jfly.uni-koeln.de/color/) [[8]](https://perses.dev/docs/perses/latest/dac/cue/) [[9]](https://grafana.github.io/grafonnet/index.html)。采用 Okabe-Ito 蓝（`#0072B2`）橙（`#D55E00`）色板叠加阈值虚线与符号前缀，可减少红绿色觉异常（白种人男性约 8%、亚裔男性约 5%）值班员的误读；每张图默认注入发布与开关竖线标注（见 [OBS-16](./16-change-aware-triage.md)）。
 
 四维工程权衡落点如下：信噪比与单位成本靠 ≤ 6 张 `L0` 首屏、3 跳下钻与 90 天僵尸盘清退压缩排障与评估开销；信号保真与口径靠 `$__rate_interval`、零基线与分位数折线消除平滑与几何失真。高基数与存储引擎靠 `L0/L1` 绑定 `slo:*` 与 `job:red:*` 预聚合获得 2,000.0x 扫描加速；采集背压与隔离则确保指挥视图带外可达且不拖垮告警评估池。
 
@@ -28,12 +28,12 @@
 
 ### 1.1 认知系统工程诊断：数据过载、工作记忆 `4±1` 与 Hick-Hyman 检索惩罚
 
-认知系统工程（CSE）研究者 Woods、Patterson 与 Roth 比较过「数据过载」的三种刻画：屏幕杂乱（Clutter）、工作负载瓶颈与难以找出要紧数据。他们指出它难解的根源在于语境敏感，数据的意义取决于当下关注点与预期 [[1]](https://doi.org/10.1201/9781420038194) [[2]](https://doi.org/10.1007/s101110200002)。当底层存储锁抖动时，未分层大盘上的网关 504、连接池排队、Goroutine 上升与软中断同时飘红，真根因与次生症状以同等视觉权重争夺注意力，形成「圣诞树效应」。
+认知系统工程（CSE）研究者 Woods、Patterson 与 Roth 比较过「数据过载」的三种刻画：屏幕杂乱（Clutter）、工作负载瓶颈与难以找出要紧数据。他们指出它难解的根源在于语境敏感，数据的意义取决于当下关注点与预期 [[1]](https://doi.org/10.1201/9781420038194) [[10]](https://doi.org/10.1007/s101110200002)。当底层存储锁抖动时，未分层大盘上的网关 504、连接池排队、Goroutine 上升与软中断同时飘红，真根因与次生症状以同等视觉权重争夺注意力，形成「圣诞树效应」。
 
 人类视觉工作记忆与反应时间受两道生理边界约束：
 
-1. **工作记忆组块极限**：Miller（1956）提出短时记忆跨度约为 $`7 \pm 2`$ 项 [[5]](https://doi.org/10.1037/h0043158)，Cowan（2001）汇总多类实验后指出，在阻断复述与组块重编码条件下，短时记忆容量约为 `3～5` 个组块、均值约 4 [[4]](https://doi.org/10.1017/S0140525X01003922)，睡眠惯性（Sleep Inertia）还会进一步压缩该上限。要在脑中同步对齐流量、预算燃烧、可用区偏斜与近期变更，首屏建议不超过 6 张语义正交视图；摆出 18、42 乃至 80 张面板会导致跨屏滚动时前屏相位不断被擦除。
-2. **Hick-Hyman 视觉检索与滚动重读惩罚**：按 Hick-Hyman 定律 [[3]](https://doi.org/10.1080/17470215208416600)，在 $`N`$ 个候选信号中识别刺激的基础反应时间随 $`\log_2(N + 1)`$ 增长，叠加逐框读轴项 $`N \cdot \tau_{\text{scan}}`$ 与跨屏往返重读损耗 $`\gamma_{\text{scroll}}`$：
+1. **工作记忆组块极限**：Miller（1956）提出短时记忆跨度约为 $`7 \pm 2`$ 项 [[11]](https://doi.org/10.1037/h0043158)，Cowan（2001）汇总多类实验后指出，在阻断复述与组块重编码条件下，短时记忆容量约为 `3～5` 个组块、均值约 4 [[2]](https://doi.org/10.1017/S0140525X01003922)，睡眠惯性（Sleep Inertia）还会进一步压缩该上限。要在脑中同步对齐流量、预算燃烧、可用区偏斜与近期变更，首屏建议不超过 6 张语义正交视图；摆出 18、42 乃至 80 张面板会导致跨屏滚动时前屏相位不断被擦除。
+2. **Hick-Hyman 视觉检索与滚动重读惩罚**：按 Hick-Hyman 定律 [[12]](https://doi.org/10.1080/17470215208416600)，在 $`N`$ 个候选信号中识别刺激的基础反应时间随 $`\log_2(N + 1)`$ 增长，叠加逐框读轴项 $`N \cdot \tau_{\text{scan}}`$ 与跨屏往返重读损耗 $`\gamma_{\text{scroll}}`$：
 
 $$T_{\text{triage}}(N) = T_0 + b \log_2(N + 1) + N \cdot \tau_{\text{scan}} \cdot (1 + \gamma_{\text{scroll}}(N))$$
 
@@ -43,7 +43,7 @@ $$T_{\text{triage}}(N) = T_0 + b \log_2(N + 1) + N \cdot \tau_{\text{scan}} \cdo
 
 ### 1.2 浏览器并发排队与 TSDB 百亿样本扇出风暴
 
-80 面板大盘还会在战情群十余人同时点开链接时迅速拖垮后端分布式 TSDB（见 [OBS-08](./08-distributed-tsdb-ha.md)）。每面板含 2 条查询时，单次打开即发射 160 个 Range Query，迅速打满浏览器并发槽与查询并发上限（Prometheus `--query.max-concurrency` 默认 20，Mimir 每个 querier 的 `-querier.max-concurrent` 当前默认 8）。考虑拥有 200,000 条活跃 `_bucket` 序列（采集间隔 15 s）的集群，切到 24 h 窗口对比预聚合序列（400 条 `slo:*` 序列，步长 60 s）[[12]](https://prometheus.io/docs/practices/rules/)：
+80 面板大盘还会在战情群十余人同时点开链接时迅速拖垮后端分布式 TSDB（见 [OBS-08](./08-distributed-tsdb-ha.md)）。每面板含 2 条查询时，单次打开即发射 160 个 Range Query，迅速打满浏览器并发槽与查询并发上限（Prometheus `--query.max-concurrency` 默认 20，Mimir 每个 querier 的 `-querier.max-concurrent` 当前默认 8）。考虑拥有 200,000 条活跃 `_bucket` 序列（采集间隔 15 s）的集群，切到 24 h 窗口对比预聚合序列（400 条 `slo:*` 序列，步长 60 s）[[13]](https://prometheus.io/docs/practices/rules/)：
 
 ```bash
 $ python3 tools/arith.py recording_speedup 200000 400 24 15 60
@@ -54,13 +54,13 @@ raw 1,152,000,000 vs recorded 576,000 samples (2000.0x speedup)
 
 ### 1.3 混淆「症状检测视图」与「根因诊断视图」
 
-Google SRE 强调排障应先看症状（What's broken?）再查原因（Why?）[[6]](https://sre.google/sre-book/monitoring-distributed-systems/)。圣诞树大盘违背了两条隔离原则。第一，跨层混排引发假阳性分心：单节点磁盘队列毛刺或冗余 Pod OOM 在具备自动熔断的集群中常不影响用户体验，摆上首屏只会把配置断流事故误引向单机内核排查。第二，混用战情指挥态与探索分析态 [[10]](https://grafana.com/docs/grafana/latest/visualizations/dashboards/build-dashboards/best-practices/)：首屏服务于秒级切流与回滚决策，未知长尾切片应通过参数化链接跳入 `L2` 或 Explore 按需展开。
+Google SRE 强调排障应先看症状（What's broken?）再查原因（Why?）[[14]](https://sre.google/sre-book/monitoring-distributed-systems/)。圣诞树大盘违背了两条隔离原则。第一，跨层混排引发假阳性分心：单节点磁盘队列毛刺或冗余 Pod OOM 在具备自动熔断的集群中常不影响用户体验，摆上首屏只会把配置断流事故误引向单机内核排查。第二，混用战情指挥态与探索分析态 [[15]](https://grafana.com/docs/grafana/latest/visualizations/dashboards/build-dashboards/best-practices/)：首屏服务于秒级切流与回滚决策，未知长尾切片应通过参数化链接跳入 `L2` 或 Explore 按需展开。
 
 ---
 
 ## 第 2 章 · `L0–L2` 分层下钻架构：从用户旅程烧钱率到内核饱和度的三跳收敛
 
-治理圣诞树大盘的工程解法，是用匹配排障决策树的 `L0 → L1 → L2` 三层有向无环下钻拓扑替代平铺长卷 [[6]](https://sre.google/sre-book/monitoring-distributed-systems/) [[8]](https://www.brendangregg.com/usemethod.html) [[9]](https://grafana.com/blog/the-red-method-how-to-instrument-your-services/) [[10]](https://grafana.com/docs/grafana/latest/visualizations/dashboards/build-dashboards/best-practices/)。每一层只回答唯一层级的排障问题，执行面板数硬配额，并把下一层入口绑定在异常曲线的数据点链接（Data Links）上。
+治理圣诞树大盘的工程解法，是用匹配排障决策树的 `L0 → L1 → L2` 三层有向无环下钻拓扑替代平铺长卷 [[14]](https://sre.google/sre-book/monitoring-distributed-systems/) [[16]](https://www.brendangregg.com/usemethod.html) [[17]](https://grafana.com/blog/the-red-method-how-to-instrument-your-services/) [[15]](https://grafana.com/docs/grafana/latest/visualizations/dashboards/build-dashboards/best-practices/)。每一层只回答唯一层级的排障问题，执行面板数硬配额，并把下一层入口绑定在异常曲线的数据点链接（Data Links）上。
 
 ### 2.1 三层职责切分：`L0` 判爆炸半径、`L1` 判责任边界、`L2` 抓资源饱和
 
@@ -68,19 +68,19 @@ Google SRE 强调排障应先看症状（What's broken?）再查原因（Why?）
 
 1. **`L0` 全局战情指挥视图（硬上限 ≤ 6 张面板）**：
    - **使命**：在 15 s 内向事故指挥官（IC）回答「是否发生伤及用户的真故障？」与「爆炸半径集中在哪个核心旅程、Region 或独立单元（Cell / AZ）？」
-   - **标准 6 面板**：① 核心用户旅程（登录、搜索、支付下单）剩余预算与 14.4x / 6x 双窗烧钱率状态卡 [[7]](https://sre.google/workbook/alerting-on-slos/)；② 全球黑盒拨测与 RUM 可用性折线，采用 3/5 POP 多数派判据（见 [OBS-13](./13-synthetic-rum-blackbox.md)），规避服务端网关绿灯但 CDN/DNS 劫持致用户白屏；③ 按 `region / cell` 分面的有效业务吞吐同比基线，防流量跌零引发零分母虚高可用性；④ 按 `cell` 分面的端到端 P99 时延与 SLO 红线；⑤ 全局 `[-30 min, +2 min]` 高危变更与拓扑根因表（首 5 s 呈现嫌疑发布与开关，见 [OBS-16](./16-change-aware-triage.md)）；⑥ 单元流量调度摘流状态。`L0` 不放置任何 Pod、CPU、GC 或锁指标。
+   - **标准 6 面板**：① 核心用户旅程（登录、搜索、支付下单）剩余预算与 14.4x / 6x 双窗烧钱率状态卡 [[3]](https://sre.google/workbook/alerting-on-slos/)；② 全球黑盒拨测与 RUM 可用性折线，采用 3/5 POP 多数派判据（见 [OBS-13](./13-synthetic-rum-blackbox.md)），规避服务端网关绿灯但 CDN/DNS 劫持致用户白屏；③ 按 `region / cell` 分面的有效业务吞吐同比基线，防流量跌零引发零分母虚高可用性；④ 按 `cell` 分面的端到端 P99 时延与 SLO 红线；⑤ 全局 `[-30 min, +2 min]` 高危变更与拓扑根因表（首 5 s 呈现嫌疑发布与开关，见 [OBS-16](./16-change-aware-triage.md)）；⑥ 单元流量调度摘流状态。`L0` 不放置任何 Pod、CPU、GC 或锁指标。
 
 2. **`L1` 服务 RED 与依赖边界视图（硬上限 ≤ 12 张面板）**：
    - **使命**：从 `L0` 带上下文跳入后，在 30 s 内分清「退化源于本服务自身变更/计算，还是下游 RPC/缓存/存储依赖变慢？」
-   - **方法论（Wilkie RED + 出站依赖对称拆分）** [[9]](https://grafana.com/blog/the-red-method-how-to-instrument-your-services/)：上半屏 3 张图展示入站 Rate（`QPS`）、Errors（`5xx%`）、Duration（P50 / P95 / P99，基于 Native Histogram，见 [OBS-01](./01-telemetry-math-histograms.md)）。下半屏按 `peer.service` 拆分出站客户端速率、超时率与耗时占比，默认叠加 5 s 变更竖线标注。若入站 P99 升至 820 ms 而 `redis-cart` 出站独占 790 ms，即可在 30 s 内顺流跳向 `redis-cart`；若全部出站均 < 15 ms，则锁定本服务内部瓶颈下钻 `L2`。
+   - **方法论（Wilkie RED + 出站依赖对称拆分）** [[17]](https://grafana.com/blog/the-red-method-how-to-instrument-your-services/)：上半屏 3 张图展示入站 Rate（`QPS`）、Errors（`5xx%`）、Duration（P50 / P95 / P99，基于 Native Histogram，见 [OBS-01](./01-telemetry-math-histograms.md)）。下半屏按 `peer.service` 拆分出站客户端速率、超时率与耗时占比，默认叠加 5 s 变更竖线标注。若入站 P99 升至 820 ms 而 `redis-cart` 出站独占 790 ms，即可在 30 s 内顺流跳向 `redis-cart`；若全部出站均 < 15 ms，则锁定本服务内部瓶颈下钻 `L2`。
 
 3. **`L2` 实例与内核 USE 饱和度视图（硬上限 ≤ 18 张面板）**：
    - **使命**：定位「具体哪个分片、网卡队列、互斥锁或函数耗尽了物理容量？」
-   - **方法论（Gregg USE + Exemplar / eBPF 关联）** [[8]](https://www.brendangregg.com/usemethod.html)：按 CPU（CFS 限流）、内存（Reclaim / GC STW）、网络（RingBuffer 丢包 / 单核 `softirq`）、存储与连接池（`await` / 队列深度）逐项排列使用率 U、饱和度 S 与错误 E。峰值处开启 Exemplar 散点（见 [OBS-15](./15-exemplars-signal-correlation.md)），一跳进入慢 Trace 与 99 Hz eBPF 火焰图（见 [OBS-14](./14-continuous-profiling-ebpf.md)）。
+   - **方法论（Gregg USE + Exemplar / eBPF 关联）** [[16]](https://www.brendangregg.com/usemethod.html)：按 CPU（CFS 限流）、内存（Reclaim / GC STW）、网络（RingBuffer 丢包 / 单核 `softirq`）、存储与连接池（`await` / 队列深度）逐项排列使用率 U、饱和度 S 与错误 E。峰值处开启 Exemplar 散点（见 [OBS-15](./15-exemplars-signal-correlation.md)），一跳进入慢 Trace 与 99 Hz eBPF 火焰图（见 [OBS-14](./14-continuous-profiling-ebpf.md)）。
 
 ### 2.2 【示意】90 s 三跳确定性下钻走查与 URL 上下文无损透传
 
-手工新开标签页找下层面板往往导致时间窗重置为 `Last 1 hour`、`$region` 重置回默认区，白耗 40～60 s 且易选错机房。合格下钻需在每次点击时通过 URL 参数自动执行四元组无损透传：`var-region`、`var-cell`、`var-service` 与精确锁定窗 `${__url_time_range}` [[11]](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/configure-data-links/)。下图 `fig-03` 展示了单次支付下单延迟告警在 90 s（90 秒）内经 3 跳收敛到阻塞锁的完整路径（示意场景）：
+手工新开标签页找下层面板往往导致时间窗重置为 `Last 1 hour`、`$region` 重置回默认区，白耗 40～60 s 且易选错机房。合格下钻需在每次点击时通过 URL 参数自动执行四元组无损透传：`var-region`、`var-cell`、`var-service` 与精确锁定窗 `${__url_time_range}` [[18]](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/configure-data-links/)。下图 `fig-03` 展示了单次支付下单延迟告警在 90 s（90 秒）内经 3 跳收敛到阻塞锁的完整路径（示意场景）：
 
 ![带上下文变量的三跳确定性下钻，90 秒内从烧钱告警收敛到阻塞锁](assets/17-dashboard-cognitive-load/fig-03.svg)
 
@@ -89,7 +89,7 @@ Google SRE 强调排障应先看症状（What's broken?）再查原因（Why?）
 3. **`45 ~ 75 s`（`L2` 锁定单分片饱和）**：进入 `redis-cart` `L2` 盘，分片状态表暴露 16 分片中唯独 `shard-03` 队列深度升至 512、绑定单核软中断与主线程达 98% 饱和，点击峰值 Exemplar 散点触发第 3 跳。
 4. **`75 ~ 90 s`（Exemplar 火焰图止血）**：跳入慢请求 `Trace 4bf92f` 与同时间窗火焰图，确认百万字段大 Hash Key 同步过期阻塞主线程，第 90 s 切流并切换异步 `UNLINK` 恢复。
 
-在 Grafana / Perses 面板 Schema 中，实现上述无损上下文跳转与 Exemplar 直连的标准化 `links` 配置如下 [[11]](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/configure-data-links/)：
+在 Grafana / Perses 面板 Schema 中，实现上述无损上下文跳转与 Exemplar 直连的标准化 `links` 配置如下 [[18]](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/configure-data-links/)：
 
 ```json
 {
@@ -114,7 +114,7 @@ Google SRE 强调排障应先看症状（What's broken?）再查原因（Why?）
 
 ### 2.3 三层看板的面板配额、预聚合绑定与首屏延迟硬约定
 
-为防止 `L0` 和 `L1` 在查询执行期退化为高基数扫描器，必须建立「看板层级 ↔ Prometheus Recording Rule 聚合层级」的一一映射约定 [[12]](https://prometheus.io/docs/practices/rules/)。遵循 Prometheus 官方 `level:metric:operations` 命名规范（见 [OBS-09](./09-promql-recording-burnrate.md)），严禁上层看板越级查询下层原始指标，具体工程约束汇总如下表 `fig-04`：
+为防止 `L0` 和 `L1` 在查询执行期退化为高基数扫描器，必须建立「看板层级 ↔ Prometheus Recording Rule 聚合层级」的一一映射约定 [[13]](https://prometheus.io/docs/practices/rules/)。遵循 Prometheus 官方 `level:metric:operations` 命名规范（见 [OBS-09](./09-promql-recording-burnrate.md)），严禁上层看板越级查询下层原始指标，具体工程约束汇总如下表 `fig-04`：
 
 ![L0–L2 三层战情看板的受众、面板预算、查询口径与预聚合约定](assets/17-dashboard-cognitive-load/fig-04.svg)
 
@@ -144,7 +144,7 @@ groups:
 
 ## 第 3 章 · 坐标轴失真与平滑假象：从 8.3% 断服稀释到伪相关视错觉
 
-即便把面板数量收敛到 6 张以内，错误的坐标轴边界、查询窗口平滑与图形几何编码仍会在屏幕上制造「误报红灯」或「虚高绿灯」。统计图形学先驱 Edward Tufte 用失真因子（Lie Factor）度量视觉图形幅度与真实数据变化幅度之比 [[13]](https://www.edwardtufte.com/book/the-visual-display-of-quantitative-information/)；在默认参数未加约束的时序面板上，这一失真倍数经常突破 10x 乃至 100x。
+即便把面板数量收敛到 6 张以内，错误的坐标轴边界、查询窗口平滑与图形几何编码仍会在屏幕上制造「误报红灯」或「虚高绿灯」。统计图形学先驱 Edward Tufte 用失真因子（Lie Factor）度量视觉图形幅度与真实数据变化幅度之比 [[4]](https://www.edwardtufte.com/book/the-visual-display-of-quantitative-information/)；在默认参数未加约束的时序面板上，这一失真倍数经常突破 10x 乃至 100x。
 
 ### 3.1 非零自动缩放 Y 轴：放大 0.01% 微噪与掩盖 85% 饱和
 
@@ -157,7 +157,7 @@ groups:
 
 ### 3.2 【示意】窗口平滑与 `maxDataPoints` 降采样陷阱：5 min 100% 断服缩水成 8.3%
 
-客服在 `14:00`～`14:05` 收到海量无法下单投诉，事后拉大盘回看 24 h 趋势，错误率却只有峰值 8.3%（约 8%）的小鼓包，连 20%（20.0%）视觉警戒线都未触及。根源在于 PromQL 宽窗口 `rate([W])` 与 `maxDataPoints` 像素降采样的均值稀释 [[15]](https://grafana.com/docs/grafana/latest/datasources/prometheus/query-editor/) [[16]](https://prometheus.io/docs/prometheus/latest/querying/basics/)。恒定吞吐下，时长 $`\Delta t`$、真实错误率 $`E_{\text{true}}`$ 的矩形断服脉冲经宽度 $`W`$ 窗口平滑后，显示峰值服从：
+客服在 `14:00`～`14:05` 收到海量无法下单投诉，事后拉大盘回看 24 h 趋势，错误率却只有峰值 8.3%（约 8%）的小鼓包，连 20%（20.0%）视觉警戒线都未触及。根源在于 PromQL 宽窗口 `rate([W])` 与 `maxDataPoints` 像素降采样的均值稀释 [[5]](https://grafana.com/docs/grafana/latest/datasources/prometheus/query-editor/) [[6]](https://prometheus.io/docs/prometheus/latest/querying/basics/)。恒定吞吐下，时长 $`\Delta t`$、真实错误率 $`E_{\text{true}}`$ 的矩形断服脉冲经宽度 $`W`$ 窗口平滑后，显示峰值服从：
 
 $$\hat{E}_{\text{peak}}(W) = E_{\text{true}} \cdot \min\!\left(1,\; \frac{\Delta t}{W}\right)$$
 
@@ -165,7 +165,7 @@ $$\hat{E}_{\text{peak}}(W) = E_{\text{true}} \cdot \min\!\left(1,\; \frac{\Delta
 
 ![宽窗口 1h 速率平滑把 5 分钟 100% 彻底断服抹平为 8.3% 小鼓包](assets/17-dashboard-cognitive-load/fig-05.svg)
 
-此外，宽度 `900 px` 的面板默认 `maxDataPoints ≈ 900`，切到 30 d 时自动步长膨胀至 $`2,592,000 / 900 = 2,880\text{ s} = 48\text{ min}`$，同样造成近十倍稀释。三条保真准则如下：第一，1 h～6 h 战情盘禁用手写宽窗，统一用 `$__rate_interval`，其求值为 `max($__interval + scrape_interval, 4 × scrape_interval)`，保底 4 个抓取周期（15 s 抓取即 `1m`）[[15]](https://grafana.com/docs/grafana/latest/datasources/prometheus/query-editor/) [[25]](https://grafana.com/docs/grafana/latest/datasources/prometheus/template-variables/)。第二，7 d～30 d 复盘盘用 `max_over_time(cell_service:http_server_errors:ratio_rate1m[$__interval])` 包裹 `1m` 预聚合序列，缩放到 30 d 或 90 d 均原样保留 100.0% 峰值。第三，禁止对 P99 分位数套 `avg_over_time`。
+此外，宽度 `900 px` 的面板默认 `maxDataPoints ≈ 900`，切到 30 d 时自动步长膨胀至 $`2,592,000 / 900 = 2,880\text{ s} = 48\text{ min}`$，同样造成近十倍稀释。三条保真准则如下：第一，1 h～6 h 战情盘禁用手写宽窗，统一用 `$__rate_interval`，其求值为 `max($__interval + scrape_interval, 4 × scrape_interval)`，保底 4 个抓取周期（15 s 抓取即 `1m`）[[5]](https://grafana.com/docs/grafana/latest/datasources/prometheus/query-editor/) [[19]](https://grafana.com/docs/grafana/latest/datasources/prometheus/template-variables/)。第二，7 d～30 d 复盘盘用 `max_over_time(cell_service:http_server_errors:ratio_rate1m[$__interval])` 包裹 `1m` 预聚合序列，缩放到 30 d 或 90 d 均原样保留 100.0% 峰值。第三，禁止对 P99 分位数套 `avg_over_time`。
 
 ### 3.3 堆叠面积图错觉与双 Y 轴伪相关
 
@@ -173,8 +173,8 @@ $$\hat{E}_{\text{peak}}(W) = E_{\text{true}} \cdot \min\!\left(1,\; \frac{\Delta
 
 ![零基线叠加容量红线与独立折线，根除自动缩放与堆叠面积视错觉](assets/17-dashboard-cognitive-load/fig-06.svg)
 
-1. **堆叠面积图掩盖单区跌落**：Cleveland 与 McGill 证实人眼对弯曲斜坡上垂直厚度的判读误差远大于共基线位置 [[14]](https://doi.org/10.1080/01621459.1984.10478080)。将 3 个可用区流量堆叠时，若底层 `az1` 涨 +40% 而中间层 `az2` 死锁跌 40%，顶层总高度看似平稳，底层毛刺还会把上层健康曲线顶成锯齿；把并行服务 P99 延迟堆叠更是量纲错误。多区对比一律改用非堆叠折线或共享统一轴的分面小多图（Small Multiples） [[13]](https://www.edwardtufte.com/book/the-visual-display-of-quantitative-information/)。
-2. **双 Y 轴伪造斜率相关**：Stephen Few 指出，双刻度轴图里两条线是否相交、在哪里相交完全取决于两侧刻度怎么取，交点本身没有意义 [[17]](https://www.perceptualedge.com/articles/visual_business_intelligence/dual-scaled_axes.pdf)。左右独立 `auto` 轴会把任意两条无关爬升曲线拉伸成斜率重合、交叉吻合的伪相关假象。战情盘全面禁用双 Y 轴，改为上下紧邻、共享十字准星的独立单轴面板。
+1. **堆叠面积图掩盖单区跌落**：Cleveland 与 McGill 证实人眼对弯曲斜坡上垂直厚度的判读误差远大于共基线位置 [[20]](https://doi.org/10.1080/01621459.1984.10478080)。将 3 个可用区流量堆叠时，若底层 `az1` 涨 +40% 而中间层 `az2` 死锁跌 40%，顶层总高度看似平稳，底层毛刺还会把上层健康曲线顶成锯齿；把并行服务 P99 延迟堆叠更是量纲错误。多区对比一律改用非堆叠折线或共享统一轴的分面小多图（Small Multiples） [[4]](https://www.edwardtufte.com/book/the-visual-display-of-quantitative-information/)。
+2. **双 Y 轴伪造斜率相关**：Stephen Few 指出，双刻度轴图里两条线是否相交、在哪里相交完全取决于两侧刻度怎么取，交点本身没有意义 [[21]](https://www.perceptualedge.com/articles/visual_business_intelligence/dual-scaled_axes.pdf)。左右独立 `auto` 轴会把任意两条无关爬升曲线拉伸成斜率重合、交叉吻合的伪相关假象。战情盘全面禁用双 Y 轴，改为上下紧邻、共享十字准星的独立单轴面板。
 
 ---
 
@@ -184,11 +184,11 @@ $$\hat{E}_{\text{peak}}(W) = E_{\text{true}} \cdot \min\!\left(1,\; \frac{\Delta
 
 ### 4.1 为什么纯红绿状态墙会让 8% 的男性工程师失去定位锚点
 
-传统监控大盘常把 60 个微服务或单元画成纯绿（`#00FF00`）配纯红（`#FF0000`）的色块墙，却忽视了人类生理统计：白种人男性约 8%（亚裔男性约 5%、非洲裔约 4%）是所谓「红绿」色觉异常（Protanope / Deuteranope） [[18]](https://jfly.uni-koeln.de/color/)。在缺少中长波视锥细胞的视觉空间中，`#FF0000` 与 `#00FF00` 色相坍缩为同一种暗黄褐，且两者按 WCAG 公式算的相对亮度对比度只有约 `2.9:1`，低于 W3C WCAG 2.1 第 1.4.11 条非文本图形至少 `3:1` 的底线 [[19]](https://www.w3.org/TR/WCAG21/)。一旦 60 格纯红绿墙中有 2 格变红且无符号辅助，色觉异常值班员将难以辨识定位锚点。
+传统监控大盘常把 60 个微服务或单元画成纯绿（`#00FF00`）配纯红（`#FF0000`）的色块墙，却忽视了人类生理统计：白种人男性约 8%（亚裔男性约 5%、非洲裔约 4%）是所谓「红绿」色觉异常（Protanope / Deuteranope） [[7]](https://jfly.uni-koeln.de/color/)。在缺少中长波视锥细胞的视觉空间中，`#FF0000` 与 `#00FF00` 色相坍缩为同一种暗黄褐，且两者按 WCAG 公式算的相对亮度对比度只有约 `2.9:1`，低于 W3C WCAG 2.1 第 1.4.11 条非文本图形至少 `3:1` 的底线 [[22]](https://www.w3.org/TR/WCAG21/)。一旦 60 格纯红绿墙中有 2 格变红且无符号辅助，色觉异常值班员将难以辨识定位锚点。
 
 ### 4.2 Okabe-Ito 蓝橙色板与「色彩 + 几何/符号」双通道冗余编码
 
-战情看板应执行 Okabe 与 Ito 提出的 Color Universal Design（CUD）色板 [[18]](https://jfly.uni-koeln.de/color/)，并叠加 WCAG 1.4.1 非颜色第二通道 [[19]](https://www.w3.org/TR/WCAG21/)，四象限对比如下 `fig-07`：
+战情看板应执行 Okabe 与 Ito 提出的 Color Universal Design（CUD）色板 [[7]](https://jfly.uni-koeln.de/color/)，并叠加 WCAG 1.4.1 非颜色第二通道 [[22]](https://www.w3.org/TR/WCAG21/)，四象限对比如下 `fig-07`：
 
 ![Okabe-Ito 蓝橙色板配合形状线型双编码，消除 8% 男性红绿色盲误读](assets/17-dashboard-cognitive-load/fig-07.svg)
 
@@ -207,11 +207,11 @@ $$\hat{E}_{\text{peak}}(W) = E_{\text{true}} \cdot \min\!\left(1,\; \frac{\Delta
 
 ## 第 5 章 · Dashboards-as-Code：`Grafonnet / Perses CUE` 代码化、变更竖线自动注入与僵尸清退
 
-只要允许研发在浏览器 UI 里随意拖拽面板点 `Save`，用不了三个月，再精美的 `L0–L2` 规范也会退化回满是手写 `rate([1h])`、非零 Y 轴与失效指标的拼图。将看板纳入与业务代码同等级别的 Dashboards-as-Code（DaC） GitOps 流水线，是约束认知负荷与查询保真度的长效机制 [[20]](https://perses.dev/docs/perses/latest/dac/cue/) [[21]](https://grafana.github.io/grafonnet/index.html)。
+只要允许研发在浏览器 UI 里随意拖拽面板点 `Save`，用不了三个月，再精美的 `L0–L2` 规范也会退化回满是手写 `rate([1h])`、非零 Y 轴与失效指标的拼图。将看板纳入与业务代码同等级别的 Dashboards-as-Code（DaC） GitOps 流水线，是约束认知负荷与查询保真度的长效机制 [[8]](https://perses.dev/docs/perses/latest/dac/cue/) [[9]](https://grafana.github.io/grafonnet/index.html)。
 
 ### 5.1 用 `Perses CUE` 与 `Grafonnet` 编译强约束看板并锁死只读 UI
 
-处于 CNCF 沙箱（Sandbox）阶段的云原生可观测看板项目 Perses 采用强类型配置语言 CUE 定义数据模型与校验约定 [[20]](https://perses.dev/docs/perses/latest/dac/cue/)。Grafana 生态则提供 Grafonnet（`grafonnet-lib` 的后继，由 Grafana Foundation SDK 的 schema 生成，按版本提供 `grafonnet-v11.x` 等包）与 Grafana Foundation SDK [[21]](https://grafana.github.io/grafonnet/index.html)。两者的工程思路一致：收缴手写面板 JSON 的自由度，由 SRE 平台组封装符合 `L0–L2` 规范的高阶组件函数。下图 `fig-08` 展示了从代码定义、静态校验机制、只读同步、变更标注挂载到 90 天僵尸清退的五步治理流程：
+处于 CNCF 沙箱（Sandbox）阶段的云原生可观测看板项目 Perses 采用强类型配置语言 CUE 定义数据模型与校验约定 [[8]](https://perses.dev/docs/perses/latest/dac/cue/)。Grafana 生态则提供 Grafonnet（`grafonnet-lib` 的后继，由 Grafana Foundation SDK 的 schema 生成，按版本提供 `grafonnet-v11.x` 等包）与 Grafana Foundation SDK [[9]](https://grafana.github.io/grafonnet/index.html)。两者的工程思路一致：收缴手写面板 JSON 的自由度，由 SRE 平台组封装符合 `L0–L2` 规范的高阶组件函数。下图 `fig-08` 展示了从代码定义、静态校验机制、只读同步、变更标注挂载到 90 天僵尸清退的五步治理流程：
 
 ![Dashboards-as-Code 完整链路消除手工改盘漂移，清退零查询僵尸面板](assets/17-dashboard-cognitive-load/fig-08.svg)
 
@@ -281,7 +281,7 @@ sre.l1ServiceDashboard(
 
 ### 5.2 在每张图默认注入变更竖线标注与 90 天零查询僵尸盘清退
 
-在 [OBS-16](./16-change-aware-triage.md) 中，渐进发布、动态配置与 OpenFeature 开关已汇聚进 ClickHouse `change_events` 表。战情看板层不应依赖值班员手动开启标注，基类模板须在每张 `L0/L1/L2` 看板的 `annotations.list` 中默认启用变更竖线叠加 [[22]](https://grafana.com/docs/grafana/latest/developer-resources/api-reference/http-api/api-legacy/annotations/)：
+在 [OBS-16](./16-change-aware-triage.md) 中，渐进发布、动态配置与 OpenFeature 开关已汇聚进 ClickHouse `change_events` 表。战情看板层不应依赖值班员手动开启标注，基类模板须在每张 `L0/L1/L2` 看板的 `annotations.list` 中默认启用变更竖线叠加 [[25]](https://grafana.com/docs/grafana/latest/developer-resources/api-reference/http-api/api-legacy/annotations/)：
 
 ```json
 {
@@ -313,17 +313,17 @@ sre.l1ServiceDashboard(
 
 新建核心服务看板、筹备大促战情室或排查「监控绿灯但用户受损」事故时，按以下 12 条可量化清单逐项核验：
 
-- [ ] **1. 硬卡 `L0–L2` 面板配额拦截圣诞树长卷**：运行 CI CUE / JSON 扫描器统计各层面板数 [[1]](https://doi.org/10.1201/9781420038194) [[10]](https://grafana.com/docs/grafana/latest/visualizations/dashboards/build-dashboards/best-practices/)。判据：`L0` 严格 ≤ 6 张、`L1` ≤ 12 张、`L2` ≤ 18 张，且 `L0` 中 `pod`/`node`/`cpu`/`gc` 原始指标检出数为 0；超标 PR 直接阻断合并。
-- [ ] **2. 实测凌晨首跳定界耗时与 URL 四元组无损下钻**：每季度在混沌演练中盲测值班员从 `L0` 告警点入到锁定故障依赖或单元的首跳耗时 [[11]](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/configure-data-links/)。判据：首跳耗时 ≤ 15 s，端到端 3 跳至 Exemplar 火焰图 ≤ 90 s；所有跨层 Data Links 100% 透传 `region`、`cell`、`service` 与 `${__url_time_range}`。
-- [ ] **3. 压测首屏渲染延迟并隔离原始高基数扫描**：通过合成监控定时打开 `L0/L1` 看板测量全部面板返回耗时 [[12]](https://prometheus.io/docs/practices/rules/)。判据：`L0` 首屏 `P99 < 300 ms`、`L1` `P99 < 500 ms`、`L2` `P99 < 1500 ms`；单条 `L0/L1` 查询扫描原始时间线数严格 ≤ 10,000（违规一律改绑 `slo:*` / `cell_service:*` Recording Rule）。
-- [ ] **4. 拦截宽窗口 `rate([1h])` 与像素降采样平滑失真**：用 PromQL AST 工具扫描全部看板 `targets[].expr` [[15]](https://grafana.com/docs/grafana/latest/datasources/prometheus/query-editor/) [[16]](https://prometheus.io/docs/prometheus/latest/querying/basics/)。判据：1 h～6 h 战情盘禁用手写 `≥ 15m` 的 `rate()` 窗口，强制采用 `$__rate_interval`（保底 4x 抓取周期，如 `1m`）；7 d～30 d 复盘盘必须使用 `max_over_time(rule_rate1m[$__interval])`，确保 5 min 100% 断服峰值显示 `= 100.0%` 而非被稀释为 8.3%。
-- [ ] **5. 锁死吞吐、错误率与饱和度面板的零基线（`min = 0`）**：扫描面板 `fieldConfig.defaults.min` [[13]](https://www.edwardtufte.com/book/the-visual-display-of-quantitative-information/)。判据：QPS、错误率、连接池与磁盘利用率面板 100% 显式配置 `min: 0` 并常驻 80% / 95% 容量红线或 SLO 虚线，根除 0.01% 噪声撑满画布的假断崖。
-- [ ] **6. 清零延迟堆叠面积图与双 Y 轴面板**：检查 `stacking.mode` 与右侧副坐标轴 `axisPlacement: "right"` 配置 [[14]](https://doi.org/10.1080/01621459.1984.10478080) [[17]](https://www.perceptualedge.com/articles/visual_business_intelligence/dual-scaled_axes.pdf)。判据：分位数时延面板堆叠开启率为 0%，多 AZ 流量对比统一拆为非堆叠折线或同轴小多图；全站战情盘双 Y 轴检出数为 0（一律改为上下对齐共享十字准星的独立单轴图）。
-- [ ] **7. 强制执行 Okabe-Ito 蓝橙色板与 WCAG 对比度校验机制**：使用色盲模拟算法校验语义色值 [[18]](https://jfly.uni-koeln.de/color/) [[19]](https://www.w3.org/TR/WCAG21/)。判据：淘汰纯红 `#FF0000` 配纯绿 `#00FF00` 状态墙，统一采用正常蓝 `#0072B2`、预警琥珀 `#E69F00`、故障朱橙 `#D55E00`，图形与背景对比度 `≥ 3:1`。
-- [ ] **8. 验证非颜色第二通道（线型 + 阈值线 + 字符前缀）完整度**：以纯灰度模式导出 `L0/L1` 截图验收 [[19]](https://www.w3.org/TR/WCAG21/)。判据：无色彩辅助下仍可在 5 s 内靠 `[!] CRIT` / `▲ WARN` 前缀、按严重度降序排列及水平虚线准确挑出全部异常单元。
-- [ ] **9. 默认在全量时序面板注入 `CloudEvents` 变更竖线标注**：检查 `annotations.list` 默认启用状态 [[22]](https://grafana.com/docs/grafana/latest/developer-resources/api-reference/http-api/api-legacy/annotations/)。判据：100% 的 `L0/L1/L2` 看板默认开启 `enable: true` 的变更竖线层，拉取 `[-30 min, +2 min]` 发布、配置与开关事件耗时 < 100 ms。
+- [ ] **1. 硬卡 `L0–L2` 面板配额拦截圣诞树长卷**：运行 CI CUE / JSON 扫描器统计各层面板数 [[1]](https://doi.org/10.1201/9781420038194) [[15]](https://grafana.com/docs/grafana/latest/visualizations/dashboards/build-dashboards/best-practices/)。判据：`L0` 严格 ≤ 6 张、`L1` ≤ 12 张、`L2` ≤ 18 张，且 `L0` 中 `pod`/`node`/`cpu`/`gc` 原始指标检出数为 0；超标 PR 直接阻断合并。
+- [ ] **2. 实测凌晨首跳定界耗时与 URL 四元组无损下钻**：每季度在混沌演练中盲测值班员从 `L0` 告警点入到锁定故障依赖或单元的首跳耗时 [[18]](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/configure-data-links/)。判据：首跳耗时 ≤ 15 s，端到端 3 跳至 Exemplar 火焰图 ≤ 90 s；所有跨层 Data Links 100% 透传 `region`、`cell`、`service` 与 `${__url_time_range}`。
+- [ ] **3. 压测首屏渲染延迟并隔离原始高基数扫描**：通过合成监控定时打开 `L0/L1` 看板测量全部面板返回耗时 [[13]](https://prometheus.io/docs/practices/rules/)。判据：`L0` 首屏 `P99 < 300 ms`、`L1` `P99 < 500 ms`、`L2` `P99 < 1500 ms`；单条 `L0/L1` 查询扫描原始时间线数严格 ≤ 10,000（违规一律改绑 `slo:*` / `cell_service:*` Recording Rule）。
+- [ ] **4. 拦截宽窗口 `rate([1h])` 与像素降采样平滑失真**：用 PromQL AST 工具扫描全部看板 `targets[].expr` [[5]](https://grafana.com/docs/grafana/latest/datasources/prometheus/query-editor/) [[6]](https://prometheus.io/docs/prometheus/latest/querying/basics/)。判据：1 h～6 h 战情盘禁用手写 `≥ 15m` 的 `rate()` 窗口，强制采用 `$__rate_interval`（保底 4x 抓取周期，如 `1m`）；7 d～30 d 复盘盘必须使用 `max_over_time(rule_rate1m[$__interval])`，确保 5 min 100% 断服峰值显示 `= 100.0%` 而非被稀释为 8.3%。
+- [ ] **5. 锁死吞吐、错误率与饱和度面板的零基线（`min = 0`）**：扫描面板 `fieldConfig.defaults.min` [[4]](https://www.edwardtufte.com/book/the-visual-display-of-quantitative-information/)。判据：QPS、错误率、连接池与磁盘利用率面板 100% 显式配置 `min: 0` 并常驻 80% / 95% 容量红线或 SLO 虚线，根除 0.01% 噪声撑满画布的假断崖。
+- [ ] **6. 清零延迟堆叠面积图与双 Y 轴面板**：检查 `stacking.mode` 与右侧副坐标轴 `axisPlacement: "right"` 配置 [[20]](https://doi.org/10.1080/01621459.1984.10478080) [[21]](https://www.perceptualedge.com/articles/visual_business_intelligence/dual-scaled_axes.pdf)。判据：分位数时延面板堆叠开启率为 0%，多 AZ 流量对比统一拆为非堆叠折线或同轴小多图；全站战情盘双 Y 轴检出数为 0（一律改为上下对齐共享十字准星的独立单轴图）。
+- [ ] **7. 强制执行 Okabe-Ito 蓝橙色板与 WCAG 对比度校验机制**：使用色盲模拟算法校验语义色值 [[7]](https://jfly.uni-koeln.de/color/) [[22]](https://www.w3.org/TR/WCAG21/)。判据：淘汰纯红 `#FF0000` 配纯绿 `#00FF00` 状态墙，统一采用正常蓝 `#0072B2`、预警琥珀 `#E69F00`、故障朱橙 `#D55E00`，图形与背景对比度 `≥ 3:1`。
+- [ ] **8. 验证非颜色第二通道（线型 + 阈值线 + 字符前缀）完整度**：以纯灰度模式导出 `L0/L1` 截图验收 [[22]](https://www.w3.org/TR/WCAG21/)。判据：无色彩辅助下仍可在 5 s 内靠 `[!] CRIT` / `▲ WARN` 前缀、按严重度降序排列及水平虚线准确挑出全部异常单元。
+- [ ] **9. 默认在全量时序面板注入 `CloudEvents` 变更竖线标注**：检查 `annotations.list` 默认启用状态 [[25]](https://grafana.com/docs/grafana/latest/developer-resources/api-reference/http-api/api-legacy/annotations/)。判据：100% 的 `L0/L1/L2` 看板默认开启 `enable: true` 的变更竖线层，拉取 `[-30 min, +2 min]` 发布、配置与开关事件耗时 < 100 ms。
 - [ ] **10. 在 `L0` 首屏置顶外部多数派拨测与环境身份横幅**：核验内外信号交叉校验与防误操作标识 [[23]](https://aws.amazon.com/message/41926/) [[24]](https://about.gitlab.com/blog/postmortem-of-database-outage-of-january-31/)。判据：`L0` 必含独立于生产存储域的 3/5 POP 黑盒拨测曲线，且页面置顶固化 Region / Cell / 主从角色标识。
-- [ ] **11. 开启生产看板只读锁定（`editable: false`）与 GitOps 同步**：巡检 Grafana Provisioning / Perses RBAC 权限 [[20]](https://perses.dev/docs/perses/latest/dac/cue/) [[21]](https://grafana.github.io/grafonnet/index.html)。判据：生产 `L0/L1/L2` 目录 100% 设为 UI 只读，所有改盘通过 `Grafonnet` 或 `Perses CUE` 提交 Git 经 CI 校验发布，支持 1 min 内版本回滚。
+- [ ] **11. 开启生产看板只读锁定（`editable: false`）与 GitOps 同步**：巡检 Grafana Provisioning / Perses RBAC 权限 [[8]](https://perses.dev/docs/perses/latest/dac/cue/) [[9]](https://grafana.github.io/grafonnet/index.html)。判据：生产 `L0/L1/L2` 目录 100% 设为 UI 只读，所有改盘通过 `Grafonnet` 或 `Perses CUE` 提交 Git 经 CI 校验发布，支持 1 min 内版本回滚。
 - [ ] **12. 按月自动归档 90 天零访问僵尸看板与孤儿预聚合规则**：聚合网关访问日志与告警外链引用表。判据：连续 90 天人工访问量 `= 0` 且无活跃告警绑定的僵尸盘清退率 100%，同步释放其独占的无主 Recording Rule 评估负载。
 
 ## 延伸阅读
@@ -340,53 +340,53 @@ sre.l1ServiceDashboard(
 
 [1] Erik Hollnagel & David D. Woods. Joint Cognitive Systems: Foundations of Cognitive Systems Engineering (CRC Press, 2005) [https://doi.org/10.1201/9781420038194](https://doi.org/10.1201/9781420038194)
 
-[2] David D. Woods, Emily S. Patterson & Emilie M. Roth. Can We Ever Escape from Data Overload? A Cognitive Systems Diagnosis. Cognition, Technology & Work, Vol. 4, No. 1 (2002) [https://doi.org/10.1007/s101110200002](https://doi.org/10.1007/s101110200002)
+[2] Nelson Cowan. The Magical Number 4 in Short-Term Memory: A Reconsideration of Mental Storage Capacity. Behavioral and Brain Sciences, Vol. 24, No. 1 (2001) [https://doi.org/10.1017/S0140525X01003922](https://doi.org/10.1017/S0140525X01003922)
 
-[3] W. E. Hick. On the Rate of Gain of Information. Quarterly Journal of Experimental Psychology, Vol. 4, No. 1 (1952) [https://doi.org/10.1080/17470215208416600](https://doi.org/10.1080/17470215208416600)
+[3] Betsy Beyer, Niall Richard Murphy, David K. Rensin, Kent Kawahara & Stephen Thorne. The Site Reliability Workbook — Chapter 5: Alerting on SLOs (O'Reilly, 2018) [https://sre.google/workbook/alerting-on-slos/](https://sre.google/workbook/alerting-on-slos/)
 
-[4] Nelson Cowan. The Magical Number 4 in Short-Term Memory: A Reconsideration of Mental Storage Capacity. Behavioral and Brain Sciences, Vol. 24, No. 1 (2001) [https://doi.org/10.1017/S0140525X01003922](https://doi.org/10.1017/S0140525X01003922)
+[4] Edward R. Tufte. The Visual Display of Quantitative Information, 2nd Edition (Graphics Press, 2001) [https://www.edwardtufte.com/book/the-visual-display-of-quantitative-information/](https://www.edwardtufte.com/book/the-visual-display-of-quantitative-information/)
 
-[5] George A. Miller. The Magical Number Seven, Plus or Minus Two: Some Limits on Our Capacity for Processing Information. Psychological Review, Vol. 63, No. 2 (1956) [https://doi.org/10.1037/h0043158](https://doi.org/10.1037/h0043158)
+[5] Grafana Labs. Prometheus Data Source — Query Options, `$__rate_interval` & `maxDataPoints` Resolution (2024) [https://grafana.com/docs/grafana/latest/datasources/prometheus/query-editor/](https://grafana.com/docs/grafana/latest/datasources/prometheus/query-editor/)
 
-[6] Betsy Beyer, Chris Jones, Jennifer Petoff & Niall Richard Murphy. Site Reliability Engineering: How Google Runs Production Systems — Chapter 6: Monitoring Distributed Systems (O'Reilly, 2016) [https://sre.google/sre-book/monitoring-distributed-systems/](https://sre.google/sre-book/monitoring-distributed-systems/)
+[6] Prometheus Authors. Querying Prometheus — Range Vectors, `rate()`, and Subquery Resolution Pitfalls (2024) [https://prometheus.io/docs/prometheus/latest/querying/basics/](https://prometheus.io/docs/prometheus/latest/querying/basics/)
 
-[7] Betsy Beyer, Niall Richard Murphy, David K. Rensin, Kent Kawahara & Stephen Thorne. The Site Reliability Workbook — Chapter 5: Alerting on SLOs (O'Reilly, 2018) [https://sre.google/workbook/alerting-on-slos/](https://sre.google/workbook/alerting-on-slos/)
+[7] Masataka Okabe & Kei Ito. Color Universal Design (CUD) — How to Make Figures and Presentations That Are Friendly to Colorblind People (2008) [https://jfly.uni-koeln.de/color/](https://jfly.uni-koeln.de/color/)
 
-[8] Brendan Gregg. The Utilization Saturation and Errors (USE) Method (2013) [https://www.brendangregg.com/usemethod.html](https://www.brendangregg.com/usemethod.html)
+[8] CNCF Perses Authors. Perses Documentation — Dashboards-as-Code with CUE Schemas & CLI Validation (`percli`) (2024) [https://perses.dev/docs/perses/latest/dac/cue/](https://perses.dev/docs/perses/latest/dac/cue/)
 
-[9] Julie Dam (summarizing Tom Wilkie's GrafanaCon EU 2018 talk). The RED Method: How to Instrument Your Services (Grafana Labs blog, 2018-08-03) [https://grafana.com/blog/the-red-method-how-to-instrument-your-services/](https://grafana.com/blog/the-red-method-how-to-instrument-your-services/)
+[9] Grafana Labs. Grafonnet — Jsonnet library for generating Grafana dashboards (accessed 2026-12) [https://grafana.github.io/grafonnet/index.html](https://grafana.github.io/grafonnet/index.html)
 
-[10] Grafana Labs. Grafana Documentation — Best Practices for Creating Dashboards & Reducing Cognitive Load (2024) [https://grafana.com/docs/grafana/latest/visualizations/dashboards/build-dashboards/best-practices/](https://grafana.com/docs/grafana/latest/visualizations/dashboards/build-dashboards/best-practices/)
+[10] David D. Woods, Emily S. Patterson & Emilie M. Roth. Can We Ever Escape from Data Overload? A Cognitive Systems Diagnosis. Cognition, Technology & Work, Vol. 4, No. 1 (2002) [https://doi.org/10.1007/s101110200002](https://doi.org/10.1007/s101110200002)
 
-[11] Grafana Labs. Grafana Documentation — Configure Data Links & Context Variables (`__url_time_range`) (2024) [https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/configure-data-links/](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/configure-data-links/)
+[11] George A. Miller. The Magical Number Seven, Plus or Minus Two: Some Limits on Our Capacity for Processing Information. Psychological Review, Vol. 63, No. 2 (1956) [https://doi.org/10.1037/h0043158](https://doi.org/10.1037/h0043158)
 
-[12] Prometheus Authors. Prometheus Documentation — Best Practices for Naming Metrics and Recording Rules (2024) [https://prometheus.io/docs/practices/rules/](https://prometheus.io/docs/practices/rules/)
+[12] W. E. Hick. On the Rate of Gain of Information. Quarterly Journal of Experimental Psychology, Vol. 4, No. 1 (1952) [https://doi.org/10.1080/17470215208416600](https://doi.org/10.1080/17470215208416600)
 
-[13] Edward R. Tufte. The Visual Display of Quantitative Information, 2nd Edition (Graphics Press, 2001) [https://www.edwardtufte.com/book/the-visual-display-of-quantitative-information/](https://www.edwardtufte.com/book/the-visual-display-of-quantitative-information/)
+[13] Prometheus Authors. Prometheus Documentation — Best Practices for Naming Metrics and Recording Rules (2024) [https://prometheus.io/docs/practices/rules/](https://prometheus.io/docs/practices/rules/)
 
-[14] William S. Cleveland & Robert McGill. Graphical Perception: Theory, Experimentation, and Application to the Development of Graphical Methods. Journal of the American Statistical Association, Vol. 79, No. 387 (1984) [https://doi.org/10.1080/01621459.1984.10478080](https://doi.org/10.1080/01621459.1984.10478080)
+[14] Betsy Beyer, Chris Jones, Jennifer Petoff & Niall Richard Murphy. Site Reliability Engineering: How Google Runs Production Systems — Chapter 6: Monitoring Distributed Systems (O'Reilly, 2016) [https://sre.google/sre-book/monitoring-distributed-systems/](https://sre.google/sre-book/monitoring-distributed-systems/)
 
-[15] Grafana Labs. Prometheus Data Source — Query Options, `$__rate_interval` & `maxDataPoints` Resolution (2024) [https://grafana.com/docs/grafana/latest/datasources/prometheus/query-editor/](https://grafana.com/docs/grafana/latest/datasources/prometheus/query-editor/)
+[15] Grafana Labs. Grafana Documentation — Best Practices for Creating Dashboards & Reducing Cognitive Load (2024) [https://grafana.com/docs/grafana/latest/visualizations/dashboards/build-dashboards/best-practices/](https://grafana.com/docs/grafana/latest/visualizations/dashboards/build-dashboards/best-practices/)
 
-[16] Prometheus Authors. Querying Prometheus — Range Vectors, `rate()`, and Subquery Resolution Pitfalls (2024) [https://prometheus.io/docs/prometheus/latest/querying/basics/](https://prometheus.io/docs/prometheus/latest/querying/basics/)
+[16] Brendan Gregg. The Utilization Saturation and Errors (USE) Method (2013) [https://www.brendangregg.com/usemethod.html](https://www.brendangregg.com/usemethod.html)
 
-[17] Stephen Few. Dual-Scaled Axes in Graphs: Are They Ever the Best Solution? Visual Business Intelligence Newsletter, Perceptual Edge (March 2008) [https://www.perceptualedge.com/articles/visual_business_intelligence/dual-scaled_axes.pdf](https://www.perceptualedge.com/articles/visual_business_intelligence/dual-scaled_axes.pdf)
+[17] Julie Dam (summarizing Tom Wilkie's GrafanaCon EU 2018 talk). The RED Method: How to Instrument Your Services (Grafana Labs blog, 2018-08-03) [https://grafana.com/blog/the-red-method-how-to-instrument-your-services/](https://grafana.com/blog/the-red-method-how-to-instrument-your-services/)
 
-[18] Masataka Okabe & Kei Ito. Color Universal Design (CUD) — How to Make Figures and Presentations That Are Friendly to Colorblind People (2008) [https://jfly.uni-koeln.de/color/](https://jfly.uni-koeln.de/color/)
+[18] Grafana Labs. Grafana Documentation — Configure Data Links & Context Variables (`__url_time_range`) (2024) [https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/configure-data-links/](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/configure-data-links/)
 
-[19] W3C Accessibility Guidelines Working Group. Web Content Accessibility Guidelines (WCAG) 2.1 — Success Criterion 1.4.1 Use of Color & 1.4.11 Non-text Contrast (2018) [https://www.w3.org/TR/WCAG21/](https://www.w3.org/TR/WCAG21/)
+[19] Grafana Labs. Prometheus template variables — Use `$__rate_interval` (accessed 2026-12) [https://grafana.com/docs/grafana/latest/datasources/prometheus/template-variables/](https://grafana.com/docs/grafana/latest/datasources/prometheus/template-variables/)
 
-[20] CNCF Perses Authors. Perses Documentation — Dashboards-as-Code with CUE Schemas & CLI Validation (`percli`) (2024) [https://perses.dev/docs/perses/latest/dac/cue/](https://perses.dev/docs/perses/latest/dac/cue/)
+[20] William S. Cleveland & Robert McGill. Graphical Perception: Theory, Experimentation, and Application to the Development of Graphical Methods. Journal of the American Statistical Association, Vol. 79, No. 387 (1984) [https://doi.org/10.1080/01621459.1984.10478080](https://doi.org/10.1080/01621459.1984.10478080)
 
-[21] Grafana Labs. Grafonnet — Jsonnet library for generating Grafana dashboards (accessed 2026-12) [https://grafana.github.io/grafonnet/index.html](https://grafana.github.io/grafonnet/index.html)
+[21] Stephen Few. Dual-Scaled Axes in Graphs: Are They Ever the Best Solution? Visual Business Intelligence Newsletter, Perceptual Edge (March 2008) [https://www.perceptualedge.com/articles/visual_business_intelligence/dual-scaled_axes.pdf](https://www.perceptualedge.com/articles/visual_business_intelligence/dual-scaled_axes.pdf)
 
-[22] Grafana Labs. Grafana HTTP API — Annotations API & Provisioning Dashboards via GitOps (2024) [https://grafana.com/docs/grafana/latest/developer-resources/api-reference/http-api/api-legacy/annotations/](https://grafana.com/docs/grafana/latest/developer-resources/api-reference/http-api/api-legacy/annotations/)
+[22] W3C Accessibility Guidelines Working Group. Web Content Accessibility Guidelines (WCAG) 2.1 — Success Criterion 1.4.1 Use of Color & 1.4.11 Non-text Contrast (2018) [https://www.w3.org/TR/WCAG21/](https://www.w3.org/TR/WCAG21/)
 
 [23] Amazon Web Services. Summary of the Amazon S3 Service Disruption in the Northern Virginia (US-EAST-1) Region (2017) [https://aws.amazon.com/message/41926/](https://aws.amazon.com/message/41926/)
 
 [24] GitLab Inc. Postmortem of Database Outage of January 31 (2017) [https://about.gitlab.com/blog/postmortem-of-database-outage-of-january-31/](https://about.gitlab.com/blog/postmortem-of-database-outage-of-january-31/)
 
-[25] Grafana Labs. Prometheus template variables — Use `$__rate_interval` (accessed 2026-12) [https://grafana.com/docs/grafana/latest/datasources/prometheus/template-variables/](https://grafana.com/docs/grafana/latest/datasources/prometheus/template-variables/)
+[25] Grafana Labs. Grafana HTTP API — Annotations API & Provisioning Dashboards via GitOps (2024) [https://grafana.com/docs/grafana/latest/developer-resources/api-reference/http-api/api-legacy/annotations/](https://grafana.com/docs/grafana/latest/developer-resources/api-reference/http-api/api-legacy/annotations/)
 
 ---
 

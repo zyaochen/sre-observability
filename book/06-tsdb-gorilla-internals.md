@@ -4,13 +4,13 @@
 
 ## 核心结论
 
-本篇开启全书第三维度高基数与存储引擎。前五篇解决了统计保真（`OBS-01`）、埋点传播（`OBS-02`）、网关背压（`OBS-03`）、内核探针（`OBS-04`）与元监控隔离（`OBS-05`）；全集群指标汇入存储引擎后，核心矛盾转为内存驻留单价、磁盘 IOPS 放大与重启恢复时间（MTTR）。现代时序引擎（Prometheus TSDB v3、Mimir、Thanos）均构建于 Facebook Gorilla 块编码 [[1]](https://www.vldb.org/pvldb/vol8/p1816-teller.pdf) 与 LSM-Tree 不可变块归并之上 [[2]](https://web.archive.org/web/20220205173824/https://fabxc.org/tsdb/) [[21]](https://doi.org/10.1007/s002360050048)：
+本篇开启全书第三维度高基数与存储引擎。前五篇解决了统计保真（`OBS-01`）、埋点传播（`OBS-02`）、网关背压（`OBS-03`）、内核探针（`OBS-04`）与元监控隔离（`OBS-05`）；全集群指标汇入存储引擎后，核心矛盾转为内存驻留单价、磁盘 IOPS 放大与重启恢复时间（MTTR）。现代时序引擎（Prometheus TSDB v3、Mimir、Thanos）均构建于 Facebook Gorilla 块编码 [[1]](https://www.vldb.org/pvldb/vol8/p1816-teller.pdf) 与 LSM-Tree 不可变块归并之上 [[2]](https://web.archive.org/web/20220205173824/https://fabxc.org/tsdb/) [[3]](https://doi.org/10.1007/s002360050048)：
 
 1. **Gorilla 靠周期采样的时间规律性与相邻浮点局部性压掉九成体积**：原始元组 `(int64 ts, float64 val)` 占 `16 B`（`128 bit`）。固定 15 s 拉取下，96% 样本二阶时间差 $`D = 0`$（写 `1 bit`），论文统计约 51% 的值与前值相同（写 `1 bit`）[[1]](https://www.vldb.org/pvldb/vol8/p1816-teller.pdf)。算例按 59% 同值、变化值均摊 `22 bit` 拟合出均摊 `10.93 bit`（`1.366 B/sample`，压缩比 11.71x），对应论文 `1.37 B/点`、约 12x 的总体结果；一旦混入毫秒抖动与高熵尾数，体积即膨胀至 `9.125 B/sample`（放大 6.68x）。
-2. **TSDB v3 用「单尾块驻堆 + 封口块 `mmap` + 指数级块归并」卸掉 Go GC 负担**：近 2–3 h 写入落入内存 Head，每条 `memSeries` 在堆内仅留当前未满 120 点的活跃 XOR 尾块 [[8]](https://ganeshvernekar.com/blog/prometheus-tsdb-the-head-block/)。尾块本身仅一两百字节，单序列连同标签与索引的常驻堆估算约 `3,072 B` [[22]](https://www.robustperception.io/how-much-ram-does-prometheus-2-x-need-for-cardinality-and-ingestion/)；满 120 点即刷入 `chunks_head/` 交内核页缓存托管 [[10]](https://ganeshvernekar.com/blog/prometheus-tsdb-mmapping-head-chunks-from-disk/)，满 3 h 切出 2h 块并按 `2h → 6h → 18h → 54h` 流式归并 [[13]](https://ganeshvernekar.com/blog/prometheus-tsdb-compaction-and-retention/)。
-3. **Postings 倒排索引令精确标签求交达微秒级，未锚定正则则退化为全字典扫描**：磁盘 `index` 为每个 `(name, value)` 维护升序 `32-bit SeriesRef` 定长数组 [[5]](https://github.com/prometheus/prometheus/blob/main/tsdb/docs/format/index.md)。`{app="api", status=~"500|502|504"}` 仅查 4 个键归并求交，耗时 0.8 ms；而 `{pod=~".*abc.*"}` 全扫 2,400,000 个符号，触发 > 35,000 次缺页，单查达 14.2 s（见 3.2 节示意算例，机制参考 [[12]](https://ganeshvernekar.com/blog/prometheus-tsdb-queries/) [[17]](https://docs.kernel.org/admin-guide/mm/concepts.html)）。
-4. **崩溃重启全量回放 WAL 潜伏 1.84x 内存尖峰陷阱**：无快照时，稳态 64 GiB 实例重放 2h WAL 耗时 12 min，短命切片与 GC 滞后将 RSS 推至 118 GiB（1.84x）[[9]](https://ganeshvernekar.com/blog/prometheus-tsdb-wal-and-checkpoint/) [[18]](https://tip.golang.org/doc/gc-guide)。开启 `memory-snapshot-on-shutdown` 后，优雅停机再启动可缩至 1.8 min、峰值 66 GiB（4.1 节示意算例）；但快照仅在优雅停机时生成，被 OOM Killer 强杀后的重启仍需回放上次快照之后的全部 WAL [[14]](https://prometheus.io/docs/prometheus/latest/feature_flags/)。
-5. **乱序样本（OOO）靠独立 WBL 与 `OOOChunk` 物理隔离**：开启 `out_of_order_time_window: 30m` 后，迟到点写独立 `wbl/` 并缓存在内存切片（满 32 点转 XOR 块），不污染顺序热路径 [[15]](https://prometheus.io/docs/prometheus/latest/configuration/configuration/#tsdb)。
+2. **TSDB v3 用「单尾块驻堆 + 封口块 `mmap` + 指数级块归并」卸掉 Go GC 负担**：近 2–3 h 写入落入内存 Head，每条 `memSeries` 在堆内仅留当前未满 120 点的活跃 XOR 尾块 [[4]](https://ganeshvernekar.com/blog/prometheus-tsdb-the-head-block/)。尾块本身仅一两百字节，单序列连同标签与索引的常驻堆估算约 `3,072 B` [[5]](https://www.robustperception.io/how-much-ram-does-prometheus-2-x-need-for-cardinality-and-ingestion/)；满 120 点即刷入 `chunks_head/` 交内核页缓存托管 [[6]](https://ganeshvernekar.com/blog/prometheus-tsdb-mmapping-head-chunks-from-disk/)，满 3 h 切出 2h 块并按 `2h → 6h → 18h → 54h` 流式归并 [[7]](https://ganeshvernekar.com/blog/prometheus-tsdb-compaction-and-retention/)。
+3. **Postings 倒排索引令精确标签求交达微秒级，未锚定正则则退化为全字典扫描**：磁盘 `index` 为每个 `(name, value)` 维护升序 `32-bit SeriesRef` 定长数组 [[8]](https://github.com/prometheus/prometheus/blob/main/tsdb/docs/format/index.md)。`{app="api", status=~"500|502|504"}` 仅查 4 个键归并求交，耗时 0.8 ms；而 `{pod=~".*abc.*"}` 全扫 2,400,000 个符号，触发 > 35,000 次缺页，单查达 14.2 s（见 3.2 节示意算例，机制参考 [[9]](https://ganeshvernekar.com/blog/prometheus-tsdb-queries/) [[10]](https://docs.kernel.org/admin-guide/mm/concepts.html)）。
+4. **崩溃重启全量回放 WAL 潜伏 1.84x 内存尖峰陷阱**：无快照时，稳态 64 GiB 实例重放 2h WAL 耗时 12 min，短命切片与 GC 滞后将 RSS 推至 118 GiB（1.84x）[[11]](https://ganeshvernekar.com/blog/prometheus-tsdb-wal-and-checkpoint/) [[12]](https://tip.golang.org/doc/gc-guide)。开启 `memory-snapshot-on-shutdown` 后，优雅停机再启动可缩至 1.8 min、峰值 66 GiB（4.1 节示意算例）；但快照仅在优雅停机时生成，被 OOM Killer 强杀后的重启仍需回放上次快照之后的全部 WAL [[13]](https://prometheus.io/docs/prometheus/latest/feature_flags/)。
+5. **乱序样本（OOO）靠独立 WBL 与 `OOOChunk` 物理隔离**：开启 `out_of_order_time_window: 30m` 后，迟到点写独立 `wbl/` 并缓存在内存切片（满 32 点转 XOR 块），不污染顺序热路径 [[14]](https://prometheus.io/docs/prometheus/latest/configuration/configuration/#tsdb)。
 
 ---
 
@@ -22,7 +22,7 @@ $$
 N_{\text{day}} = 10{,}000{,}000 \times \frac{86{,}400\text{ s}}{15\text{ s}} = 57{,}600{,}000{,}000\text{ samples/day}\quad(\text{576 亿样本/天})
 $$
 
-按裸元组 `16.000 B/sample` 计，日增高达 `921.60 GB/day`（1.00x）。Pelkonen 等人在 VLDB 2015 发表的 Facebook Gorilla 论文 [[1]](https://www.vldb.org/pvldb/vol8/p1816-teller.pdf) 抓住了监控序列的两条物理不变量：固定抓取间隔恒定，且相邻时刻指标值大概率不变或仅在低位尾数微调。Prometheus 在 `tsdb/chunkenc/xor.go` 中沿用了这套流式位编码器，只是时间戳位宽按毫秒放大 [[4]](https://github.com/prometheus/prometheus/blob/main/tsdb/docs/format/chunks.md)。
+按裸元组 `16.000 B/sample` 计，日增高达 `921.60 GB/day`（1.00x）。Pelkonen 等人在 VLDB 2015 发表的 Facebook Gorilla 论文 [[1]](https://www.vldb.org/pvldb/vol8/p1816-teller.pdf) 抓住了监控序列的两条物理不变量：固定抓取间隔恒定，且相邻时刻指标值大概率不变或仅在低位尾数微调。Prometheus 在 `tsdb/chunkenc/xor.go` 中沿用了这套流式位编码器，只是时间戳位宽按毫秒放大 [[15]](https://github.com/prometheus/prometheus/blob/main/tsdb/docs/format/chunks.md)。
 
 ![双重增量与 XOR 位打包把 16 B 样本压至 1.366 B](assets/06-tsdb-gorilla-internals/fig-01.svg)
 
@@ -34,13 +34,13 @@ $$
 D_n = \Delta_n - \Delta_{n-1} = (t_n - t_{n-1}) - (t_{n-1} - t_{n-2}) = t_n - 2t_{n-1} + t_{n-2}
 $$
 
-以秒级序列 `t_0=1000, t_1=1015, t_2=1030, t_3=1046, t_4=1060` 为例：块头写完整基准 `t_0` 与首个一阶差 $`\Delta_1 = 15`$ [[1]](https://www.vldb.org/pvldb/vol8/p1816-teller.pdf) [[4]](https://github.com/prometheus/prometheus/blob/main/tsdb/docs/format/chunks.md)；到 `t_2=1030` 时 $`D_2 = 15 - 15 = 0`$，直接写单比特 `'0'`（`1 bit`）；`t_3=1046` 偶发抖动 1 s 得 $`D_3 = +1`$，`t_4=1060` 准点恢复得 $`D_4 = -2`$，下一轮 `t_6=1090` 起 $`D_6`$ 重新归零。Gorilla 用变长前缀码对 $`D_n`$ 分桶 [[1]](https://www.vldb.org/pvldb/vol8/p1816-teller.pdf)：
+以秒级序列 `t_0=1000, t_1=1015, t_2=1030, t_3=1046, t_4=1060` 为例：块头写完整基准 `t_0` 与首个一阶差 $`\Delta_1 = 15`$ [[1]](https://www.vldb.org/pvldb/vol8/p1816-teller.pdf) [[15]](https://github.com/prometheus/prometheus/blob/main/tsdb/docs/format/chunks.md)；到 `t_2=1030` 时 $`D_2 = 15 - 15 = 0`$，直接写单比特 `'0'`（`1 bit`）；`t_3=1046` 偶发抖动 1 s 得 $`D_3 = +1`$，`t_4=1060` 准点恢复得 $`D_4 = -2`$，下一轮 `t_6=1090` 起 $`D_6`$ 重新归零。Gorilla 用变长前缀码对 $`D_n`$ 分桶 [[1]](https://www.vldb.org/pvldb/vol8/p1816-teller.pdf)：
 
 1. $`D_n = 0`$：写 `'0'`，占 `1 bit`；
 2. $`D_n \in [-63, 64]`$：写 `'10'` + `7 bit` 有符号值，占 `9 bit`；
 3. $`D_n \in [-255, 256]`$：写 `'110'` + `9 bit`，占 `12 bit`；
 4. $`D_n \in [-2047, 2048]`$：写 `'1110'` + `12 bit`，占 `16 bit`；
-5. 更大跳变：写 `'1111'` + `32 bit`（Prometheus 毫秒级 `xor.go` 对应扩展为 `14/17/20/64 bit` 位宽，最坏 `68 bit`）[[4]](https://github.com/prometheus/prometheus/blob/main/tsdb/docs/format/chunks.md)。
+5. 更大跳变：写 `'1111'` + `32 bit`（Prometheus 毫秒级 `xor.go` 对应扩展为 `14/17/20/64 bit` 位宽，最坏 `68 bit`）[[15]](https://github.com/prometheus/prometheus/blob/main/tsdb/docs/format/chunks.md)。
 
 论文统计约 96% 的时间戳压到 $`D_n = 0`$ 的 `1 bit` [[1]](https://www.vldb.org/pvldb/vol8/p1816-teller.pdf)；其余 4% 的分桶比例论文没有给出，下面按全部落入 `9 bit` 桶估算，单点时间戳期望开销 $`B_{\text{ts}}`$ 为：
 
@@ -52,14 +52,14 @@ $$
 
 ### 1.2 IEEE-754 浮点数 XOR 编码：前导零与尾随零窗口复用机制
 
-IEEE-754 双精度浮点数 `v_n` 含 `1 bit` 符号、`11 bit` 阶码与 `52 bit` 尾数 [[7]](https://en.wikipedia.org/wiki/IEEE_754)。由于十进制小数（如 0.1）在二进制尾数中无限循环，算术相减无法消除低位非零比特；Gorilla 改对相邻 `64 bit` 浮点位串直接做按位异或（XOR）[[1]](https://www.vldb.org/pvldb/vol8/p1816-teller.pdf)：
+IEEE-754 双精度浮点数 `v_n` 含 `1 bit` 符号、`11 bit` 阶码与 `52 bit` 尾数 [[16]](https://en.wikipedia.org/wiki/IEEE_754)。由于十进制小数（如 0.1）在二进制尾数中无限循环，算术相减无法消除低位非零比特；Gorilla 改对相邻 `64 bit` 浮点位串直接做按位异或（XOR）[[1]](https://www.vldb.org/pvldb/vol8/p1816-teller.pdf)：
 
 $$
 X_n = \text{bits}(v_n) \oplus \text{bits}(v_{n-1})
 $$
 
 - **数值不变（论文统计约 51% 的值，`XOR = 0`；本书算例取 59%）**：如错误计数 0 或探针 `up = 1.0`，$`X_n = 0`$，仅写单比特 `'0'`（`1 bit`）[[1]](https://www.vldb.org/pvldb/vol8/p1816-teller.pdf)。
-- **同量级波动（41% 样本）**：如 12.0（`0x4028000000000000`）变为 24.0（`0x4038000000000000`），异或得 `0x0010000000000000`，含前导零 $`L_n = 11`$、尾随零 $`T_n = 52`$，中间有效位 $`W_n = 64 - L_n - T_n = 1\text{ bit}`$ [[7]](https://en.wikipedia.org/wiki/IEEE_754)。当 $`X_n \neq 0`$ 时分两档打包 [[1]](https://www.vldb.org/pvldb/vol8/p1816-teller.pdf) [[4]](https://github.com/prometheus/prometheus/blob/main/tsdb/docs/format/chunks.md)：
+- **同量级波动（41% 样本）**：如 12.0（`0x4028000000000000`）变为 24.0（`0x4038000000000000`），异或得 `0x0010000000000000`，含前导零 $`L_n = 11`$、尾随零 $`T_n = 52`$，中间有效位 $`W_n = 64 - L_n - T_n = 1\text{ bit}`$ [[16]](https://en.wikipedia.org/wiki/IEEE_754)。当 $`X_n \neq 0`$ 时分两档打包 [[1]](https://www.vldb.org/pvldb/vol8/p1816-teller.pdf) [[15]](https://github.com/prometheus/prometheus/blob/main/tsdb/docs/format/chunks.md)：
   1. **分支 `'10'`（复用旧窗口）**：若 $`L_n \ge L_{n-1}`$ 且 $`T_n \ge T_{n-1}`$，写 `'10'`（`2 bit`）+ $`W_{n-1}`$ 个有效位，省去 `11 bit` 窗口头；
   2. **分支 `'11'`（重建窗口）**：否则写 `'11'`（`2 bit`）+ `5 bit` 前导零数 + `6 bit` 窗口长度 $`W_n`$ + $`W_n`$ 个有效位（共 $`13 + W_n\text{ bit}`$）。
 
@@ -93,19 +93,19 @@ $ python3 tools/arith.py gorilla 10000000 15 59 96 22
 
 ## 第 2 章 · Prometheus TSDB v3 存储架构：2h Head 内存块、`chunks_head` 映射与块合并
 
-Prometheus 1.x 的存储（原文称 V2 存储）按序列单建文件，百万序列加 Pod 轮转（Series Churn）会耗尽随机 IOPS 与 inode [[2]](https://web.archive.org/web/20220205173824/https://fabxc.org/tsdb/)。TSDB v3 改用类 LSM-Tree [[21]](https://doi.org/10.1007/s002360050048) 的时间分区不可变块架构 [[2]](https://web.archive.org/web/20220205173824/https://fabxc.org/tsdb/) [[3]](https://prometheus.io/docs/prometheus/latest/storage/)：所有近期写入由单个内存 Head Block 吸收、磁盘仅顺序写 WAL，每 2 h 冻结为只读块并由后台流式归并。
+Prometheus 1.x 的存储（原文称 V2 存储）按序列单建文件，百万序列加 Pod 轮转（Series Churn）会耗尽随机 IOPS 与 inode [[2]](https://web.archive.org/web/20220205173824/https://fabxc.org/tsdb/)。TSDB v3 改用类 LSM-Tree [[3]](https://doi.org/10.1007/s002360050048) 的时间分区不可变块架构 [[2]](https://web.archive.org/web/20220205173824/https://fabxc.org/tsdb/) [[17]](https://prometheus.io/docs/prometheus/latest/storage/)：所有近期写入由单个内存 Head Block 吸收、磁盘仅顺序写 WAL，每 2 h 冻结为只读块并由后台流式归并。
 
 ![Head 仅留活跃尾块驻堆，满 120 点即转储 mmap](assets/06-tsdb-gorilla-internals/fig-03.svg)
 
 ### 2.1 内存 Head 块布局：分片哈希表、活跃尾块与 `chunks_head` 页缓存卸载
 
-正在接收写入的 Head 块拆分为三层协同结构（图 3）[[8]](https://ganeshvernekar.com/blog/prometheus-tsdb-the-head-block/) [[10]](https://ganeshvernekar.com/blog/prometheus-tsdb-mmapping-head-chunks-from-disk/)：
+正在接收写入的 Head 块拆分为三层协同结构（图 3）[[4]](https://ganeshvernekar.com/blog/prometheus-tsdb-the-head-block/) [[6]](https://ganeshvernekar.com/blog/prometheus-tsdb-mmapping-head-chunks-from-disk/)：
 
-1. **`stripeSeries` 分片哈希表（16,384 个锁桶）**：将 `memSeries` 按 `SeriesRef` 与标签哈希打散到 $`2^{14}`$ 把锁（`DefaultStripeSize = 1 << 14`），消除抓取锁竞争。每个 `memSeries` 在 Go 堆内仅保留当前未封口的一个活跃 XOR 尾块（≤ 120 点）及内存倒排引用 `MemPostings`。按公开估算口径，每序列约 `732 B`、每对标签另加 `32 B` 并计入 Go GC 翻倍余量，单序列常驻堆约 3 KiB（取 `3,072 B`）[[22]](https://www.robustperception.io/how-much-ram-does-prometheus-2-x-need-for-cardinality-and-ingestion/)。
-2. **`chunks_head/` 内存映射卸载**：15 s 间隔下 120 点占 30 min，2–3 h Head 窗口内每序列有 4–6 个块。一旦尾块写满 120 点，立即顺序刷入 `data/chunks_head/`（每段上限 128 MiB）并在堆中释放切片，每块仅留 `24 B`（`8 B` 引用 + `8 B` minT + `8 B` maxT），交由 Linux Page Cache 托管换出 [[10]](https://ganeshvernekar.com/blog/prometheus-tsdb-mmapping-head-chunks-from-disk/) [[17]](https://docs.kernel.org/admin-guide/mm/concepts.html)。
-3. **WAL 分段（128 MiB 段、32 KiB 页，记录级 Snappy 压缩）**：每次抓取提交先将新序列 `TypeSeries`（创建时写一次）和样本批 `TypeSamples` 追加刷入 `data/wal/` [[6]](https://github.com/prometheus/prometheus/blob/main/tsdb/docs/format/wal.md) [[9]](https://ganeshvernekar.com/blog/prometheus-tsdb-wal-and-checkpoint/)。
+1. **`stripeSeries` 分片哈希表（16,384 个锁桶）**：将 `memSeries` 按 `SeriesRef` 与标签哈希打散到 $`2^{14}`$ 把锁（`DefaultStripeSize = 1 << 14`），消除抓取锁竞争。每个 `memSeries` 在 Go 堆内仅保留当前未封口的一个活跃 XOR 尾块（≤ 120 点）及内存倒排引用 `MemPostings`。按公开估算口径，每序列约 `732 B`、每对标签另加 `32 B` 并计入 Go GC 翻倍余量，单序列常驻堆约 3 KiB（取 `3,072 B`）[[5]](https://www.robustperception.io/how-much-ram-does-prometheus-2-x-need-for-cardinality-and-ingestion/)。
+2. **`chunks_head/` 内存映射卸载**：15 s 间隔下 120 点占 30 min，2–3 h Head 窗口内每序列有 4–6 个块。一旦尾块写满 120 点，立即顺序刷入 `data/chunks_head/`（每段上限 128 MiB）并在堆中释放切片，每块仅留 `24 B`（`8 B` 引用 + `8 B` minT + `8 B` maxT），交由 Linux Page Cache 托管换出 [[6]](https://ganeshvernekar.com/blog/prometheus-tsdb-mmapping-head-chunks-from-disk/) [[10]](https://docs.kernel.org/admin-guide/mm/concepts.html)。
+3. **WAL 分段（128 MiB 段、32 KiB 页，记录级 Snappy 压缩）**：每次抓取提交先将新序列 `TypeSeries`（创建时写一次）和样本批 `TypeSamples` 追加刷入 `data/wal/` [[18]](https://github.com/prometheus/prometheus/blob/main/tsdb/docs/format/wal.md) [[11]](https://ganeshvernekar.com/blog/prometheus-tsdb-wal-and-checkpoint/)。
 
-注意 Series Churn 驻留放大：当前 2h 窗口切走前，已下线 Pod 的死序列仍滞留 Head 内 [[8]](https://ganeshvernekar.com/blog/prometheus-tsdb-the-head-block/)。若瞬时活跃 500,000 条序列遭遇 `150%/h` 滚动轮转，按 `tools/arith.py churn` 复算：
+注意 Series Churn 驻留放大：当前 2h 窗口切走前，已下线 Pod 的死序列仍滞留 Head 内 [[4]](https://ganeshvernekar.com/blog/prometheus-tsdb-the-head-block/)。若瞬时活跃 500,000 条序列遭遇 `150%/h` 滚动轮转，按 `tools/arith.py churn` 复算：
 
 ```bash
 $ python3 tools/arith.py churn 500000 1.5 2.0 3072
@@ -116,7 +116,7 @@ churn 4.00x, Head series 2,000,000, Head RAM 5.72 GiB
 
 ### 2.2 磁盘不可变块解剖与 `2h → 6h → 18h` 指数级合并（Compaction）
 
-Head 遵循 `1.5 × chunkRange` 截断律 [[8]](https://ganeshvernekar.com/blog/prometheus-tsdb-the-head-block/)：默认积满 3 h（`1.5 × 2 h`） 才将前 0–2 h 切出为只读 ULID 块目录，内存截断后维持在 2–3 h 锯齿区间。单块目录结构如下 [[3]](https://prometheus.io/docs/prometheus/latest/storage/) [[11]](https://ganeshvernekar.com/blog/prometheus-tsdb-persistent-block-and-its-index/)：
+Head 遵循 `1.5 × chunkRange` 截断律 [[4]](https://ganeshvernekar.com/blog/prometheus-tsdb-the-head-block/)：默认积满 3 h（`1.5 × 2 h`） 才将前 0–2 h 切出为只读 ULID 块目录，内存截断后维持在 2–3 h 锯齿区间。单块目录结构如下 [[17]](https://prometheus.io/docs/prometheus/latest/storage/) [[19]](https://ganeshvernekar.com/blog/prometheus-tsdb-persistent-block-and-its-index/)：
 
 ```text
 data/01J9Z8K4M2N6P8Q0R2S4T6V8W0/          # 不可变时间块目录 ([00:00, 02:00))
@@ -128,33 +128,33 @@ data/01J9Z8K4M2N6P8Q0R2S4T6V8W0/          # 不可变时间块目录 ([00:00, 02
 
 ![两小时窗口截断与三级指数块合并消除磁盘碎片](assets/06-tsdb-gorilla-internals/fig-04.svg)
 
-若不归并，15 d 会堆出 180 个 2h 块拖垮大跨度查询。后台 `LeveledCompactor` 按三倍步长 `[2h, 6h, 18h, 54h]`（封顶保留期 10% 或 31 d）流式合并（图 4）[[3]](https://prometheus.io/docs/prometheus/latest/storage/) [[13]](https://ganeshvernekar.com/blog/prometheus-tsdb-compaction-and-retention/)。攒满 3 个 2h 块（0–2、2–4、4–6 h）便归并为 6h 块，不重叠 XOR 块直接字节级零解压拼接；3 个 6h 块再归并为 18h 块，保留期足够长时才继续合成 54h 块（默认 15 d 保留期下块长上限 36 h，止步于 18h）。当块内软删除墓碑占比 >5% 时同步物理重写释放空间。由于归并期间新旧块并存，官方文档建议将 `storage.tsdb.retention.size` 设为分配磁盘的 80–85%，预留 15–20% 给进行中的归并 [[3]](https://prometheus.io/docs/prometheus/latest/storage/)；工程上另应确保空闲空间不低于最大块体积的 2 倍，避免磁盘写满（`ENOSPC`）导致归并失败。
+若不归并，15 d 会堆出 180 个 2h 块拖垮大跨度查询。后台 `LeveledCompactor` 按三倍步长 `[2h, 6h, 18h, 54h]`（封顶保留期 10% 或 31 d）流式合并（图 4）[[17]](https://prometheus.io/docs/prometheus/latest/storage/) [[7]](https://ganeshvernekar.com/blog/prometheus-tsdb-compaction-and-retention/)。攒满 3 个 2h 块（0–2、2–4、4–6 h）便归并为 6h 块，不重叠 XOR 块直接字节级零解压拼接；3 个 6h 块再归并为 18h 块，保留期足够长时才继续合成 54h 块（默认 15 d 保留期下块长上限 36 h，止步于 18h）。当块内软删除墓碑占比 >5% 时同步物理重写释放空间。由于归并期间新旧块并存，官方文档建议将 `storage.tsdb.retention.size` 设为分配磁盘的 80–85%，预留 15–20% 给进行中的归并 [[17]](https://prometheus.io/docs/prometheus/latest/storage/)；工程上另应确保空闲空间不低于最大块体积的 2 倍，避免磁盘写满（`ENOSPC`）导致归并失败。
 
 ## 第 3 章 · 倒排索引（Postings）解剖：微秒级有序整数求交 vs 未锚定正则缺页风暴
 
 把单样本压缩到 `1.366 B` 解决了顺序追加与容量问题，但监控查询从来不按固定主键读取单条序列，而是按任意多维标签组合做切片聚合，例如在 10,000,000 条序列中快速找出 `{app="api", cluster="us-east-1", status=~"5.."}` 命中的 240 条时间线。若像早期关系型表那样建联合二级索引 `(app, cluster, status)`，一旦查询漏掉最左前缀 `app`（例如查全集群 `{status="503"}`），联合索引即刻失效并退化为千万行全表扫描；Prometheus 1.x 基于 LevelDB 的索引也缺少可扩展的多标签组合查询能力 [[2]](https://web.archive.org/web/20220205173824/https://fabxc.org/tsdb/)。
 
-Prometheus TSDB 借鉴全文检索的倒排索引思路（把序列当文档、标签对当词），在内存 Head 与每个持久化块的 `index` 文件中内置了一套面向定长整数 ID 的倒排索引（Inverted Index / Postings）[[2]](https://web.archive.org/web/20220205173824/https://fabxc.org/tsdb/) [[5]](https://github.com/prometheus/prometheus/blob/main/tsdb/docs/format/index.md)。
+Prometheus TSDB 借鉴全文检索的倒排索引思路（把序列当文档、标签对当词），在内存 Head 与每个持久化块的 `index` 文件中内置了一套面向定长整数 ID 的倒排索引（Inverted Index / Postings）[[2]](https://web.archive.org/web/20220205173824/https://fabxc.org/tsdb/) [[8]](https://github.com/prometheus/prometheus/blob/main/tsdb/docs/format/index.md)。
 
 ![磁盘块 index 四层结构把标签交集压进微秒级](assets/06-tsdb-gorilla-internals/fig-05.svg)
 
 ### 3.1 `index` 文件四层物理布局与 `32-bit SeriesRef` 双指针求交算法
 
-以一个 10,000,000 条序列规模的持久化块 `index` 文件为例，其体积约 8.5 GiB，启动时由 Prometheus 调用 `mmap(2)` 只读映射进虚拟地址空间，不占用 Go 堆内存 [[11]](https://ganeshvernekar.com/blog/prometheus-tsdb-persistent-block-and-its-index/) [[17]](https://docs.kernel.org/admin-guide/mm/concepts.html)。其内部从下至上由四层紧凑二进制段组成（图 5）[[5]](https://github.com/prometheus/prometheus/blob/main/tsdb/docs/format/index.md)：
+以一个 10,000,000 条序列规模的持久化块 `index` 文件为例，其体积约 8.5 GiB，启动时由 Prometheus 调用 `mmap(2)` 只读映射进虚拟地址空间，不占用 Go 堆内存 [[19]](https://ganeshvernekar.com/blog/prometheus-tsdb-persistent-block-and-its-index/) [[10]](https://docs.kernel.org/admin-guide/mm/concepts.html)。其内部从下至上由四层紧凑二进制段组成（图 5）[[8]](https://github.com/prometheus/prometheus/blob/main/tsdb/docs/format/index.md)：
 
 1. **全局符号字典池（Symbol Table）**：块内出现过的全部标签名（如 `__name__`、`app`、`pod`）与标签值（如 `api`、500、`api-gw-7d8f9c-xk2p`）统一去重、按 UTF-8 字典序升序排列并分配连续 `32-bit` 整数编号。在后续所有结构中，冗长的字符串一律降维成 `4 B` 符号整数 ID，消除重复字符串拷贝。
-2. **16 字节对齐序列元数据段（Series Section）**：每条时间线在块内的唯一标识为 `32-bit SeriesRef`，其数值并非自增流水号，而是该序列记录在 `index` 文件中的物理字节偏移除以 16 [[5]](https://github.com/prometheus/prometheus/blob/main/tsdb/docs/format/index.md) [[11]](https://ganeshvernekar.com/blog/prometheus-tsdb-persistent-block-and-its-index/)。因每条记录按 `16 B` 边界填充对齐，`SeriesRef × 16 B` 可直接算出精确字节偏移，4 GiB 无符号寻址上限也随之放大 16 倍至 64 GiB 单块索引容量。每条 Series 记录内存放排序后的 `(name_sym_id, val_sym_id)` 标签对数组，以及指向 `chunks/0000xx` 数据段的一组 `(minT, maxT, chunk_ref)` 块指针。
-3. **倒排链表段（Postings Section）**：对每一个实际存在的键值对 `(label_name, label_value)`，维护一条严格升序排列的 `32-bit SeriesRef` 大端定长（`4 B`）连续数组 [[5]](https://github.com/prometheus/prometheus/blob/main/tsdb/docs/format/index.md)。例如：
+2. **16 字节对齐序列元数据段（Series Section）**：每条时间线在块内的唯一标识为 `32-bit SeriesRef`，其数值并非自增流水号，而是该序列记录在 `index` 文件中的物理字节偏移除以 16 [[8]](https://github.com/prometheus/prometheus/blob/main/tsdb/docs/format/index.md) [[19]](https://ganeshvernekar.com/blog/prometheus-tsdb-persistent-block-and-its-index/)。因每条记录按 `16 B` 边界填充对齐，`SeriesRef × 16 B` 可直接算出精确字节偏移，4 GiB 无符号寻址上限也随之放大 16 倍至 64 GiB 单块索引容量。每条 Series 记录内存放排序后的 `(name_sym_id, val_sym_id)` 标签对数组，以及指向 `chunks/0000xx` 数据段的一组 `(minT, maxT, chunk_ref)` 块指针。
+3. **倒排链表段（Postings Section）**：对每一个实际存在的键值对 `(label_name, label_value)`，维护一条严格升序排列的 `32-bit SeriesRef` 大端定长（`4 B`）连续数组 [[8]](https://github.com/prometheus/prometheus/blob/main/tsdb/docs/format/index.md)。例如：
    - `("app", "api")` → `[104, 209, 512, 1024, 2048, ...]`（共 15,000 个 `SeriesRef`，占 `60,000 B`，约 58.6 KiB）
    - `("status", "500")` → `[88, 209, 900, 2048, 4096, ...]`（共 3,200 个 `SeriesRef`，占 `12,800 B`，即 12.5 KiB）
    - 全块所有序列的全集链表记为特殊键 `("", "")`（All Postings，供取反匹配器 `!=` 与 `!~` 做差集运算）。
-4. **倒排偏移目录层（Postings Offset Table & Label Index）**：位于文件尾部，记录每个 `(name, value)` 对应的倒排链表在文件中的起始偏移。为省内存，Prometheus 启动加载磁盘块时只将稀疏采样键读进内存（每个标签名下每 32 个值抽一个锚点并保留首末值）。单次精确查表先在内存锚点二分定位 4 KiB 页，再在 `mmap` 页内顺序扫几十字节即可拿到目标 `Postings` 切片 [[11]](https://ganeshvernekar.com/blog/prometheus-tsdb-persistent-block-and-its-index/)。
+4. **倒排偏移目录层（Postings Offset Table & Label Index）**：位于文件尾部，记录每个 `(name, value)` 对应的倒排链表在文件中的起始偏移。为省内存，Prometheus 启动加载磁盘块时只将稀疏采样键读进内存（每个标签名下每 32 个值抽一个锚点并保留首末值）。单次精确查表先在内存锚点二分定位 4 KiB 页，再在 `mmap` 页内顺序扫几十字节即可拿到目标 `Postings` 切片 [[19]](https://ganeshvernekar.com/blog/prometheus-tsdb-persistent-block-and-its-index/)。
 
-有了严格升序排列的 `32-bit SeriesRef` 定长数组，多标签组合查询在引擎内部（`tsdb/index/postings.go`）就化简成了教科书级的有序整数归并（Sorted Integer Set Operations）[[2]](https://web.archive.org/web/20220205173824/https://fabxc.org/tsdb/) [[12]](https://ganeshvernekar.com/blog/prometheus-tsdb-queries/)：
+有了严格升序排列的 `32-bit SeriesRef` 定长数组，多标签组合查询在引擎内部（`tsdb/index/postings.go`）就化简成了教科书级的有序整数归并（Sorted Integer Set Operations）[[2]](https://web.archive.org/web/20220205173824/https://fabxc.org/tsdb/) [[9]](https://ganeshvernekar.com/blog/prometheus-tsdb-queries/)：
 
 - **交集（`Intersect`，对应多标签逗号与运算 `,`）**：维护多个游标，每次取当前最大值 `target`，其余游标用双指针步进或二分跳跃 `Seek(target)` 追平。两条分别长 $`M_1 = 15{,}000`$ 与 $`M_2 = 3{,}200`$ 的 `4 B` 整数数组在 CPU L1/L2 Cache 中顺序扫描，零字符串解码、零内存分配，时间复杂度 $`O(M_1 + M_2)`$（长度悬殊时靠 `Seek` 逼近 $`O(M_{\min}\log M_{\max})`$），估算耗时约 20–80 μs。
 - **并集（`Merge`，对应有限枚举正则 `status=~"500|502|504"`）**：最小堆多路归并去重。Prometheus 的 `FastRegexMatcher` 优化器（`model/labels/regexp.go`，基于 Go `regexp/syntax` 解析树做静态分析）在遇到至多 256 个字面量枚举时，会自动将其改写为多条精确查表后做 `Merge` 并集，再与 `app="api"` 求 `Intersect` 交集。
-- **差集（`Without`，对应不等匹配 `env!="dev"`）**：从左边正向条件产出的小集合里剔除 `("env", "dev")` 中出现的 `SeriesRef`。PromQL 解析器默认拒绝仅含可匹配空串的选择器（如单独 `{status!="200"}` 会报错）；`{app!=""}` 不匹配空串，会按正向条件取 `app` 的全部取值求并集，不走全集链表。只有正向条件全部缺席（如绕过 PromQL 直接调 TSDB 接口）时，引擎才需拉出 10,000,000 个元素的全集链表 `("", "")` 做底集，一次扫过约 40 MB（38.1 MiB）倒排链与数百万条 Series 元数据 [[12]](https://ganeshvernekar.com/blog/prometheus-tsdb-queries/)。
+- **差集（`Without`，对应不等匹配 `env!="dev"`）**：从左边正向条件产出的小集合里剔除 `("env", "dev")` 中出现的 `SeriesRef`。PromQL 解析器默认拒绝仅含可匹配空串的选择器（如单独 `{status!="200"}` 会报错）；`{app!=""}` 不匹配空串，会按正向条件取 `app` 的全部取值求并集，不走全集链表。只有正向条件全部缺席（如绕过 PromQL 直接调 TSDB 接口）时，引擎才需拉出 10,000,000 个元素的全集链表 `("", "")` 做底集，一次扫过约 40 MB（38.1 MiB）倒排链与数百万条 Series 元数据 [[9]](https://ganeshvernekar.com/blog/prometheus-tsdb-queries/)。
 
 ### 3.2 【示意】为什么 `{pod=~".*abc.*"}` 会触发 `mmap` Major Page Fault 缺页风暴
 
@@ -162,17 +162,17 @@ Prometheus TSDB 借鉴全文检索的倒排索引思路（把序列当文档、�
 
 ![精确与前缀走倒排交集，未锚定正则引爆缺页风暴](assets/06-tsdb-gorilla-internals/fig-06.svg)
 
-把 10,000,000 条序列、8.5 GiB 磁盘 `index` 文件（其中 `pod` 标签因历史滚动发布累计沉淀了 2,400,000 个去重符号值）下的三类匹配器放进源码 `PostingsForMatchers` 逐行比对执行计划（图 6）[[12]](https://ganeshvernekar.com/blog/prometheus-tsdb-queries/) [[16]](https://swtch.com/~rsc/regexp/regexp1.html)：
+把 10,000,000 条序列、8.5 GiB 磁盘 `index` 文件（其中 `pod` 标签因历史滚动发布累计沉淀了 2,400,000 个去重符号值）下的三类匹配器放进源码 `PostingsForMatchers` 逐行比对执行计划（图 6）[[9]](https://ganeshvernekar.com/blog/prometheus-tsdb-queries/) [[20]](https://swtch.com/~rsc/regexp/regexp1.html)：
 
 1. **路径 ① 精确与有限枚举匹配 `{app="api", status=~"500|502|504"}`**：
-   - `FastRegexMatcher` 直接把 `500|502|504` 拆成 3 个精确字符串键，连同 `app="api"` 合计只在 `Postings Offset` 表中查 4 个精确键（0 次 Symbol 字典遍历）[[12]](https://ganeshvernekar.com/blog/prometheus-tsdb-queries/)；
+   - `FastRegexMatcher` 直接把 `500|502|504` 拆成 3 个精确字符串键，连同 `app="api"` 合计只在 `Postings Offset` 表中查 4 个精确键（0 次 Symbol 字典遍历）[[9]](https://ganeshvernekar.com/blog/prometheus-tsdb-queries/)；
    - 即使相关页面不在热缓存中，最多触发 < 4 次冷页读取，4 条有序整数数组在微秒内完成归并求交，端到端查询延迟仅 0.8 ms。
 2. **路径 ② 锚定前缀正则匹配 `{app="api", pod=~"api-gw-.*"}`**：
-   - 正则语法树提取出确定性字面量前缀 `"api-gw-"` [[16]](https://swtch.com/~rsc/regexp/regexp1.html)。由于 `Symbol` 字典池与 `Postings Offset` 表均严格按 UTF-8 字典序排列，引擎先通过二分查找直接跳到 `"api-gw-"` 起始位置，顺序读取直到遇到第一个不以 `"api-gw-"` 开头的符号（如 `"api-gz-"`）立即终止剪枝。
+   - 正则语法树提取出确定性字面量前缀 `"api-gw-"` [[20]](https://swtch.com/~rsc/regexp/regexp1.html)。由于 `Symbol` 字典池与 `Postings Offset` 表均严格按 UTF-8 字典序排列，引擎先通过二分查找直接跳到 `"api-gw-"` 起始位置，顺序读取直到遇到第一个不以 `"api-gw-"` 开头的符号（如 `"api-gz-"`）立即终止剪枝。
    - 若同时带有正向标签 `app="api"`（按 3.1 节同一块的算例命中 15,000 条序列），新版 Prometheus 还会启用逆向代价优化：先拉出 `app="api"` 的 15,000 个 `SeriesRef` 读其 `pod` 标签，或仅在字典中扫描 `约 200` 个同前缀值，触发 12–20 次顺序页预读，单查延迟稳定在 6.5 ms。
 3. **路径 ③ 无高选过滤的未锚定通配正则 `{pod=~".*abc.*"}`**：
-   - 开头带有 `.*` 通配符，字典序二分剪枝失效。引擎被迫将 `pod` 标签下全部 2,400,000 个值从磁盘 `mmap` 映射的 `Symbol` 字典池和 `Postings Offset` 表中逐一解码为 UTF-8 字符串，交由 `FastRegexMatcher` 判定；尽管 `.*abc.*` 会被优化为子串查找而不跑完整正则引擎，主要代价仍在逐个读出全部取值 [[12]](https://ganeshvernekar.com/blog/prometheus-tsdb-queries/)。
-   - 物理 I/O 层面的放大更为棘手：8.5 GiB 乃至多块合计 60 GiB 的历史 `index` 文件平时只有高频热页驻留在 Linux Page Cache 中，`Symbol` 大字典绝大部分处于冷态。遍历 2,400,000 个符号会跨数万个 4 KiB 虚拟内存页触发 > 35,000 次硬缺页中断（Major Page Fault）[[17]](https://docs.kernel.org/admin-guide/mm/concepts.html)。每次缺页都会挂起当前 Go 系统线程（M），迫使 Go 运行时持续新建线程占满底层云盘 IOPS，单次查询耗时升至 14.2 s。
+   - 开头带有 `.*` 通配符，字典序二分剪枝失效。引擎被迫将 `pod` 标签下全部 2,400,000 个值从磁盘 `mmap` 映射的 `Symbol` 字典池和 `Postings Offset` 表中逐一解码为 UTF-8 字符串，交由 `FastRegexMatcher` 判定；尽管 `.*abc.*` 会被优化为子串查找而不跑完整正则引擎，主要代价仍在逐个读出全部取值 [[9]](https://ganeshvernekar.com/blog/prometheus-tsdb-queries/)。
+   - 物理 I/O 层面的放大更为棘手：8.5 GiB 乃至多块合计 60 GiB 的历史 `index` 文件平时只有高频热页驻留在 Linux Page Cache 中，`Symbol` 大字典绝大部分处于冷态。遍历 2,400,000 个符号会跨数万个 4 KiB 虚拟内存页触发 > 35,000 次硬缺页中断（Major Page Fault）[[10]](https://docs.kernel.org/admin-guide/mm/concepts.html)。每次缺页都会挂起当前 Go 系统线程（M），迫使 Go 运行时持续新建线程占满底层云盘 IOPS，单次查询耗时升至 14.2 s。
    - 与此同时，涌入内核的数十 GiB 冷索引页会把原本驻留在 Page Cache 中的 `chunks_head` 热数据块全部挤出内存，连带把同一实例上正常的 15 s 告警规则评估和实时采集写入全部拖进磁盘等待队列。
 
 在 Grafana 变量配置与 PromQL 评审中，治理准则十分明确：凡是正则匹配 `=~`，左侧应锚定业务前缀（如 `pod=~"payment-v2-.*"`），或在同一花括号内绑定高选择性精确过滤标签（如 `{namespace="prod-pay", app="payment", pod=~".*abc.*"}`），避免裸跑全集群未锚定子串搜索。
@@ -189,20 +189,20 @@ Prometheus TSDB 借鉴全文检索的倒排索引思路（把序列当文档、�
 
 ![裸回放 2h WAL 耗 12 分钟且内存冲至 1.84 倍](assets/06-tsdb-gorilla-internals/fig-07.svg)
 
-顺着 `tsdb/head_wal.go` 拆解 12 min 耗时与 118 GiB（1.84x）峰值的三层成因（图 7）[[6]](https://github.com/prometheus/prometheus/blob/main/tsdb/docs/format/wal.md) [[9]](https://ganeshvernekar.com/blog/prometheus-tsdb-wal-and-checkpoint/) [[18]](https://tip.golang.org/doc/gc-guide)：
+顺着 `tsdb/head_wal.go` 拆解 12 min 耗时与 118 GiB（1.84x）峰值的三层成因（图 7）[[18]](https://github.com/prometheus/prometheus/blob/main/tsdb/docs/format/wal.md) [[11]](https://ganeshvernekar.com/blog/prometheus-tsdb-wal-and-checkpoint/) [[12]](https://tip.golang.org/doc/gc-guide)：
 
-1. **全量 2h WAL 串行解压**：进程退出后内存 `memSeries` 与尾块全部丢失，只能按序解压过去 2–3 h 积攒的数十个 128 MiB WAL 分段（32 KiB Snappy 页），磁盘读取与哈希重放耗时 10–12 min [[9]](https://ganeshvernekar.com/blog/prometheus-tsdb-wal-and-checkpoint/)。
-2. **死序列过渡状态与并发缓冲堆积**：知晓最终截断水线前，回放器被迫先在堆上暂存已淘汰旧序列的映射与并发工作通道切片 [[9]](https://ganeshvernekar.com/blog/prometheus-tsdb-wal-and-checkpoint/)。
-3. **Go GC 步调过冲（`GOGC=100`）**：并发解码协程每秒倾倒数百万个短命切片；当存活集涨至 55–60 GiB 时，默认 `GOGC=100` 允许总堆翻倍冲至 110–118 GiB 才完成清扫 [[18]](https://tip.golang.org/doc/gc-guide)，直接撞破 112 GiB 限额。
+1. **全量 2h WAL 串行解压**：进程退出后内存 `memSeries` 与尾块全部丢失，只能按序解压过去 2–3 h 积攒的数十个 128 MiB WAL 分段（32 KiB Snappy 页），磁盘读取与哈希重放耗时 10–12 min [[11]](https://ganeshvernekar.com/blog/prometheus-tsdb-wal-and-checkpoint/)。
+2. **死序列过渡状态与并发缓冲堆积**：知晓最终截断水线前，回放器被迫先在堆上暂存已淘汰旧序列的映射与并发工作通道切片 [[11]](https://ganeshvernekar.com/blog/prometheus-tsdb-wal-and-checkpoint/)。
+3. **Go GC 步调过冲（`GOGC=100`）**：并发解码协程每秒倾倒数百万个短命切片；当存活集涨至 55–60 GiB 时，默认 `GOGC=100` 允许总堆翻倍冲至 110–118 GiB 才完成清扫 [[12]](https://tip.golang.org/doc/gc-guide)，直接撞破 112 GiB 限额。
 
-三道工程防线可以缓解回放雪崩 [[9]](https://ganeshvernekar.com/blog/prometheus-tsdb-wal-and-checkpoint/) [[14]](https://prometheus.io/docs/prometheus/latest/feature_flags/) [[18]](https://tip.golang.org/doc/gc-guide)：
-- **WAL Checkpoint 压缩**：每次 Head 截断自动浓缩旧三分之二 WAL 段（写入 `wal/checkpoint.000xxx/`），剔除死序列 `TypeSeries` 与过期样本 [[6]](https://github.com/prometheus/prometheus/blob/main/tsdb/docs/format/wal.md)。
-- **`GOMEMLIMIT` 软内存上限**：Prometheus 3.x 默认开启 `--auto-gomemlimit`，按容器限额的 0.9 自动设置（112 GiB 约 100.8 GiB）；需要更早介入时可调低 `--auto-gomemlimit.ratio` 或显式配置 `GOMEMLIMIT=92GiB`（容器 112 GiB 限额的约 82%）[[18]](https://tip.golang.org/doc/gc-guide)，逼近水位时强制 GC 高频介入回收短命切片。
-- **停机内存快照（`--enable-feature=memory-snapshot-on-shutdown`）**：配合 `terminationGracePeriodSeconds: 300`，收到 `SIGTERM` 时将内存状态直接顺序刷盘，重启时 `mmap` 直载快照跳过 2h WAL 重放 [[14]](https://prometheus.io/docs/prometheus/latest/feature_flags/)。对照图 7 蓝线，1.8 min 即恢复就绪，内存峰值仅 66 GiB（1.03x）。但快照只在优雅停机时写出，实例被 OOM Killer 强杀不会留下新快照，重启仍须从上一份快照之后回放 WAL；因此它救不了已陷入 OOM 循环的实例，必须先靠内存上限止住 OOM。
+三道工程防线可以缓解回放雪崩 [[11]](https://ganeshvernekar.com/blog/prometheus-tsdb-wal-and-checkpoint/) [[13]](https://prometheus.io/docs/prometheus/latest/feature_flags/) [[12]](https://tip.golang.org/doc/gc-guide)：
+- **WAL Checkpoint 压缩**：每次 Head 截断自动浓缩旧三分之二 WAL 段（写入 `wal/checkpoint.000xxx/`），剔除死序列 `TypeSeries` 与过期样本 [[18]](https://github.com/prometheus/prometheus/blob/main/tsdb/docs/format/wal.md)。
+- **`GOMEMLIMIT` 软内存上限**：Prometheus 3.x 默认开启 `--auto-gomemlimit`，按容器限额的 0.9 自动设置（112 GiB 约 100.8 GiB）；需要更早介入时可调低 `--auto-gomemlimit.ratio` 或显式配置 `GOMEMLIMIT=92GiB`（容器 112 GiB 限额的约 82%）[[12]](https://tip.golang.org/doc/gc-guide)，逼近水位时强制 GC 高频介入回收短命切片。
+- **停机内存快照（`--enable-feature=memory-snapshot-on-shutdown`）**：配合 `terminationGracePeriodSeconds: 300`，收到 `SIGTERM` 时将内存状态直接顺序刷盘，重启时 `mmap` 直载快照跳过 2h WAL 重放 [[13]](https://prometheus.io/docs/prometheus/latest/feature_flags/)。对照图 7 蓝线，1.8 min 即恢复就绪，内存峰值仅 66 GiB（1.03x）。但快照只在优雅停机时写出，实例被 OOM Killer 强杀不会留下新快照，重启仍须从上一份快照之后回放 WAL；因此它救不了已陷入 OOM 循环的实例，必须先靠内存上限止住 OOM。
 
 ### 4.2 乱序样本写入窗口（Out-of-Order Ingestion）：WBL 与 `OOOChunk` 隔离机制
 
-Gorilla 变长比特流禁止原地回退插入，Prometheus 默认乱序容忍度始终为 0 s（`out_of_order_time_window: 0s`），迟到 > 0 s 即报 `out-of-order` 丢弃 [[15]](https://prometheus.io/docs/prometheus/latest/configuration/configuration/#tsdb)。为承接跨区 OTel Collector 磁盘队列（`OBS-03`）断网恢复后的补推数据，Prometheus v2.39+ 引入了有界乱序窗口 [[15]](https://prometheus.io/docs/prometheus/latest/configuration/configuration/#tsdb)：
+Gorilla 变长比特流禁止原地回退插入，Prometheus 默认乱序容忍度始终为 0 s（`out_of_order_time_window: 0s`），迟到 > 0 s 即报 `out-of-order` 丢弃 [[14]](https://prometheus.io/docs/prometheus/latest/configuration/configuration/#tsdb)。为承接跨区 OTel Collector 磁盘队列（`OBS-03`）断网恢复后的补推数据，Prometheus v2.39+ 引入了有界乱序窗口 [[14]](https://prometheus.io/docs/prometheus/latest/configuration/configuration/#tsdb)：
 
 ```yaml
 storage:
@@ -212,7 +212,7 @@ storage:
 
 ![乱序窗口用 WBL 隔离迟到点，异步归并入独立块](assets/06-tsdb-gorilla-internals/fig-08.svg)
 
-`tsdb/ooo_head.go` 用双轨物理隔离保护顺序热路径（图 8）[[15]](https://prometheus.io/docs/prometheus/latest/configuration/configuration/#tsdb)。设当前最新时刻 `t_max = 10:15`（`10:15:00`），`t = 10:15:15`（`Δt = +15 s`）直写主 `wal/` 与 XOR 尾块；`t = 09:30:00`（迟到 `45 min > 30m`）越界拒收并计入 `prometheus_tsdb_too_old_samples_total`（窗口 > 0 时 out-of-order 与 out-of-bounds 合并计为 `too_old`）。而 `t = 10:02:00`（迟到 `13 min ≤ 30m`）先顺序写独立 `wbl/`（Write-Behind Log），再插入按需分配的内存 `OOOChunk` 排序切片（无乱序序列零开销），满 32 点编码为 XOR 块转储 `chunks_head/`，截断时生成独立乱序磁盘块交由 Compactor 与重叠块流式归并 [[13]](https://ganeshvernekar.com/blog/prometheus-tsdb-compaction-and-retention/) [[15]](https://prometheus.io/docs/prometheus/latest/configuration/configuration/#tsdb)。窗口建议锁在 `10m`–`30m`，避免大跨度重叠引发顶层大块反复重写。
+`tsdb/ooo_head.go` 用双轨物理隔离保护顺序热路径（图 8）[[14]](https://prometheus.io/docs/prometheus/latest/configuration/configuration/#tsdb)。设当前最新时刻 `t_max = 10:15`（`10:15:00`），`t = 10:15:15`（`Δt = +15 s`）直写主 `wal/` 与 XOR 尾块；`t = 09:30:00`（迟到 `45 min > 30m`）越界拒收并计入 `prometheus_tsdb_too_old_samples_total`（窗口 > 0 时 out-of-order 与 out-of-bounds 合并计为 `too_old`）。而 `t = 10:02:00`（迟到 `13 min ≤ 30m`）先顺序写独立 `wbl/`（Write-Behind Log），再插入按需分配的内存 `OOOChunk` 排序切片（无乱序序列零开销），满 32 点编码为 XOR 块转储 `chunks_head/`，截断时生成独立乱序磁盘块交由 Compactor 与重叠块流式归并 [[7]](https://ganeshvernekar.com/blog/prometheus-tsdb-compaction-and-retention/) [[14]](https://prometheus.io/docs/prometheus/latest/configuration/configuration/#tsdb)。窗口建议锁在 `10m`–`30m`，避免大跨度重叠引发顶层大块反复重写。
 
 ![五类 TSDB 存储故障的量化阈值与根治参数对照](assets/06-tsdb-gorilla-internals/fig-09.svg)
 
@@ -222,7 +222,7 @@ storage:
 
 ## 第 5 章 · Runbook：TSDB 压缩退化、索引缺页风暴与 WAL 恢复排障清单
 
-排障前先用在线 TSDB 状态接口与 `promtool` 解剖基数分布和块健康度 [[19]](https://prometheus.io/docs/prometheus/latest/querying/api/#tsdb-stats) [[20]](https://prometheus.io/docs/prometheus/latest/command-line/promtool/#promtool-tsdb)：
+排障前先用在线 TSDB 状态接口与 `promtool` 解剖基数分布和块健康度 [[21]](https://prometheus.io/docs/prometheus/latest/querying/api/#tsdb-stats) [[22]](https://prometheus.io/docs/prometheus/latest/command-line/promtool/#promtool-tsdb)：
 
 ```bash
 # 1. 在线调取 Head 块 Top 高基数指标名与标签值计数
@@ -236,7 +236,7 @@ promtool tsdb analyze /prometheus/data 01J9Z8K4M2N6P8Q0R2S4T6V8W0 --limit=15
 
 - [ ] **1. 核算实时单样本字节压缩比**：查 `rate(prometheus_tsdb_compaction_chunk_size_bytes_sum[1h]) / rate(prometheus_tsdb_compaction_chunk_samples_sum[1h])`。判据：健康区间 1.2–`2.2 B/sample`；若 `> 3.5 B/sample`（反例达 `9.125 B`），排查客户端抖动时间戳与预除浮点比率指标。
 - [ ] **2. 监控单 XOR 块平均样本数**：查 `rate(prometheus_tsdb_compaction_chunk_samples_sum[1h]) / rate(prometheus_tsdb_compaction_chunk_samples_count[1h])`。判据：稳态 80–115 点/块（满块 120）；跌至 < 40 多半是短命序列或抓取间隔过长（2h 内样本不足）；`1024 B` 上限按最坏每点 `19 B` 也能装约 52 点，按 `9.125 B/点` 约 110 点，不会单独把块压到 40 点以下。
-- [ ] **3. 检测 Head 序列轮转放大倍数**：对比 `/api/v1/status/tsdb` 的 `headStats.numSeries` [[19]](https://prometheus.io/docs/prometheus/latest/querying/api/#tsdb-stats) 与瞬时抓取序列总数。判据：比值 < 1.5x；若 > 2.5x（如 4.00x），跑 `promtool tsdb analyze` [[20]](https://prometheus.io/docs/prometheus/latest/command-line/promtool/#promtool-tsdb) 剥离短命 Pod UID 标签。
+- [ ] **3. 检测 Head 序列轮转放大倍数**：对比 `/api/v1/status/tsdb` 的 `headStats.numSeries` [[21]](https://prometheus.io/docs/prometheus/latest/querying/api/#tsdb-stats) 与瞬时抓取序列总数。判据：比值 < 1.5x；若 > 2.5x（如 4.00x），跑 `promtool tsdb analyze` [[22]](https://prometheus.io/docs/prometheus/latest/command-line/promtool/#promtool-tsdb) 剥离短命 Pod UID 标签。
 - [ ] **4. 巡检 `chunks_head` 块数与截断状态**：监控 `prometheus_tsdb_head_chunks / prometheus_tsdb_head_series`。判据：均摊 ≤ 6 块/序列，且 `prometheus_tsdb_head_truncations_failed_total` 恒为 0。
 - [ ] **5. 拦截无正向过滤的未锚定正则**：在配置文件 `global.query_log_file` 开启查询日志，扫描含 `=~"\.\*` 的慢查询。判据：耗时 > 2.0 s 的 `{pod=~".*abc.*"}` 类查询 100% 补齐精确服务标签或改锚定前缀 `pod=~"api-.*"`。
 - [ ] **6. 监控 `mmap` 硬缺页中断速率**：采集容器 `memory.stat` 的 `pgmajfault` 速率。判据：稳态 `< 50 faults/s`；突发 `> 1,000 faults/s` 立即下调 `--query.max-concurrency` 止血。
@@ -261,47 +261,46 @@ promtool tsdb analyze /prometheus/data 01J9Z8K4M2N6P8Q0R2S4T6V8W0 --limit=15
 
 [2] Fabian Reinartz. Writing a Time Series Database from Scratch (2017) [https://web.archive.org/web/20220205173824/https://fabxc.org/tsdb/](https://web.archive.org/web/20220205173824/https://fabxc.org/tsdb/)
 
-[3] Prometheus Authors. Prometheus Storage Documentation — Operational Aspects, On-Disk Layout & Right-Sizing (2024) [https://prometheus.io/docs/prometheus/latest/storage/](https://prometheus.io/docs/prometheus/latest/storage/)
+[3] Patrick O'Neil, Edward Cheng, Dieter Gawlick & Elizabeth O'Neil. The Log-Structured Merge-Tree (LSM-Tree). Acta Informatica, Vol. 33, No. 4, pp. 351–385 (1996) [https://doi.org/10.1007/s002360050048](https://doi.org/10.1007/s002360050048)
 
-[4] Prometheus Authors. TSDB format: Chunks (`tsdb/docs/format/chunks.md`) [https://github.com/prometheus/prometheus/blob/main/tsdb/docs/format/chunks.md](https://github.com/prometheus/prometheus/blob/main/tsdb/docs/format/chunks.md)
+[4] Ganesh Vernekar. Prometheus TSDB (Part 1): The Head Block (2020) [https://ganeshvernekar.com/blog/prometheus-tsdb-the-head-block/](https://ganeshvernekar.com/blog/prometheus-tsdb-the-head-block/)
 
-[5] Prometheus Authors. Prometheus TSDB Index File Format Specification v2 (`tsdb/docs/format/index.md`) (2024) [https://github.com/prometheus/prometheus/blob/main/tsdb/docs/format/index.md](https://github.com/prometheus/prometheus/blob/main/tsdb/docs/format/index.md)
+[5] Brian Brazil. How much RAM does Prometheus 2.x need for cardinality and ingestion? Robust Perception (2019) [https://www.robustperception.io/how-much-ram-does-prometheus-2-x-need-for-cardinality-and-ingestion/](https://www.robustperception.io/how-much-ram-does-prometheus-2-x-need-for-cardinality-and-ingestion/)
 
-[6] Prometheus Authors. Prometheus TSDB Write-Ahead Log (WAL) & Checkpoint Format Specification (`tsdb/docs/format/wal.md`) (2024) [https://github.com/prometheus/prometheus/blob/main/tsdb/docs/format/wal.md](https://github.com/prometheus/prometheus/blob/main/tsdb/docs/format/wal.md)
+[6] Ganesh Vernekar. Prometheus TSDB (Part 3): Memory Mapping of Head Chunks from Disk (`chunks_head` Design) (2020) [https://ganeshvernekar.com/blog/prometheus-tsdb-mmapping-head-chunks-from-disk/](https://ganeshvernekar.com/blog/prometheus-tsdb-mmapping-head-chunks-from-disk/)
 
-[7] Wikipedia Contributors. IEEE 754 — Standard for Floating-Point Arithmetic (Binary64 Sign, Exponent & Significand Layout) [https://en.wikipedia.org/wiki/IEEE_754](https://en.wikipedia.org/wiki/IEEE_754)
+[7] Ganesh Vernekar. Prometheus TSDB (Part 6): Compaction and Retention (2021) [https://ganeshvernekar.com/blog/prometheus-tsdb-compaction-and-retention/](https://ganeshvernekar.com/blog/prometheus-tsdb-compaction-and-retention/)
 
-[8] Ganesh Vernekar. Prometheus TSDB (Part 1): The Head Block (2020) [https://ganeshvernekar.com/blog/prometheus-tsdb-the-head-block/](https://ganeshvernekar.com/blog/prometheus-tsdb-the-head-block/)
+[8] Prometheus Authors. Prometheus TSDB Index File Format Specification v2 (`tsdb/docs/format/index.md`) (2024) [https://github.com/prometheus/prometheus/blob/main/tsdb/docs/format/index.md](https://github.com/prometheus/prometheus/blob/main/tsdb/docs/format/index.md)
 
-[9] Ganesh Vernekar. Prometheus TSDB (Part 2): WAL and Checkpoint (2020) [https://ganeshvernekar.com/blog/prometheus-tsdb-wal-and-checkpoint/](https://ganeshvernekar.com/blog/prometheus-tsdb-wal-and-checkpoint/)
+[9] Ganesh Vernekar. Prometheus TSDB (Part 5): Queries (2021) [https://ganeshvernekar.com/blog/prometheus-tsdb-queries/](https://ganeshvernekar.com/blog/prometheus-tsdb-queries/)
 
-[10] Ganesh Vernekar. Prometheus TSDB (Part 3): Memory Mapping of Head Chunks from Disk (`chunks_head` Design) (2020) [https://ganeshvernekar.com/blog/prometheus-tsdb-mmapping-head-chunks-from-disk/](https://ganeshvernekar.com/blog/prometheus-tsdb-mmapping-head-chunks-from-disk/)
+[10] Linux Kernel Documentation. Concepts overview (Memory Management) (2024) [https://docs.kernel.org/admin-guide/mm/concepts.html](https://docs.kernel.org/admin-guide/mm/concepts.html)
 
-[11] Ganesh Vernekar. Prometheus TSDB (Part 4): Persistent Block and its Index (2020) [https://ganeshvernekar.com/blog/prometheus-tsdb-persistent-block-and-its-index/](https://ganeshvernekar.com/blog/prometheus-tsdb-persistent-block-and-its-index/)
+[11] Ganesh Vernekar. Prometheus TSDB (Part 2): WAL and Checkpoint (2020) [https://ganeshvernekar.com/blog/prometheus-tsdb-wal-and-checkpoint/](https://ganeshvernekar.com/blog/prometheus-tsdb-wal-and-checkpoint/)
 
-[12] Ganesh Vernekar. Prometheus TSDB (Part 5): Queries (2021) [https://ganeshvernekar.com/blog/prometheus-tsdb-queries/](https://ganeshvernekar.com/blog/prometheus-tsdb-queries/)
+[12] Go Team. A Guide to the Go Garbage Collector — GOGC Pacer, `GOMEMLIMIT` & Heap Allocation Dynamics (2024) [https://tip.golang.org/doc/gc-guide](https://tip.golang.org/doc/gc-guide)
 
-[13] Ganesh Vernekar. Prometheus TSDB (Part 6): Compaction and Retention (2021) [https://ganeshvernekar.com/blog/prometheus-tsdb-compaction-and-retention/](https://ganeshvernekar.com/blog/prometheus-tsdb-compaction-and-retention/)
+[13] Prometheus Authors. Prometheus Feature Flags — `memory-snapshot-on-shutdown` Specification (2024) [https://prometheus.io/docs/prometheus/latest/feature_flags/](https://prometheus.io/docs/prometheus/latest/feature_flags/)
 
-[14] Prometheus Authors. Prometheus Feature Flags — `memory-snapshot-on-shutdown` Specification (2024) [https://prometheus.io/docs/prometheus/latest/feature_flags/](https://prometheus.io/docs/prometheus/latest/feature_flags/)
+[14] Prometheus Authors. Prometheus Configuration — `tsdb` (`out_of_order_time_window`) [https://prometheus.io/docs/prometheus/latest/configuration/configuration/#tsdb](https://prometheus.io/docs/prometheus/latest/configuration/configuration/#tsdb)
 
-[15] Prometheus Authors. Prometheus Configuration — `tsdb` (`out_of_order_time_window`) [https://prometheus.io/docs/prometheus/latest/configuration/configuration/#tsdb](https://prometheus.io/docs/prometheus/latest/configuration/configuration/#tsdb)
+[15] Prometheus Authors. TSDB format: Chunks (`tsdb/docs/format/chunks.md`) [https://github.com/prometheus/prometheus/blob/main/tsdb/docs/format/chunks.md](https://github.com/prometheus/prometheus/blob/main/tsdb/docs/format/chunks.md)
 
-[16] Russ Cox. Regular Expression Matching Can Be Simple And Fast (but is slow in Java, Perl, PHP, Python, Ruby, ...) (2007) [https://swtch.com/~rsc/regexp/regexp1.html](https://swtch.com/~rsc/regexp/regexp1.html)
+[16] Wikipedia Contributors. IEEE 754 — Standard for Floating-Point Arithmetic (Binary64 Sign, Exponent & Significand Layout) [https://en.wikipedia.org/wiki/IEEE_754](https://en.wikipedia.org/wiki/IEEE_754)
 
-[17] Linux Kernel Documentation. Concepts overview (Memory Management) (2024) [https://docs.kernel.org/admin-guide/mm/concepts.html](https://docs.kernel.org/admin-guide/mm/concepts.html)
+[17] Prometheus Authors. Prometheus Storage Documentation — Operational Aspects, On-Disk Layout & Right-Sizing (2024) [https://prometheus.io/docs/prometheus/latest/storage/](https://prometheus.io/docs/prometheus/latest/storage/)
 
-[18] Go Team. A Guide to the Go Garbage Collector — GOGC Pacer, `GOMEMLIMIT` & Heap Allocation Dynamics (2024) [https://tip.golang.org/doc/gc-guide](https://tip.golang.org/doc/gc-guide)
+[18] Prometheus Authors. Prometheus TSDB Write-Ahead Log (WAL) & Checkpoint Format Specification (`tsdb/docs/format/wal.md`) (2024) [https://github.com/prometheus/prometheus/blob/main/tsdb/docs/format/wal.md](https://github.com/prometheus/prometheus/blob/main/tsdb/docs/format/wal.md)
 
-[19] Prometheus Authors. Prometheus HTTP API — TSDB Stats (`/api/v1/status/tsdb`) & Admin Endpoints (2024) [https://prometheus.io/docs/prometheus/latest/querying/api/#tsdb-stats](https://prometheus.io/docs/prometheus/latest/querying/api/#tsdb-stats)
+[19] Ganesh Vernekar. Prometheus TSDB (Part 4): Persistent Block and its Index (2020) [https://ganeshvernekar.com/blog/prometheus-tsdb-persistent-block-and-its-index/](https://ganeshvernekar.com/blog/prometheus-tsdb-persistent-block-and-its-index/)
 
-[20] Prometheus Authors. `promtool tsdb` Command-Line Reference — `analyze`, `list` & `dump` (2024) [https://prometheus.io/docs/prometheus/latest/command-line/promtool/#promtool-tsdb](https://prometheus.io/docs/prometheus/latest/command-line/promtool/#promtool-tsdb)
+[20] Russ Cox. Regular Expression Matching Can Be Simple And Fast (but is slow in Java, Perl, PHP, Python, Ruby, ...) (2007) [https://swtch.com/~rsc/regexp/regexp1.html](https://swtch.com/~rsc/regexp/regexp1.html)
 
-[21] Patrick O'Neil, Edward Cheng, Dieter Gawlick & Elizabeth O'Neil. The Log-Structured Merge-Tree (LSM-Tree). Acta Informatica, Vol. 33, No. 4, pp. 351–385 (1996) [https://doi.org/10.1007/s002360050048](https://doi.org/10.1007/s002360050048)
+[21] Prometheus Authors. Prometheus HTTP API — TSDB Stats (`/api/v1/status/tsdb`) & Admin Endpoints (2024) [https://prometheus.io/docs/prometheus/latest/querying/api/#tsdb-stats](https://prometheus.io/docs/prometheus/latest/querying/api/#tsdb-stats)
 
-[22] Brian Brazil. How much RAM does Prometheus 2.x need for cardinality and ingestion? Robust Perception (2019) [https://www.robustperception.io/how-much-ram-does-prometheus-2-x-need-for-cardinality-and-ingestion/](https://www.robustperception.io/how-much-ram-does-prometheus-2-x-need-for-cardinality-and-ingestion/)
+[22] Prometheus Authors. `promtool tsdb` Command-Line Reference — `analyze`, `list` & `dump` (2024) [https://prometheus.io/docs/prometheus/latest/command-line/promtool/#promtool-tsdb](https://prometheus.io/docs/prometheus/latest/command-line/promtool/#promtool-tsdb)
 
 ---
 
 上一篇：[OBS-05｜信号与采集｜观测系统自身的独立故障域：Dead Man's Switch 心跳、带外控制面解耦、断网逃生通道与公开监控失明复盘](./05-meta-monitoring-plane.md) · [目录](./README.md) · 下一篇：[OBS-07｜时序与高基数｜高基数内存爆炸与限流保护机制：动态标签乘法放大、Series Churn 序列抖动、Relabel 拦截与多租户配额](./07-cardinality-explosion.md)
-

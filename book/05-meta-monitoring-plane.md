@@ -6,11 +6,11 @@
 
 观测系统是采集背压与隔离维度的最后一道防线：前四篇解决了单机分位数保真（`OBS-01`）、异步上下文不断链（`OBS-02`）、采集器内存背压防 OOM（`OBS-03`）与内核 eBPF 探针开销校验机制（`OBS-04`）。但如果整个可观测控制面寄宿在被它监控的同一套网络、认证、DNS 与云可用区之上，底层故障越严重，值班工程师的寻呼机反而越安静。古罗马诗人尤维纳利斯那句拷问“谁来监督监督者（Quis custodiet ipsos custodes）”在分布式可靠性工程中对应五条可量化准则：
 
-1. **大故障期间的 0 条告警远比 1,000 条告警风暴危险，共因耦合让条件失明率从 0.10% 恶化 850 倍至 85.02%**：告警风暴至少证明采集、评估与外发链路仍然存活。若把监控部署在业务同集群、共享 CNI/CoreDNS/SSO（按示意共因耦合因子 $`\beta = 0.85`$），即便监控自身独立不可用概率低至 $`p_{\text{ind}} = 0.10\%`$，生产崩溃时的条件监控失明率仍高达 85.02% [[1]](https://sre.google/sre-book/practical-alerting/) [[5]](https://webstore.iec.ch/en/publication/5520)。
-2. **故障期“有异常才发包”违背失效安全原则，需用常亮 `Watchdog` 在异构云做信号反转**：正常告警依赖故障时刻网络仍能向外送出数据包。Dead Man's Switch 用永真表达式 `vector(1)` 每 15 s 评估、每 60 s 向异构云哨兵推送心跳续租；一旦主干网断流（0 B/s）或集群全灭，外部 180 s 倒计时 TTL 归零即刻通过独立 PSTN/短信拉响 `P0` 元告警 [[6]](https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/) [[7]](https://runbooks.prometheus-operator.dev/runbooks/general/watchdog/)。
-3. **跨云探测不可盲信单点，5 点取 3 多数派（Quorum）兼顾 0.0078% 超低误报与 2.66% 低漏报**：单点跨境公网偶发 2% 抖动时，5 个异构探测点“任一超时即寻呼”（`k=1`）会把误报放大至 9.61%（精确值 9.6079%）；“全票超时才寻呼”（`k=5`）又在单点 85% 检出率下漏掉 55.63% 的真故障。取 `k=3` 多数派可将误报压低三个数量级至 0.0078% [[12]](https://github.com/prometheus/blackbox_exporter)。
-4. **告警去重避免引入共享数据库锁，三可用区 Gossip 靠 200 ms 广播与 15 s 阶梯等待实现无主容灾**：Prometheus 双副本全量并行推向 3 个可用区的 Alertmanager，各节点基于 9094 端口 SWIM 协议同步通知日志 `nflog` [[9]](https://github.com/prometheus/alertmanager/blob/main/docs/high_availability.md) [[10]](https://ieeexplore.ieee.org/document/1028914)。节点按集群排序序号 $`k \in \{0,1,2\}`$ 施加 `0 s / 15 s / 30 s` 阶梯等待（`k × peer_timeout`，默认 15 s），常态仅发 1 次寻呼；排前两位的节点都发不出时，剩余单区在 30 s 后自动备用保障外发。
-5. **排障入口、本机缓冲与对外 Status Page 需具备静态稳定性（Static Stability）**：应急跳板须走独立自治系统号（ASN）与 FIDO2 硬件密钥绕开企业 SSO [[4]](https://builder.aws.com/content/3K9SiqiJ369TGkkGzqPM95BuYWI/static-stability-using-availability-zones) [[16]](https://www.w3.org/TR/webauthn-2/)。单机挂载 50 GiB 本地 WAL（按 `4:1` 压缩比假设）可在断网期备用保障 2.84 h，若另行把回放限速在常态吞吐的 2.5x，可在 1.90 h 内平滑排空 [[13]](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/extension/storage/filestorage)。对外状态页须托管在独立注册商与异构云纯静态存储上，确保主云全灭 60 s 内仍可发声；2017 年 AWS S3 事故中，SHD 管理控制台因依赖 S3 约 2 h 无法更新服务状态 [[18]](https://aws.amazon.com/message/41926/)。
+1. **大故障期间的 0 条告警远比 1,000 条告警风暴危险，共因耦合让条件失明率从 0.10% 恶化 850 倍至 85.02%**：告警风暴至少证明采集、评估与外发链路仍然存活。若把监控部署在业务同集群、共享 CNI/CoreDNS/SSO（按示意共因耦合因子 $`\beta = 0.85`$），即便监控自身独立不可用概率低至 $`p_{\text{ind}} = 0.10\%`$，生产崩溃时的条件监控失明率仍高达 85.02% [[1]](https://sre.google/sre-book/practical-alerting/) [[2]](https://webstore.iec.ch/en/publication/5520)。
+2. **故障期“有异常才发包”违背失效安全原则，需用常亮 `Watchdog` 在异构云做信号反转**：正常告警依赖故障时刻网络仍能向外送出数据包。Dead Man's Switch 用永真表达式 `vector(1)` 每 15 s 评估、每 60 s 向异构云哨兵推送心跳续租；一旦主干网断流（0 B/s）或集群全灭，外部 180 s 倒计时 TTL 归零即刻通过独立 PSTN/短信拉响 `P0` 元告警 [[3]](https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/) [[4]](https://runbooks.prometheus-operator.dev/runbooks/general/watchdog/)。
+3. **跨云探测不可盲信单点，5 点取 3 多数派（Quorum）兼顾 0.0078% 超低误报与 2.66% 低漏报**：单点跨境公网偶发 2% 抖动时，5 个异构探测点“任一超时即寻呼”（`k=1`）会把误报放大至 9.61%（精确值 9.6079%）；“全票超时才寻呼”（`k=5`）又在单点 85% 检出率下漏掉 55.63% 的真故障。取 `k=3` 多数派可将误报压低三个数量级至 0.0078% [[5]](https://github.com/prometheus/blackbox_exporter)。
+4. **告警去重避免引入共享数据库锁，三可用区 Gossip 靠 200 ms 广播与 15 s 阶梯等待实现无主容灾**：Prometheus 双副本全量并行推向 3 个可用区的 Alertmanager，各节点基于 9094 端口 SWIM 协议同步通知日志 `nflog` [[6]](https://github.com/prometheus/alertmanager/blob/main/docs/high_availability.md) [[7]](https://ieeexplore.ieee.org/document/1028914)。节点按集群排序序号 $`k \in \{0,1,2\}`$ 施加 `0 s / 15 s / 30 s` 阶梯等待（`k × peer_timeout`，默认 15 s），常态仅发 1 次寻呼；排前两位的节点都发不出时，剩余单区在 30 s 后自动备用保障外发。
+5. **排障入口、本机缓冲与对外 Status Page 需具备静态稳定性（Static Stability）**：应急跳板须走独立自治系统号（ASN）与 FIDO2 硬件密钥绕开企业 SSO [[8]](https://builder.aws.com/content/3K9SiqiJ369TGkkGzqPM95BuYWI/static-stability-using-availability-zones) [[9]](https://www.w3.org/TR/webauthn-2/)。单机挂载 50 GiB 本地 WAL（按 `4:1` 压缩比假设）可在断网期备用保障 2.84 h，若另行把回放限速在常态吞吐的 2.5x，可在 1.90 h 内平滑排空 [[10]](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/extension/storage/filestorage)。对外状态页须托管在独立注册商与异构云纯静态存储上，确保主云全灭 60 s 内仍可发声；2017 年 AWS S3 事故中，SHD 管理控制台因依赖 S3 约 2 h 无法更新服务状态 [[11]](https://aws.amazon.com/message/41926/)。
 
 ![四条循环依赖链让生产雪崩瞬间锁死监控平面](assets/05-meta-monitoring-plane/fig-01.svg)
 
@@ -24,16 +24,16 @@
 
 平日演练单服务超时百发百中的监控体系，一遇机房级故障就失声，根源在于可观测系统被焊进了图 1 所示的四条循环依赖死锁链（Circular Dependency Blindness）：
 
-1. **可视化入口反向依赖同集群企业 SSO / IdP（`401/504 拒登`）**：Grafana、Kibana 普遍关闭本地凭证，强制绑定托管在生产 Kubernetes 集群内的 OIDC/SAML 单点登录。一旦集群发生 API Server 过载或网关雪崩，会话一过期，打开 Grafana 只剩 OIDC 回调的 401 或 504：修 SSO 需先看监控，看监控又得先过 SSO。Meta 2021 年事故中 DNS 全部丢失也让平时排障用的许多内部工具失效 [[20]](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/)；BSRS 第 17 章的应急预案则是在组织基础设施不可信时，改用与组织无关的云环境和未接入组织管理设施的笔记本协同处置 [[23]](https://google.github.io/building-secure-and-reliable-systems/raw/ch17.html)。
-2. **告警外发依赖集群内部 CoreDNS 与容器 CNI（`0 条告警外发`）**：Prometheus 与 Alertmanager 跑在生产同一套 Overlay 网络里。当 BGP 震荡、ebpf 映射表溢出或 CoreDNS 中断时，Prometheus 连不上 `:9093`，Alertmanager 解析不出外部网关域名，共享出口 NAT 的 `nf_conntrack` 表被打满后直接丢弃外发 HTTPS `POST` 包，离境告警恒为 0 条 [[1]](https://sre.google/sre-book/practical-alerting/) [[8]](https://prometheus.io/docs/alerting/latest/configuration/)。
-3. **遥测上送流与业务洪峰争抢同一条拥塞 Spine 主干网（`丢包率 >95%`）**：重试风暴或缓存击穿打满叶脊网络（Leaf-Spine）及跨 VPC 网关包速率（PPS），链路严重丢包（>95% 为示意值）。未划分独立平面或高优 DSCP 队列的 OTel gRPC 流与抓取请求无差别连带失效。公开先例里，Slack 2021 年的看板与告警因跨 VPC 依赖过载的 Transit Gateway 而失效 [[19]](https://slack.engineering/slacks-outage-on-january-4th-2021/)，AWS 2021 年内部运维团队的实时监控数据因网络设备拥塞而不可见 [[21]](https://aws.amazon.com/message/12721/)；缺省规则 `rate(http_errors_total[5m]) > 10` 因断数返回空向量，旧告警甚至被自动标为 `Resolved`，在面板上留下断崖空白。
-4. **对外 Status Page 寄宿在主生产区对象存储与 CDN 源站（`旧绿灯锁死`）**：若状态页后台依赖生产库，或状态图标直接存在主区 `us-east-1` S3 桶内，切换红灯的写入请求直接失败，页面停在故障前的“全绿正常”；2017 年 AWS S3 事故中，SHD 管理控制台就因依赖 S3 而约 2 h 无法更新各服务状态 [[18]](https://aws.amazon.com/message/41926/)。
+1. **可视化入口反向依赖同集群企业 SSO / IdP（`401/504 拒登`）**：Grafana、Kibana 普遍关闭本地凭证，强制绑定托管在生产 Kubernetes 集群内的 OIDC/SAML 单点登录。一旦集群发生 API Server 过载或网关雪崩，会话一过期，打开 Grafana 只剩 OIDC 回调的 401 或 504：修 SSO 需先看监控，看监控又得先过 SSO。Meta 2021 年事故中 DNS 全部丢失也让平时排障用的许多内部工具失效 [[12]](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/)；BSRS 第 17 章的应急预案则是在组织基础设施不可信时，改用与组织无关的云环境和未接入组织管理设施的笔记本协同处置 [[13]](https://google.github.io/building-secure-and-reliable-systems/raw/ch17.html)。
+2. **告警外发依赖集群内部 CoreDNS 与容器 CNI（`0 条告警外发`）**：Prometheus 与 Alertmanager 跑在生产同一套 Overlay 网络里。当 BGP 震荡、ebpf 映射表溢出或 CoreDNS 中断时，Prometheus 连不上 `:9093`，Alertmanager 解析不出外部网关域名，共享出口 NAT 的 `nf_conntrack` 表被打满后直接丢弃外发 HTTPS `POST` 包，离境告警恒为 0 条 [[1]](https://sre.google/sre-book/practical-alerting/) [[14]](https://prometheus.io/docs/alerting/latest/configuration/)。
+3. **遥测上送流与业务洪峰争抢同一条拥塞 Spine 主干网（`丢包率 >95%`）**：重试风暴或缓存击穿打满叶脊网络（Leaf-Spine）及跨 VPC 网关包速率（PPS），链路严重丢包（>95% 为示意值）。未划分独立平面或高优 DSCP 队列的 OTel gRPC 流与抓取请求无差别连带失效。公开先例里，Slack 2021 年的看板与告警因跨 VPC 依赖过载的 Transit Gateway 而失效 [[15]](https://slack.engineering/slacks-outage-on-january-4th-2021/)，AWS 2021 年内部运维团队的实时监控数据因网络设备拥塞而不可见 [[16]](https://aws.amazon.com/message/12721/)；缺省规则 `rate(http_errors_total[5m]) > 10` 因断数返回空向量，旧告警甚至被自动标为 `Resolved`，在面板上留下断崖空白。
+4. **对外 Status Page 寄宿在主生产区对象存储与 CDN 源站（`旧绿灯锁死`）**：若状态页后台依赖生产库，或状态图标直接存在主区 `us-east-1` S3 桶内，切换红灯的写入请求直接失败，页面停在故障前的“全绿正常”；2017 年 AWS S3 事故中，SHD 管理控制台就因依赖 S3 而约 2 h 无法更新各服务状态 [[11]](https://aws.amazon.com/message/41926/)。
 
 ### 1.2 共因失效（CCF）$`\beta`$ 因子模型：为什么“五个九”监控在雪崩时瞎八成
 
 评审高可用架构时常见一个概率谬误：生产可用性 99.9%（$`p_D = 10^{-3}`$），监控双副本可用性 99.9%（$`p_M = 10^{-3}`$），便按独立事件相乘算得共死概率仅 $`10^{-6}`$。
 
-共享底层设施时独立假设完全失效 [[3]](https://builder.aws.com/content/3F06NpJ8YeoIGP8VHTw4n81pFn8/workload-isolation-using-shuffle-sharding) [[5]](https://webstore.iec.ch/en/publication/5520)。功能安全标准 IEC 61508 的共因失效（CCF）$`\beta`$ 因子模型 [[5]](https://webstore.iec.ch/en/publication/5520) 将失效源拆为单方独立失效与同时导致生产面 $`D`$ 和监控面 $`M`$ 失效的共因失效。设生产故障中由共享基础设施引发的比例为 $`\beta \in [0, 1]`$，监控在任一时刻独立不可用的概率为 $`p_{\text{ind}}`$（与上文可用性 99.9%、$`p_M = 10^{-3}`$ 同口径），则生产故障（$`D_{\text{down}}`$）条件下监控同时失明（$`M_{\text{down}}`$）的条件概率为：
+共享底层设施时独立假设完全失效 [[17]](https://builder.aws.com/content/3F06NpJ8YeoIGP8VHTw4n81pFn8/workload-isolation-using-shuffle-sharding) [[2]](https://webstore.iec.ch/en/publication/5520)。功能安全标准 IEC 61508 的共因失效（CCF）$`\beta`$ 因子模型 [[2]](https://webstore.iec.ch/en/publication/5520) 将失效源拆为单方独立失效与同时导致生产面 $`D`$ 和监控面 $`M`$ 失效的共因失效。设生产故障中由共享基础设施引发的比例为 $`\beta \in [0, 1]`$，监控在任一时刻独立不可用的概率为 $`p_{\text{ind}}`$（与上文可用性 99.9%、$`p_M = 10^{-3}`$ 同口径），则生产故障（$`D_{\text{down}}`$）条件下监控同时失明（$`M_{\text{down}}`$）的条件概率为：
 
 $$
 P(M_{\text{down}} \mid D_{\text{down}}) = \beta + (1 - \beta) \cdot p_{\text{ind}}
@@ -43,12 +43,12 @@ $$
 
 1. **同 K8s 共享 CNI / CoreDNS / SSO（$`\beta = 0.85`$）**：$`P = 0.85 + 0.15 \times 0.001 = 0.85015 \approx \mathbf{85.02\%}`$，十次大崩溃瞎八次半。
 2. **独立集群但同可用区共享 NAT / DNS（$`\beta = 0.35`$）**：单区断电或出口 NAT 耗尽共死，$`P = 0.35 + 0.65 \times 0.001 \approx \mathbf{35.07\%}`$。
-3. **同云跨 Region 共享全局 IAM / 管控面（$`\beta = 0.08`$）**：跨区角色扮演或全局控制面锚在 `us-east-1`，$`P = 0.08 + 0.92 \times 0.001 \approx \mathbf{8.09\%}`$；在 2021 年 `us-east-1` 事故中，经 OIDC 取凭证的 STS 延迟升高，使依赖其认证的服务登录失败 [[21]](https://aws.amazon.com/message/12721/)。
+3. **同云跨 Region 共享全局 IAM / 管控面（$`\beta = 0.08`$）**：跨区角色扮演或全局控制面锚在 `us-east-1`，$`P = 0.08 + 0.92 \times 0.001 \approx \mathbf{8.09\%}`$；在 2021 年 `us-east-1` 事故中，经 OIDC 取凭证的 STS 延迟升高，使依赖其认证的服务登录失败 [[16]](https://aws.amazon.com/message/12721/)。
 4. **异构云 + 独立自治系统号（ASN）+ 静态凭证解耦（$`\beta = 0`$）**：斩断云商、注册商、BGP 域与身份源交集，条件失明率退化为 0.10%，比同集群降低 850 倍。
 
 ![共因耦合使条件失明率从 0.10% 飙升至 85.02%](assets/05-meta-monitoring-plane/fig-02.svg)
 
-图 2 揭示了元监控设计的核心：与其在生产集群内堆副本，不如把共因耦合因子 $`\beta`$ 压向 0，实现静态稳定性（Static Stability）[[3]](https://builder.aws.com/content/3F06NpJ8YeoIGP8VHTw4n81pFn8/workload-isolation-using-shuffle-sharding) [[4]](https://builder.aws.com/content/3K9SiqiJ369TGkkGzqPM95BuYWI/static-stability-using-availability-zones)。当主云控制面、SSO 与内部 DNS 全挂时，系统仅凭预置静态配置、静态路由与外部独立心跳即可完成检出与寻呼。
+图 2 揭示了元监控设计的核心：与其在生产集群内堆副本，不如把共因耦合因子 $`\beta`$ 压向 0，实现静态稳定性（Static Stability）[[17]](https://builder.aws.com/content/3F06NpJ8YeoIGP8VHTw4n81pFn8/workload-isolation-using-shuffle-sharding) [[8]](https://builder.aws.com/content/3K9SiqiJ369TGkkGzqPM95BuYWI/static-stability-using-availability-zones)。当主云控制面、SSO 与内部 DNS 全挂时，系统仅凭预置静态配置、静态路由与外部独立心跳即可完成检出与寻呼。
 
 ### 1.3 空向量假恢复陷阱：`up == 0` 与 `absent()` 为什么拦不住同域死锁
 
@@ -61,24 +61,24 @@ sum by (service) (rate(http_requests_total{status=~"5.."}[5m]))
 sum by (service) (rate(http_requests_total[5m])) > 0.05
 ```
 
-会因无样本返回空集而静默消警 [[2]](https://sre.google/workbook/alerting-on-slos/) [[6]](https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/)。集群内必须叠加 `avg by (job) (up) < 0.5` 与防服务发现清零的 `absent(up{job="order-api"}) == 1`（`absent()` 的语义见 [Prometheus 函数文档](https://prometheus.io/docs/prometheus/latest/querying/functions/)）。但评估和投递 `absent()` 的仍是同域内的 Prometheus 与 Alertmanager；一旦机房断电或出口阻断，所有告警全憋在内部发不出，唯有反转信号方向才能破局。
+会因无样本返回空集而静默消警 [[18]](https://sre.google/workbook/alerting-on-slos/) [[3]](https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/)。集群内必须叠加 `avg by (job) (up) < 0.5` 与防服务发现清零的 `absent(up{job="order-api"}) == 1`（`absent()` 的语义见 [Prometheus 函数文档](https://prometheus.io/docs/prometheus/latest/querying/functions/)）。但评估和投递 `absent()` 的仍是同域内的 Prometheus 与 Alertmanager；一旦机房断电或出口阻断，所有告警全憋在内部发不出，唯有反转信号方向才能破局。
 
 ---
 
 ## 第 2 章 · Dead Man's Switch（`Watchdog`）反转心跳与多点法定人数算术
 
-铁路机车的失能开关（Dead Man's Switch）要求司机持续踩踏板克服弹簧，昏厥松脚即自动抱死刹车。移植到可观测工程，就是把“出故障才向外发包”反转为“持续向外续租心跳，一旦沉默即刻拉响最高级寻呼” [[1]](https://sre.google/sre-book/practical-alerting/) [[7]](https://runbooks.prometheus-operator.dev/runbooks/general/watchdog/)。
+铁路机车的失能开关（Dead Man's Switch）要求司机持续踩踏板克服弹簧，昏厥松脚即自动抱死刹车。移植到可观测工程，就是把“出故障才向外发包”反转为“持续向外续租心跳，一旦沉默即刻拉响最高级寻呼” [[1]](https://sre.google/sre-book/practical-alerting/) [[4]](https://runbooks.prometheus-operator.dev/runbooks/general/watchdog/)。
 
 ### 2.1 常亮 `Watchdog` 端到端贯通验证与 180 s 倒计时 TTL 算术
 
-外部仅探测 `/-/healthy` 返回 HTTP `200 OK` 远远不够：TSDB 写锁死锁、规则协程积压、推送队列满载或出口证书过期时，健康端口照样返 200 [[6]](https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/) [[7]](https://runbooks.prometheus-operator.dev/runbooks/general/watchdog/)。端到端 `Watchdog` 必须用常量表达式 `vector(1)` 完整穿过规则引擎 → 投递队列 → Alertmanager 路由 → 公网防火墙 → 异构云接收器 [[7]](https://runbooks.prometheus-operator.dev/runbooks/general/watchdog/) [[8]](https://prometheus.io/docs/alerting/latest/configuration/)。
+外部仅探测 `/-/healthy` 返回 HTTP `200 OK` 远远不够：TSDB 写锁死锁、规则协程积压、推送队列满载或出口证书过期时，健康端口照样返 200 [[3]](https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/) [[4]](https://runbooks.prometheus-operator.dev/runbooks/general/watchdog/)。端到端 `Watchdog` 必须用常量表达式 `vector(1)` 完整穿过规则引擎 → 投递队列 → Alertmanager 路由 → 公网防火墙 → 异构云接收器 [[4]](https://runbooks.prometheus-operator.dev/runbooks/general/watchdog/) [[14]](https://prometheus.io/docs/alerting/latest/configuration/)。
 
 ![常亮 Watchdog 在异构云反转静默为最高级寻呼](assets/05-meta-monitoring-plane/fig-03.svg)
 
 对照图 3 时序，咬合三段核心时间参数：
 
-1. **规则评估（15 s）**：Prometheus 每 15 s 评估 `vector(1)`，无 `for` 延迟，持续推送 `Watchdog (severity=none)` [[6]](https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/) [[7]](https://runbooks.prometheus-operator.dev/runbooks/general/watchdog/)。
-2. **零等待重发（`group_wait=0s`，`repeat_interval=60s`）**：Alertmanager 置顶专道每隔 60 s 向异构云哨兵发 HTTPS `POST` 并校验 `200 OK` [[8]](https://prometheus.io/docs/alerting/latest/configuration/)。
+1. **规则评估（15 s）**：Prometheus 每 15 s 评估 `vector(1)`，无 `for` 延迟，持续推送 `Watchdog (severity=none)` [[3]](https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/) [[4]](https://runbooks.prometheus-operator.dev/runbooks/general/watchdog/)。
+2. **零等待重发（`group_wait=0s`，`repeat_interval=60s`）**：Alertmanager 置顶专道每隔 60 s 向异构云哨兵发 HTTPS `POST` 并校验 `200 OK` [[14]](https://prometheus.io/docs/alerting/latest/configuration/)。
 3. **倒计时窗口（`TTL = 180 s`）防抖算术**：异构云 DMS 哨兵收到心跳即将倒计时重置为 180 s（允许连续漏收 `3 个 60 s` 周期）。设跨网单次丢包率为 $`p_{\text{drop}} = 2\%`$（0.02），评估抖动 $`\le 15\text{ s}`$：若漏 1 次即报，每小时误报达 1.2 次；定在 $`m = 3`$ 倍重发周期：
 
 $$
@@ -91,7 +91,7 @@ $$
 P_{\text{false\_watchdog}} = p_{\text{drop}}^m = (0.02)^3 = 8 \times 10^{-6} = 0.0008\%
 $$
 
-折合期望无故误报间隔达 86.8 天（125,000 min），兼顾 3 min 检出上限与三个月零误扰。上线规则与置顶路由配置如下 [[6]](https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/) [[8]](https://prometheus.io/docs/alerting/latest/configuration/)：
+折合期望无故误报间隔达 86.8 天（125,000 min），兼顾 3 min 检出上限与三个月零误扰。上线规则与置顶路由配置如下 [[3]](https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/) [[14]](https://prometheus.io/docs/alerting/latest/configuration/)：
 
 ```yaml
 # 1. prometheus-watchdog-rules.yaml —— 端到端常亮心跳与规则评估停摆自检
@@ -122,7 +122,7 @@ groups:
           summary: "Prometheus 规则组评估报错或耗时越界（当前耗时 > 周期间隔）"
 ```
 
-配套的 `alertmanager.yml` 必须遵守两条硬规矩。第一，`Watchdog` 路由放在 `routes` 数组第 0 位且 `continue: false`，保证它先命中专用接收器；路由位置挡不住抑制和静默，还须确认任何 `inhibit_rules` 的 target 匹配器与全局静默单都不会命中 `Watchdog`。第二，`http_config` 必须直连公网 IP 或独立 DNS 域名，严禁走生产集群内部代理 [[8]](https://prometheus.io/docs/alerting/latest/configuration/)：
+配套的 `alertmanager.yml` 必须遵守两条硬规矩。第一，`Watchdog` 路由放在 `routes` 数组第 0 位且 `continue: false`，保证它先命中专用接收器；路由位置挡不住抑制和静默，还须确认任何 `inhibit_rules` 的 target 匹配器与全局静默单都不会命中 `Watchdog`。第二，`http_config` 必须直连公网 IP 或独立 DNS 域名，严禁走生产集群内部代理 [[14]](https://prometheus.io/docs/alerting/latest/configuration/)：
 
 ```yaml
 # 2. alertmanager.yml —— 置顶独立心跳路由，零等待每 60 s 跨云续租
@@ -167,7 +167,7 @@ receivers:
 
 ### 2.3 外部多探测点（Multi-POP）法定人数 `k-of-n` 二项分布算术
 
-异构元监控还需在全球 `n = 5` 个独立公网探测点（POP）主动拨测生产入口（详见 `OBS-13`）。设单点日常跨境抖动假阳性率为 $`p_{\text{fp}}`$，真故障单点检出率为 $`p_{\text{det}}`$，采用 “至少 `k` 点报错即寻呼”（`k-of-n` Quorum）时，全局误报率 $`P_{\text{FA}}`$ 与真故障漏报率 $`P_{\text{MD}}`$ 服从二项分布 [[12]](https://github.com/prometheus/blackbox_exporter)：
+异构元监控还需在全球 `n = 5` 个独立公网探测点（POP）主动拨测生产入口（详见 `OBS-13`）。设单点日常跨境抖动假阳性率为 $`p_{\text{fp}}`$，真故障单点检出率为 $`p_{\text{det}}`$，采用 “至少 `k` 点报错即寻呼”（`k-of-n` Quorum）时，全局误报率 $`P_{\text{FA}}`$ 与真故障漏报率 $`P_{\text{MD}}`$ 服从二项分布 [[5]](https://github.com/prometheus/blackbox_exporter)：
 
 $$
 P_{\text{FA}}(k, n) = \sum_{i=k}^{n} \binom{n}{i} p_{\text{fp}}^{\,i} (1 - p_{\text{fp}})^{n - i}, \qquad P_{\text{MD}}(k, n) = \sum_{i=0}^{k-1} \binom{n}{i} p_{\text{det}}^{\,i} (1 - p_{\text{det}})^{n - i}
@@ -224,19 +224,19 @@ or
 
 ### 3.1 Alertmanager 三可用区 SWIM Gossip（9094）与阶梯等待去重机制
 
-为防单点漏报，Prometheus 普遍跨可用区部署非共享双副本（`prom-a`、`prom-b`）。若在多台 Alertmanager 背后挂共享 PostgreSQL/Redis 锁去重，数据库一断告警即全灭。Alertmanager `v0.27` 采用无主、零外部存储依赖的 Gossip 网格 [[8]](https://prometheus.io/docs/alerting/latest/configuration/) [[9]](https://github.com/prometheus/alertmanager/blob/main/docs/high_availability.md)。`prom-a` 与 `prom-b` 严禁经单点 VIP 转发，必须显式配置全部 3 个可用区实例（`am-az1`、`am-az2`、`am-az3`）并行全量直推 [[8]](https://prometheus.io/docs/alerting/latest/configuration/)。
+为防单点漏报，Prometheus 普遍跨可用区部署非共享双副本（`prom-a`、`prom-b`）。若在多台 Alertmanager 背后挂共享 PostgreSQL/Redis 锁去重，数据库一断告警即全灭。Alertmanager `v0.27` 采用无主、零外部存储依赖的 Gossip 网格 [[14]](https://prometheus.io/docs/alerting/latest/configuration/) [[6]](https://github.com/prometheus/alertmanager/blob/main/docs/high_availability.md)。`prom-a` 与 `prom-b` 严禁经单点 VIP 转发，必须显式配置全部 3 个可用区实例（`am-az1`、`am-az2`、`am-az3`）并行全量直推 [[14]](https://prometheus.io/docs/alerting/latest/configuration/)。
 
 ![三可用区 Gossip 阶梯等待消解并发重复寻呼](assets/05-meta-monitoring-plane/fig-05.svg)
 
 对照图 5 时序，3 个节点将 `2 × 3 = 6` 份输入无锁收敛为 1 次外部寻呼：
 
-1. **SWIM 协议 9094 端口状态同步**：节点经 `--cluster.peer` 互联，基于 HashiCorp `memberlist` 的 SWIM 协议 [[10]](https://ieeexplore.ieee.org/document/1028914) [[11]](https://github.com/hashicorp/memberlist) 监听 TCP/UDP 9094，维护 CRDT 通知日志 `nflog` 与静默表 `silences`。默认每 200 ms UDP 增量广播，每 60 s TCP 全量合并。注意 `--cluster.peer-timeout`（默认 15 s）是按序号错开发送通知的等待时长，并非失联摘除超时；成员失联由 memberlist 默认每 1 s 一次的探测判定 [[9]](https://github.com/prometheus/alertmanager/blob/main/docs/high_availability.md)。
-2. **按序号 $`k`$ 施加 `peer_timeout` 阶梯等待**：存活成员按名称排序得序号 $`k \in \{0, 1, 2\}`$，外发 `Wait` 阶段延迟 $`T_{\text{wait}}(k) = k \times \text{peer\_timeout}`$，`--cluster.peer-timeout` 默认 15 s，即 `0 s / 15 s / 30 s` [[9]](https://github.com/prometheus/alertmanager/blob/main/docs/high_availability.md)：
+1. **SWIM 协议 9094 端口状态同步**：节点经 `--cluster.peer` 互联，基于 HashiCorp `memberlist` 的 SWIM 协议 [[7]](https://ieeexplore.ieee.org/document/1028914) [[19]](https://github.com/hashicorp/memberlist) 监听 TCP/UDP 9094，维护 CRDT 通知日志 `nflog` 与静默表 `silences`。默认每 200 ms UDP 增量广播，每 60 s TCP 全量合并。注意 `--cluster.peer-timeout`（默认 15 s）是按序号错开发送通知的等待时长，并非失联摘除超时；成员失联由 memberlist 默认每 1 s 一次的探测判定 [[6]](https://github.com/prometheus/alertmanager/blob/main/docs/high_availability.md)。
+2. **按序号 $`k`$ 施加 `peer_timeout` 阶梯等待**：存活成员按名称排序得序号 $`k \in \{0, 1, 2\}`$，外发 `Wait` 阶段延迟 $`T_{\text{wait}}(k) = k \times \text{peer\_timeout}`$，`--cluster.peer-timeout` 默认 15 s，即 `0 s / 15 s / 30 s` [[6]](https://github.com/prometheus/alertmanager/blob/main/docs/high_availability.md)：
    - **`am-az1`（`k=0`）**：`wait=0 s`，在 `t = 0–1 s` 发 1 次 Pager 并写本地 `nflog`，经 200 ms Gossip 在 < 1 s 内扩散至其余两区；
    - **`am-az2`（`k=1`）**：`wait=15 s` 到期查 `nflog` 命中已发记录，当场静默抑制；
-   - **`am-az3`（`k=2`）**：守在 `wait=30 s` 备用保障。若前两区同时断电，无需切主即在 30 s 查 `nflog` 无发送记录后自动补发；memberlist 探测判定前两区失联并移出成员列表后，排序更新，本节点升格为 `k=0` 零延迟接管。跨区专线脑裂时两侧各自投递（At-Least-Once），宁可重复响两次也绝不因少数派锁死而漏报 [[9]](https://github.com/prometheus/alertmanager/blob/main/docs/high_availability.md)。
+   - **`am-az3`（`k=2`）**：守在 `wait=30 s` 备用保障。若前两区同时断电，无需切主即在 30 s 查 `nflog` 无发送记录后自动补发；memberlist 探测判定前两区失联并移出成员列表后，排序更新，本节点升格为 `k=0` 零延迟接管。跨区专线脑裂时两侧各自投递（At-Least-Once），宁可重复响两次也绝不因少数派锁死而漏报 [[6]](https://github.com/prometheus/alertmanager/blob/main/docs/high_availability.md)。
 
-生产三可用区启动参数与双副本去重配置如下（务必 `labeldrop` 剥离副本标，否则指纹不同会使 `nflog` 去重失效）[[8]](https://prometheus.io/docs/alerting/latest/configuration/) [[9]](https://github.com/prometheus/alertmanager/blob/main/docs/high_availability.md)：
+生产三可用区启动参数与双副本去重配置如下（务必 `labeldrop` 剥离副本标，否则指纹不同会使 `nflog` 去重失效）[[14]](https://prometheus.io/docs/alerting/latest/configuration/) [[6]](https://github.com/prometheus/alertmanager/blob/main/docs/high_availability.md)：
 
 ```bash
 alertmanager \
@@ -266,21 +266,21 @@ alerting:
 
 ### 3.2 四层带外（OOB）逃生控制面与本机黑匣子 WAL 缓冲算术
 
-中心 Grafana、Kibana 与企业 VPN 全部失联时，要在 5 min 内登机定界，日常必须铺设图 6 所示的零交集四层带外（OOB）逃生平面 [[15]](https://www.dmtf.org/standards/redfish) [[17]](https://datatracker.ietf.org/doc/html/rfc6241)（硬件认证与物理组网详见 [`SRE-Security`](https://zyaochen.github.io/sre-security/) 与 [`SRE-Network`](https://zyaochen.github.io/sre-network/)）：
+中心 Grafana、Kibana 与企业 VPN 全部失联时，要在 5 min 内登机定界，日常必须铺设图 6 所示的零交集四层带外（OOB）逃生平面 [[20]](https://www.dmtf.org/standards/redfish) [[21]](https://datatracker.ietf.org/doc/html/rfc6241)（硬件认证与物理组网详见 [`SRE-Security`](https://zyaochen.github.io/sre-security/) 与 [`SRE-Network`](https://zyaochen.github.io/sre-network/)）：
 
 ![四层带外逃生平面剥离生产网络与身份认证耦合](assets/05-meta-monitoring-plane/fig-06.svg)
 
-1. **接入层（独立管理 ASN + FIDO2 跳板 + 静态 hosts）**：应急跳板宣告在独立管理自治系统号（ASN）与专用运营商线路上，认证采用离线可验签的 FIDO2 硬件安全密钥（OpenSSH 8.2 起支持的 `ed25519-sk` 密钥）绕开企业 OIDC/SSO [[16]](https://www.w3.org/TR/webauthn-2/)，本地预置静态 `/etc/hosts.oob` 免疫 CoreDNS 挂死。
-2. **节点层（本机 `:9100` 直抓与 50 GiB 本地 WAL）**：宿主机 `127.0.0.1:9100` 支持环回口直抓 [[14]](https://prometheus.io/docs/guides/node-exporter/)，OTel Collector（`OBS-03`）启用 `file_storage` 落盘持久化 WAL [[13]](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/extension/storage/filestorage)。用 `tools/arith.py wal_disk` 复算 50 GiB 配额、20 MiB/s 原始流速与 2.5x 恢复回放限速。持久队列落盘的是序列化后的 protobuf、不做压缩，压缩比取 1（见 `OBS-03`）；2.5x 是本文假设，`sending_queue` 本身没有回放限速倍率配置，需另行实现：
+1. **接入层（独立管理 ASN + FIDO2 跳板 + 静态 hosts）**：应急跳板宣告在独立管理自治系统号（ASN）与专用运营商线路上，认证采用离线可验签的 FIDO2 硬件安全密钥（OpenSSH 8.2 起支持的 `ed25519-sk` 密钥）绕开企业 OIDC/SSO [[9]](https://www.w3.org/TR/webauthn-2/)，本地预置静态 `/etc/hosts.oob` 免疫 CoreDNS 挂死。
+2. **节点层（本机 `:9100` 直抓与 50 GiB 本地 WAL）**：宿主机 `127.0.0.1:9100` 支持环回口直抓 [[22]](https://prometheus.io/docs/guides/node-exporter/)，OTel Collector（`OBS-03`）启用 `file_storage` 落盘持久化 WAL [[10]](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/extension/storage/filestorage)。用 `tools/arith.py wal_disk` 复算 50 GiB 配额、20 MiB/s 原始流速与 2.5x 恢复回放限速。持久队列落盘的是序列化后的 protobuf、不做压缩，压缩比取 1（见 `OBS-03`）；2.5x 是本文假设，`sending_queue` 本身没有回放限速倍率配置，需另行实现：
 
 ```bash
 $ python3 tools/arith.py wal_disk 50 20 1 2.5
 disk write 20.00 MiB/s, outage buffer 0.71 h, catch-up drain 0.47 h
 ```
 
-20.00 MiB/s 落盘速率下，50 GiB 磁盘只够留存 0.71 h 现场证据；要撑过 2 h 断网需约 141 GiB（140.625 GiB），或先在节点上降采样、降低落盘流速。网络抢通后按 2.5x 倍率限速回放，50 GiB 积压用 0.47 h 排空，不冲垮中心 TSDB [[13]](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/extension/storage/filestorage)。
+20.00 MiB/s 落盘速率下，50 GiB 磁盘只够留存 0.71 h 现场证据；要撑过 2 h 断网需约 141 GiB（140.625 GiB），或先在节点上降采样、降低落盘流速。网络抢通后按 2.5x 倍率限速回放，50 GiB 积压用 0.47 h 排空，不冲垮中心 TSDB [[10]](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/extension/storage/filestorage)。
 
-3. **硬件层（BMC / Redfish、蜂窝卫星备线与机械钥匙）**：独立供电 BMC 经 DMTF Redfish [[15]](https://www.dmtf.org/standards/redfish) 导出内核串口崩溃栈，机房配 LTE/卫星备线与离线物理自动校验钥匙，防止联网校验机制断网锁人；Meta 2021 年骨干网断连时主网络与带外网络访问同时中断，只能派工程师到高安全机房现场，启用安全接入流程多花了时间 [[20]](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/)。
+3. **硬件层（BMC / Redfish、蜂窝卫星备线与机械钥匙）**：独立供电 BMC 经 DMTF Redfish [[20]](https://www.dmtf.org/standards/redfish) 导出内核串口崩溃栈，机房配 LTE/卫星备线与离线物理自动校验钥匙，防止联网校验机制断网锁人；Meta 2021 年骨干网断连时主网络与带外网络访问同时中断，只能派工程师到高安全机房现场，启用安全接入流程多花了时间 [[12]](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/)。
 
 ### 3.3 异构双栈纯静态 Status Page：主云全灭 60 s 内独立发声
 
@@ -288,9 +288,9 @@ Status Page 若随生产一起报 504，只会诱发客户盲目重试加剧雪�
 
 ![同区状态页随主区失声，异构双栈静态页独立发声](assets/05-meta-monitoring-plane/fig-07.svg)
 
-- **方案 ①（同区动态状态页）**：共用生产权威 DNS、写 `us-east-1` S3、绑企业 SSO，主区一挂即报 504 或旧绿灯死锁（2017 AWS S3 事故 [[18]](https://aws.amazon.com/message/41926/)）。
-- **方案 ②（同云跨区托管）**：备区跑容器但依赖同云全局 IAM 与管控网，全局控制面或管控网异常时切换同样受阻。2021 年 `us-east-1` 事故中，网络拥塞就导致 AWS 的 SHD 工具未能切到备用区域，直至 `8:22 PST` 才恢复更新 [[21]](https://aws.amazon.com/message/12721/)。
-- **方案 ③（异构云双栈静态页）**：独立注册商 `.net`/`.status` 域名配 RFC 4786 双异构厂商 Anycast NS [[24]](https://datatracker.ietf.org/doc/html/rfc4786)，纯静态 HTML/JSON 推送异构云 CDN（`max-age=30`），值班长用手机蜂窝网配硬件密钥直推，主云 100% 全灭仍可在 60 s 内发公告。
+- **方案 ①（同区动态状态页）**：共用生产权威 DNS、写 `us-east-1` S3、绑企业 SSO，主区一挂即报 504 或旧绿灯死锁（2017 AWS S3 事故 [[11]](https://aws.amazon.com/message/41926/)）。
+- **方案 ②（同云跨区托管）**：备区跑容器但依赖同云全局 IAM 与管控网，全局控制面或管控网异常时切换同样受阻。2021 年 `us-east-1` 事故中，网络拥塞就导致 AWS 的 SHD 工具未能切到备用区域，直至 `8:22 PST` 才恢复更新 [[16]](https://aws.amazon.com/message/12721/)。
+- **方案 ③（异构云双栈静态页）**：独立注册商 `.net`/`.status` 域名配 RFC 4786 双异构厂商 Anycast NS [[23]](https://datatracker.ietf.org/doc/html/rfc4786)，纯静态 HTML/JSON 推送异构云 CDN（`max-age=30`），值班长用手机蜂窝网配硬件密钥直推，主云 100% 全灭仍可在 60 s 内发公告。
 
 ---
 
@@ -302,23 +302,23 @@ Status Page 若随生产一起报 504，只会诱发客户盲目重试加剧雪�
 
 ### 4.1 【公开事故】AWS S3 `us-east-1` 故障（`2017-02-28`，`4 h 17 min`）：状态台管理控制台依赖故障的 S3
 
-2017 年 2 月 28 日 `09:37 PST` 至 `13:54 PST`（历时 `4 h 17 min`），AWS S3 团队维护计费慢节点时因参数误输摘除了支撑索引子系统（Index）与放置子系统（Placement）的核心节点群，被迫执行全量冷重启 [[18]](https://aws.amazon.com/message/41926/)。大批服务受影响之际，由于 SHD 管理控制台依赖 Amazon S3，从事件开始到 `11:37 PST` 官方都无法在 Service Health Dashboard（SHD）上更新各项服务状态，只能改用 AWS 的 Twitter（@AWSCloud）和 SHD 顶部横幅文字通报。事后 AWS 把 SHD 管理控制台改为跨多个 AWS 区域运行 [[18]](https://aws.amazon.com/message/41926/)。
+2017 年 2 月 28 日 `09:37 PST` 至 `13:54 PST`（历时 `4 h 17 min`），AWS S3 团队维护计费慢节点时因参数误输摘除了支撑索引子系统（Index）与放置子系统（Placement）的核心节点群，被迫执行全量冷重启 [[11]](https://aws.amazon.com/message/41926/)。大批服务受影响之际，由于 SHD 管理控制台依赖 Amazon S3，从事件开始到 `11:37 PST` 官方都无法在 Service Health Dashboard（SHD）上更新各项服务状态，只能改用 AWS 的 Twitter（@AWSCloud）和 SHD 顶部横幅文字通报。事后 AWS 把 SHD 管理控制台改为跨多个 AWS 区域运行 [[11]](https://aws.amazon.com/message/41926/)。
 
 ### 4.2 【公开事故】Slack 跨网饱和事故（`2021-01-04`）：看板跨 VPC 依赖过载网关而失明，扩容压垮初始化服务
 
-2021 年 1 月 4 日是假期后第一个工作日，客户端缓存全冷，流量一夜之间从全年最低涨到全年高峰之一，连接各 VPC 的 AWS Transit Gateway（TGW）扩容跟不上而过载丢包。`7:00 PST` 的整点小高峰叠加丢包使 Web 层饱和，Slack 不可用。团队在 `7:01–7:15 PST` 试图给 Web 层加 1,200 台服务器，却压垮了负责初始化新实例的 provision-service，直到 AWS 手动扩容 TGW，`10:40 PST` 网络才恢复正常 [[19]](https://slack.engineering/slacks-outage-on-january-4th-2021/)。监控失明的原因是看板与告警服务和后端数据库分处不同 VPC，中间必须经过过载的 TGW；指标后端本身仍然可用、可以直接查询，但效率远不如预置看板。Web 层按 CPU 与 Apache 工作线程利用率两个信号扩缩容：网络等待先让 CPU 下降触发缩容（正在排障的工程师 SSH 会话随实例回收中断），线程占用上升又触发批量扩容。事后整改是将看板服务与其数据库迁入同一 VPC。工程上可补设一条校验机制（原复盘未给此阈值）：当观测样本缺失率 > 20% 时，自动扩缩容与切流器应冻结为静态保持态（Fail-Static）。
+2021 年 1 月 4 日是假期后第一个工作日，客户端缓存全冷，流量一夜之间从全年最低涨到全年高峰之一，连接各 VPC 的 AWS Transit Gateway（TGW）扩容跟不上而过载丢包。`7:00 PST` 的整点小高峰叠加丢包使 Web 层饱和，Slack 不可用。团队在 `7:01–7:15 PST` 试图给 Web 层加 1,200 台服务器，却压垮了负责初始化新实例的 provision-service，直到 AWS 手动扩容 TGW，`10:40 PST` 网络才恢复正常 [[15]](https://slack.engineering/slacks-outage-on-january-4th-2021/)。监控失明的原因是看板与告警服务和后端数据库分处不同 VPC，中间必须经过过载的 TGW；指标后端本身仍然可用、可以直接查询，但效率远不如预置看板。Web 层按 CPU 与 Apache 工作线程利用率两个信号扩缩容：网络等待先让 CPU 下降触发缩容（正在排障的工程师 SSH 会话随实例回收中断），线程占用上升又触发批量扩容。事后整改是将看板服务与其数据库迁入同一 VPC。工程上可补设一条校验机制（原复盘未给此阈值）：当观测样本缺失率 > 20% 时，自动扩缩容与切流器应冻结为静态保持态（Fail-Static）。
 
 ### 4.3 【公开事故】Meta 全球 BGP 撤回事故（`2021-10-04`，约 6 h）：权威 DNS 自锁，主网络与带外网同时失联
 
-2021 年 10 月 4 日，一次例行维护中评估全球骨干容量的命令意外断开了骨干网全部连接，本应拦截它的审计工具有缺陷未能生效。Meta 复盘未给出起止时刻，按 [Cloudflare 外部观测](https://blog.cloudflare.com/october-2021-facebook-outage/)，约 `15:40 UTC` 起 Facebook 路由剧烈变化，`21:28 UTC` 前后重新连回互联网，全程约 6 h。小型边缘站点的权威 DNS 连不上数据中心后判定自身不健康，随即撤回了 BGP 宣告 [[20]](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/)。DNS 全部丢失使平时排障用的许多内部工具失效，主网络与带外网络访问也一并中断，只能派工程师赶往现场；机房按高物理安全设计，进入和现场改硬件的门槛都很高，启用安全接入流程耗费了不少时间。复盘将此视为日常安全加固与恢复速度之间的权衡，并认为这项取舍值得；“工牌校验机制打不开机房门”仅见于媒体报道，Meta 复盘并未提及 [[20]](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/)。
+2021 年 10 月 4 日，一次例行维护中评估全球骨干容量的命令意外断开了骨干网全部连接，本应拦截它的审计工具有缺陷未能生效。Meta 复盘未给出起止时刻，按 [Cloudflare 外部观测](https://blog.cloudflare.com/october-2021-facebook-outage/)，约 `15:40 UTC` 起 Facebook 路由剧烈变化，`21:28 UTC` 前后重新连回互联网，全程约 6 h。小型边缘站点的权威 DNS 连不上数据中心后判定自身不健康，随即撤回了 BGP 宣告 [[12]](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/)。DNS 全部丢失使平时排障用的许多内部工具失效，主网络与带外网络访问也一并中断，只能派工程师赶往现场；机房按高物理安全设计，进入和现场改硬件的门槛都很高，启用安全接入流程耗费了不少时间。复盘将此视为日常安全加固与恢复速度之间的权衡，并认为这项取舍值得；“工牌校验机制打不开机房门”仅见于媒体报道，Meta 复盘并未提及 [[12]](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/)。
 
 ### 4.4 【公开事故】AWS `us-east-1` 内部网拥塞（`2021-12-07`，`约 7 h`）：CloudWatch 告警与排障工具同网连带失效
 
-2021 年 12 月 7 日 `07:30 PST` 起（横跨 `约 7 h`），主网络中某项 AWS 服务的自动扩容活动触发内部网络大量客户端的异常行为，连接激增压垮了内部网络与主网络之间的网络设备，延迟与错误又引发更多重试，导致拥塞持续 [[21]](https://aws.amazon.com/message/12721/)。客户侧 CloudWatch 监控数据全程延迟、少量缺失，控制台登录失败；AWS 运维团队的实时监控数据因拥塞不可见，只能靠日志排障，先将内部 DNS 流量移出拥塞路径（`9:28 PST` DNS 解析恢复）。部署系统同样跑在内部网络上而受影响，拖慢了修复进度。事后整改包括停用触发事件的扩容活动、修复客户端未退避的缺陷、为网络设备加保护配置，以及发布新版 SHD 与跨多区域运行的支持系统 [[21]](https://aws.amazon.com/message/12721/)。
+2021 年 12 月 7 日 `07:30 PST` 起（横跨 `约 7 h`），主网络中某项 AWS 服务的自动扩容活动触发内部网络大量客户端的异常行为，连接激增压垮了内部网络与主网络之间的网络设备，延迟与错误又引发更多重试，导致拥塞持续 [[16]](https://aws.amazon.com/message/12721/)。客户侧 CloudWatch 监控数据全程延迟、少量缺失，控制台登录失败；AWS 运维团队的实时监控数据因拥塞不可见，只能靠日志排障，先将内部 DNS 流量移出拥塞路径（`9:28 PST` DNS 解析恢复）。部署系统同样跑在内部网络上而受影响，拖慢了修复进度。事后整改包括停用触发事件的扩容活动、修复客户端未退避的缺陷、为网络设备加保护配置，以及发布新版 SHD 与跨多区域运行的支持系统 [[16]](https://aws.amazon.com/message/12721/)。
 
 ### 4.5 【公开事故】Cloudflare 控制面与分析服务中断（`2023-11-02`，`6 h 13 min` / 全程 40.7 h）：数据面存活下的控制面与日志分析中断
 
-2023 年 11 月 2 日 `11:44 UTC` 起，Cloudflare 位于美国俄勒冈州 Hillsboro 的核心租赁数据中心 `PDX-04`（Flexential 运营）发生整站断电；灾备站点于 `17:57 UTC` 恢复大部分控制面（历时 `6 h 13 min`），全量服务与分析平台至 11 月 4 日 `04:25 UTC` 恢复（全程 `40 h 41 min`）[[22]](https://blog.cloudflare.com/post-mortem-on-cloudflare-control-plane-and-analytics-outage/)。事故链始于 `08:50 UTC` 供电商 PGE 计划外维护断掉一路市电，Flexential 启动发电机与剩余市电并行供电，但机房未通知且 Cloudflare 可观测工具未能感知供电来源变更。`11:40 UTC` 高压变压器接地故障使剩余市电与全部 10 台发电机同时脱扣，`11:44–12:01 UTC` UPS 电池耗尽后整座 `PDX-04` 断电。得益于全球边缘网络无状态自治，CDN 与安全数据面转发全程未受影响。但承载日志与实时分析的 `Kafka` 和 `ClickHouse` 仅部署于 `PDX-04`、未纳入三中心高可用集群，且部分高可用控制面服务对它们存在强依赖，混沌演练此前也从未验证整座 `PDX-04` 离线。结果客户 Dashboard、API、`Logpush` 与 Analytics 长时间中断，印证了可观测聚合层与控制面依赖必须跨设施解耦并开展整站断电演练（`OBS-08`、`OBS-11`）[[22]](https://blog.cloudflare.com/post-mortem-on-cloudflare-control-plane-and-analytics-outage/)。
+2023 年 11 月 2 日 `11:44 UTC` 起，Cloudflare 位于美国俄勒冈州 Hillsboro 的核心租赁数据中心 `PDX-04`（Flexential 运营）发生整站断电；灾备站点于 `17:57 UTC` 恢复大部分控制面（历时 `6 h 13 min`），全量服务与分析平台至 11 月 4 日 `04:25 UTC` 恢复（全程 `40 h 41 min`）[[24]](https://blog.cloudflare.com/post-mortem-on-cloudflare-control-plane-and-analytics-outage/)。事故链始于 `08:50 UTC` 供电商 PGE 计划外维护断掉一路市电，Flexential 启动发电机与剩余市电并行供电，但机房未通知且 Cloudflare 可观测工具未能感知供电来源变更。`11:40 UTC` 高压变压器接地故障使剩余市电与全部 10 台发电机同时脱扣，`11:44–12:01 UTC` UPS 电池耗尽后整座 `PDX-04` 断电。得益于全球边缘网络无状态自治，CDN 与安全数据面转发全程未受影响。但承载日志与实时分析的 `Kafka` 和 `ClickHouse` 仅部署于 `PDX-04`、未纳入三中心高可用集群，且部分高可用控制面服务对它们存在强依赖，混沌演练此前也从未验证整座 `PDX-04` 离线。结果客户 Dashboard、API、`Logpush` 与 Analytics 长时间中断，印证了可观测聚合层与控制面依赖必须跨设施解耦并开展整站断电演练（`OBS-08`、`OBS-11`）[[24]](https://blog.cloudflare.com/post-mortem-on-cloudflare-control-plane-and-analytics-outage/)。
 
 ---
 
@@ -331,7 +331,7 @@ Status Page 若随生产一起报 504，只会诱发客户盲目重试加剧雪�
 顺着图 9 的三路破窗分流树，立即停止刷新中心大盘，切换带外 CLI 工具箱直取一手现场信号：
 
 1. **第一步（0–60 s）：核对异构云 `Watchdog` 与 5 点黑盒拨测结果**：在异构云极简元监控页面或手机端查看 `dms_last_heartbeat_timestamp_seconds` 与 5 个独立 POP 的 `probe_success`。若心跳断流且 `≥3/5 POP` 同时报连接超时或 DNS `SERVFAIL`，当场定性为全区出口、权威 DNS 或主干网级故障，立即通过手机蜂窝网推送纯静态 Status Page 进入“Investigating（调查中）”状态。若 5 个外部 POP 拨测业务全部 `200 OK`、唯独 `Watchdog` 断流，则定性为内部监控流水线自身卡死（Prometheus OOM、TSDB 磁盘写满或 Alertmanager 出口证书过期）。
-2. **第二步（60–120 s）：FIDO2 硬件密钥直登独立管理 ASN 跳板**：拔掉卡死的企业统一 VPN，插上硬件安全密钥直连带外管理网跳板，用静态 `/etc/hosts.oob` 核查 Alertmanager 三可用区 Gossip 环与 Prometheus 本机自检接口 [[9]](https://github.com/prometheus/alertmanager/blob/main/docs/high_availability.md) [[14]](https://prometheus.io/docs/guides/node-exporter/)：
+2. **第二步（60–120 s）：FIDO2 硬件密钥直登独立管理 ASN 跳板**：拔掉卡死的企业统一 VPN，插上硬件安全密钥直连带外管理网跳板，用静态 `/etc/hosts.oob` 核查 Alertmanager 三可用区 Gossip 环与 Prometheus 本机自检接口 [[6]](https://github.com/prometheus/alertmanager/blob/main/docs/high_availability.md) [[22]](https://prometheus.io/docs/guides/node-exporter/)：
 
 ```bash
 # 1. 经独立管理 ASN 跳板（FIDO2 硬件密钥认证，零企业 SSO / 零内部 DNS 依赖）登录监控宿主机
@@ -348,7 +348,7 @@ curl -sf http://127.0.0.1:9093/metrics | grep -E \
   '^(alertmanager_cluster_members|alertmanager_cluster_failed_peers|alertmanager_notifications_failed_total)'
 ```
 
-3. **第三步（120–180 s）：中心可观测全灭时，直抓业务宿主机 `:9100` 与本地黑匣子 WAL**：若中心 Prometheus / Mimir 因共享存储故障完全不可用，直接跳上目标核心网关宿主机，用一行零依赖脚本在 5 s 间隔内对本机 Node Exporter（`:9100`）做两次快照差分，现场算出网卡丢包率、TCP 重传率与 CPU 饱和度 [[14]](https://prometheus.io/docs/guides/node-exporter/)：
+3. **第三步（120–180 s）：中心可观测全灭时，直抓业务宿主机 `:9100` 与本地黑匣子 WAL**：若中心 Prometheus / Mimir 因共享存储故障完全不可用，直接跳上目标核心网关宿主机，用一行零依赖脚本在 5 s 间隔内对本机 Node Exporter（`:9100`）做两次快照差分，现场算出网卡丢包率、TCP 重传率与 CPU 饱和度 [[22]](https://prometheus.io/docs/guides/node-exporter/)：
 
 ```bash
 # 中心 TSDB 全挂时的单机 5 秒差分急救脚本：直读 :9100 定位网卡拥塞丢包与 TCP 重传风暴
@@ -407,51 +407,51 @@ EOF
 
 [1] Betsy Beyer, Chris Jones, Jennifer Petoff, Niall Richard Murphy. *Site Reliability Engineering: How Google Runs Production Systems — Chapter 10: Practical Alerting from Time-Series Data* (2016) [https://sre.google/sre-book/practical-alerting/](https://sre.google/sre-book/practical-alerting/)
 
-[2] Betsy Beyer, Niall Richard Murphy, David K. Rensin, Kent Kawahara, Stephen Thorne. *The Site Reliability Workbook — Chapter 5: Alerting on SLOs* (2018) [https://sre.google/workbook/alerting-on-slos/](https://sre.google/workbook/alerting-on-slos/)
+[2] International Electrotechnical Commission. *IEC 61508-6: Functional Safety of Electrical/Electronic/Programmable Electronic Safety-Related Systems — Annex D: Common Cause Failure β-Factor Model* (2010) [https://webstore.iec.ch/en/publication/5520](https://webstore.iec.ch/en/publication/5520)
 
-[3] Colm MacCárthaigh. *Workload Isolation Using Shuffle-Sharding*, Amazon Builders' Library (2019) [https://builder.aws.com/content/3F06NpJ8YeoIGP8VHTw4n81pFn8/workload-isolation-using-shuffle-sharding](https://builder.aws.com/content/3F06NpJ8YeoIGP8VHTw4n81pFn8/workload-isolation-using-shuffle-sharding)
+[3] Prometheus Authors. *Alerting Rules & Evaluation Interval Configuration* (2024) [https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/](https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/)
 
-[4] Becky Weiss, Mike Furr. *Static Stability Using Availability Zones*, Amazon Builders' Library (2019) [https://builder.aws.com/content/3K9SiqiJ369TGkkGzqPM95BuYWI/static-stability-using-availability-zones](https://builder.aws.com/content/3K9SiqiJ369TGkkGzqPM95BuYWI/static-stability-using-availability-zones)
+[4] Prometheus Operator Authors. *kube-prometheus General Runbooks: Watchdog (Dead Man's Switch)* (2024) [https://runbooks.prometheus-operator.dev/runbooks/general/watchdog/](https://runbooks.prometheus-operator.dev/runbooks/general/watchdog/)
 
-[5] International Electrotechnical Commission. *IEC 61508-6: Functional Safety of Electrical/Electronic/Programmable Electronic Safety-Related Systems — Annex D: Common Cause Failure β-Factor Model* (2010) [https://webstore.iec.ch/en/publication/5520](https://webstore.iec.ch/en/publication/5520)
+[5] Prometheus Authors. *Blackbox Exporter: Probing Endpoints over HTTP, HTTPS, DNS, TCP, ICMP and gRPC* (2024) [https://github.com/prometheus/blackbox_exporter](https://github.com/prometheus/blackbox_exporter)
 
-[6] Prometheus Authors. *Alerting Rules & Evaluation Interval Configuration* (2024) [https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/](https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/)
+[6] Prometheus Authors. *High Availability* (Alertmanager docs, 2025) [https://github.com/prometheus/alertmanager/blob/main/docs/high_availability.md](https://github.com/prometheus/alertmanager/blob/main/docs/high_availability.md)
 
-[7] Prometheus Operator Authors. *kube-prometheus General Runbooks: Watchdog (Dead Man's Switch)* (2024) [https://runbooks.prometheus-operator.dev/runbooks/general/watchdog/](https://runbooks.prometheus-operator.dev/runbooks/general/watchdog/)
+[7] Abhinav Das, Indranil Gupta, Ashish Motivala. *SWIM: Scalable Weakly-Consistent Infection-Style Process Group Membership Protocol*, IEEE International Conference on Dependable Systems and Networks (DSN) (2002) [https://ieeexplore.ieee.org/document/1028914](https://ieeexplore.ieee.org/document/1028914)
 
-[8] Prometheus Authors. *Alertmanager Configuration Specification (`route`, `inhibit_rules`, `webhook_configs`)* (2024) [https://prometheus.io/docs/alerting/latest/configuration/](https://prometheus.io/docs/alerting/latest/configuration/)
+[8] Becky Weiss, Mike Furr. *Static Stability Using Availability Zones*, Amazon Builders' Library (2019) [https://builder.aws.com/content/3K9SiqiJ369TGkkGzqPM95BuYWI/static-stability-using-availability-zones](https://builder.aws.com/content/3K9SiqiJ369TGkkGzqPM95BuYWI/static-stability-using-availability-zones)
 
-[9] Prometheus Authors. *High Availability* (Alertmanager docs, 2025) [https://github.com/prometheus/alertmanager/blob/main/docs/high_availability.md](https://github.com/prometheus/alertmanager/blob/main/docs/high_availability.md)
+[9] W3C & FIDO Alliance. *Web Authentication: An API for Accessing Public Key Credentials Level 2 (WebAuthn / FIDO2)* (2021) [https://www.w3.org/TR/webauthn-2/](https://www.w3.org/TR/webauthn-2/)
 
-[10] Abhinav Das, Indranil Gupta, Ashish Motivala. *SWIM: Scalable Weakly-Consistent Infection-Style Process Group Membership Protocol*, IEEE International Conference on Dependable Systems and Networks (DSN) (2002) [https://ieeexplore.ieee.org/document/1028914](https://ieeexplore.ieee.org/document/1028914)
+[10] OpenTelemetry Authors. *OpenTelemetry Collector File Storage Extension (`file_storage`) for Persistent Queues* (2024) [https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/extension/storage/filestorage](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/extension/storage/filestorage)
 
-[11] HashiCorp. *memberlist: Go Library for Gossip-Based Cluster Membership and Failure Detection* (2024) [https://github.com/hashicorp/memberlist](https://github.com/hashicorp/memberlist)
+[11] Amazon Web Services. *Summary of the Amazon S3 Service Disruption in the Northern Virginia (US-EAST-1) Region* (2017) [https://aws.amazon.com/message/41926/](https://aws.amazon.com/message/41926/)
 
-[12] Prometheus Authors. *Blackbox Exporter: Probing Endpoints over HTTP, HTTPS, DNS, TCP, ICMP and gRPC* (2024) [https://github.com/prometheus/blackbox_exporter](https://github.com/prometheus/blackbox_exporter)
+[12] Santosh Janardhan. *More Details About the October 4 Outage*, Meta Engineering Blog (2021) [https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/)
 
-[13] OpenTelemetry Authors. *OpenTelemetry Collector File Storage Extension (`file_storage`) for Persistent Queues* (2024) [https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/extension/storage/filestorage](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/extension/storage/filestorage)
+[13] Heather Adkins, Betsy Beyer, Paul Blankinship, Piotr Lewandowski, Ana Oprea, Adam Stubblefield. *Building Secure and Reliable Systems — Chapter 17: Crisis Management*（Matt Linton with Nick Soda and Gary O'Connor）(2020) [https://google.github.io/building-secure-and-reliable-systems/raw/ch17.html](https://google.github.io/building-secure-and-reliable-systems/raw/ch17.html)
 
-[14] Prometheus Authors. *Monitoring Linux Host Metrics with the Node Exporter* (2024) [https://prometheus.io/docs/guides/node-exporter/](https://prometheus.io/docs/guides/node-exporter/)
+[14] Prometheus Authors. *Alertmanager Configuration Specification (`route`, `inhibit_rules`, `webhook_configs`)* (2024) [https://prometheus.io/docs/alerting/latest/configuration/](https://prometheus.io/docs/alerting/latest/configuration/)
 
-[15] Distributed Management Task Force (DMTF). *DSP0266: Redfish Specification* [https://www.dmtf.org/standards/redfish](https://www.dmtf.org/standards/redfish)
+[15] Laura Nolan, Slack Engineering. *Slack's Outage on January 4th, 2021* (2021) [https://slack.engineering/slacks-outage-on-january-4th-2021/](https://slack.engineering/slacks-outage-on-january-4th-2021/)
 
-[16] W3C & FIDO Alliance. *Web Authentication: An API for Accessing Public Key Credentials Level 2 (WebAuthn / FIDO2)* (2021) [https://www.w3.org/TR/webauthn-2/](https://www.w3.org/TR/webauthn-2/)
+[16] Amazon Web Services. *Summary of the AWS Service Event in the Northern Virginia (US-EAST-1) Region* (2021) [https://aws.amazon.com/message/12721/](https://aws.amazon.com/message/12721/)
 
-[17] Rob Enns, Martin Bjorklund, Juergen Schoenwaelder, Andy Bierman. *RFC 6241: Network Configuration Protocol (NETCONF)* (IETF, 2011) [https://datatracker.ietf.org/doc/html/rfc6241](https://datatracker.ietf.org/doc/html/rfc6241)
+[17] Colm MacCárthaigh. *Workload Isolation Using Shuffle-Sharding*, Amazon Builders' Library (2019) [https://builder.aws.com/content/3F06NpJ8YeoIGP8VHTw4n81pFn8/workload-isolation-using-shuffle-sharding](https://builder.aws.com/content/3F06NpJ8YeoIGP8VHTw4n81pFn8/workload-isolation-using-shuffle-sharding)
 
-[18] Amazon Web Services. *Summary of the Amazon S3 Service Disruption in the Northern Virginia (US-EAST-1) Region* (2017) [https://aws.amazon.com/message/41926/](https://aws.amazon.com/message/41926/)
+[18] Betsy Beyer, Niall Richard Murphy, David K. Rensin, Kent Kawahara, Stephen Thorne. *The Site Reliability Workbook — Chapter 5: Alerting on SLOs* (2018) [https://sre.google/workbook/alerting-on-slos/](https://sre.google/workbook/alerting-on-slos/)
 
-[19] Laura Nolan, Slack Engineering. *Slack's Outage on January 4th, 2021* (2021) [https://slack.engineering/slacks-outage-on-january-4th-2021/](https://slack.engineering/slacks-outage-on-january-4th-2021/)
+[19] HashiCorp. *memberlist: Go Library for Gossip-Based Cluster Membership and Failure Detection* (2024) [https://github.com/hashicorp/memberlist](https://github.com/hashicorp/memberlist)
 
-[20] Santosh Janardhan. *More Details About the October 4 Outage*, Meta Engineering Blog (2021) [https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/)
+[20] Distributed Management Task Force (DMTF). *DSP0266: Redfish Specification* [https://www.dmtf.org/standards/redfish](https://www.dmtf.org/standards/redfish)
 
-[21] Amazon Web Services. *Summary of the AWS Service Event in the Northern Virginia (US-EAST-1) Region* (2021) [https://aws.amazon.com/message/12721/](https://aws.amazon.com/message/12721/)
+[21] Rob Enns, Martin Bjorklund, Juergen Schoenwaelder, Andy Bierman. *RFC 6241: Network Configuration Protocol (NETCONF)* (IETF, 2011) [https://datatracker.ietf.org/doc/html/rfc6241](https://datatracker.ietf.org/doc/html/rfc6241)
 
-[22] Matthew Prince. *Post-Mortem on Cloudflare Control Plane and Analytics Outage*, The Cloudflare Blog (2023) [https://blog.cloudflare.com/post-mortem-on-cloudflare-control-plane-and-analytics-outage/](https://blog.cloudflare.com/post-mortem-on-cloudflare-control-plane-and-analytics-outage/)
+[22] Prometheus Authors. *Monitoring Linux Host Metrics with the Node Exporter* (2024) [https://prometheus.io/docs/guides/node-exporter/](https://prometheus.io/docs/guides/node-exporter/)
 
-[23] Heather Adkins, Betsy Beyer, Paul Blankinship, Piotr Lewandowski, Ana Oprea, Adam Stubblefield. *Building Secure and Reliable Systems — Chapter 17: Crisis Management*（Matt Linton with Nick Soda and Gary O'Connor）(2020) [https://google.github.io/building-secure-and-reliable-systems/raw/ch17.html](https://google.github.io/building-secure-and-reliable-systems/raw/ch17.html)
+[23] Joe Abley, Kurt Erik Lindqvist. *RFC 4786: Operation of Anycast Services* (IETF, 2006) [https://datatracker.ietf.org/doc/html/rfc4786](https://datatracker.ietf.org/doc/html/rfc4786)
 
-[24] Joe Abley, Kurt Erik Lindqvist. *RFC 4786: Operation of Anycast Services* (IETF, 2006) [https://datatracker.ietf.org/doc/html/rfc4786](https://datatracker.ietf.org/doc/html/rfc4786)
+[24] Matthew Prince. *Post-Mortem on Cloudflare Control Plane and Analytics Outage*, The Cloudflare Blog (2023) [https://blog.cloudflare.com/post-mortem-on-cloudflare-control-plane-and-analytics-outage/](https://blog.cloudflare.com/post-mortem-on-cloudflare-control-plane-and-analytics-outage/)
 
 ---
 

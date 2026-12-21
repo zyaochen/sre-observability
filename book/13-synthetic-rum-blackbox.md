@@ -6,11 +6,11 @@
 
 前十二篇的白盒遥测体系暗含一个隐式前提：数据包已穿过公网路由、递归 DNS、CDN 边缘与浏览器 JS 引擎抵达源站网卡。一旦故障卡在机房门外，仅盯源站便会落入口径失真。核心结论有五条：
 
-1. **服务端成功率是以“请求抵达网关”为条件的概率估计，前置断流会让源站维持 100.00% 虚高绿灯**：`1 - (5xx / total)` 仅统计幸存流量。2021 年 Meta 权威 DNS 随 BGP 撤销下线 [[4]](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/)、边缘证书过期或前端抛 `SyntaxError` 时，API 调用跌至 0 次，`0 个错误请求` 令错误率恒为 0.00% [[1]](https://sre.google/sre-book/monitoring-distributed-systems/) [[2]](https://sre.google/workbook/implementing-slos/)。
-2. **多点拨测须脱离同云与同 ASN，用 5 取 3 多数派兼顾 0.0078% 低误报与 < 60 s 检出**：在单点偶发抖动 $`p = 2\%`$、真故障检出率 $`d = 85\%`$ 下，`1-of-5` 单轮误报 9.6079%（双轮仍年误报 19,408 次），`5-of-5` 则漏掉 55.63% 真实故障。取 `3-of-5` 配 15 s 双轮确认，年误报仅 0.01 次，叠区域 3 取 2 可在约 1 min 内捕获局部黑洞 [[3]](https://sre.google/workbook/alerting-on-slos/) [[10]](https://github.com/prometheus/blackbox_exporter)。
-3. **协议探针与无头浏览器分层编排，写流量经四层沙箱硬隔离**：`blackbox_exporter` 单次探测按量级示意约 2 MiB RAM、< 2 ms CPU（未经实测，以自测为准），跑 15 s 高频协议扫描 [[10]](https://github.com/prometheus/blackbox_exporter)。Playwright 单实例按量级示意约占 350 MiB RAM（175 倍）与 1.2 s CPU [[12]](https://playwright.dev/docs/intro)，按 60 s 跑核心事务，凭 HMAC 签名的 `X-Synthetic-Probe` 与 `tenant_id=0` 阻断扣款、发货与数仓污染。
-4. **跨域 `traceparent` 贯通须先放行 CORS 预检与 `Timing-Allow-Origin`**：跨域 `fetch` 塞入 `traceparent` 会触发 `OPTIONS` 预检 [[17]](https://www.w3.org/TR/trace-context/) [[19]](https://fetch.spec.whatwg.org/#http-cors-protocol)，网关漏配 `Access-Control-Allow-Headers: traceparent` 会直接阻断下单请求。CDN 漏配 `Timing-Allow-Origin` 则会将跨域 DNS/TLS/TTFB 明细全数抹零 [[14]](https://www.w3.org/TR/resource-timing/)。
-5. **黑盒管凌晨备用保障，RUM 管真机长尾，区域黑洞靠周同比流量跌落 40% 封口**：合成探针测不出低端机主线程卡顿（`INP > 200 ms`）[[20]](https://web.dev/articles/vitals) [[21]](https://w3c.github.io/long-animation-frames/)。省级路由黑洞吞没 RUM 信标时，唯有网关按 GeoIP + ASN 的周同比流量陡降（如跌 40%）能及时报警 [[1]](https://sre.google/sre-book/monitoring-distributed-systems/) [[3]](https://sre.google/workbook/alerting-on-slos/)。
+1. **服务端成功率是以“请求抵达网关”为条件的概率估计，前置断流会让源站维持 100.00% 虚高绿灯**：`1 - (5xx / total)` 仅统计幸存流量。2021 年 Meta 权威 DNS 随 BGP 撤销下线 [[1]](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/)、边缘证书过期或前端抛 `SyntaxError` 时，API 调用跌至 0 次，`0 个错误请求` 令错误率恒为 0.00% [[2]](https://sre.google/sre-book/monitoring-distributed-systems/) [[3]](https://sre.google/workbook/implementing-slos/)。
+2. **多点拨测须脱离同云与同 ASN，用 5 取 3 多数派兼顾 0.0078% 低误报与 < 60 s 检出**：在单点偶发抖动 $`p = 2\%`$、真故障检出率 $`d = 85\%`$ 下，`1-of-5` 单轮误报 9.6079%（双轮仍年误报 19,408 次），`5-of-5` 则漏掉 55.63% 真实故障。取 `3-of-5` 配 15 s 双轮确认，年误报仅 0.01 次，叠区域 3 取 2 可在约 1 min 内捕获局部黑洞 [[4]](https://sre.google/workbook/alerting-on-slos/) [[5]](https://github.com/prometheus/blackbox_exporter)。
+3. **协议探针与无头浏览器分层编排，写流量经四层沙箱硬隔离**：`blackbox_exporter` 单次探测按量级示意约 2 MiB RAM、< 2 ms CPU（未经实测，以自测为准），跑 15 s 高频协议扫描 [[5]](https://github.com/prometheus/blackbox_exporter)。Playwright 单实例按量级示意约占 350 MiB RAM（175 倍）与 1.2 s CPU [[6]](https://playwright.dev/docs/intro)，按 60 s 跑核心事务，凭 HMAC 签名的 `X-Synthetic-Probe` 与 `tenant_id=0` 阻断扣款、发货与数仓污染。
+4. **跨域 `traceparent` 贯通须先放行 CORS 预检与 `Timing-Allow-Origin`**：跨域 `fetch` 塞入 `traceparent` 会触发 `OPTIONS` 预检 [[7]](https://www.w3.org/TR/trace-context/) [[8]](https://fetch.spec.whatwg.org/#http-cors-protocol)，网关漏配 `Access-Control-Allow-Headers: traceparent` 会直接阻断下单请求。CDN 漏配 `Timing-Allow-Origin` 则会将跨域 DNS/TLS/TTFB 明细全数抹零 [[9]](https://www.w3.org/TR/resource-timing/)。
+5. **黑盒管凌晨备用保障，RUM 管真机长尾，区域黑洞靠周同比流量跌落 40% 封口**：合成探针测不出低端机主线程卡顿（`INP > 200 ms`）[[10]](https://web.dev/articles/vitals) [[11]](https://w3c.github.io/long-animation-frames/)。省级路由黑洞吞没 RUM 信标时，唯有网关按 GeoIP + ASN 的周同比流量陡降（如跌 40%）能及时报警 [[2]](https://sre.google/sre-book/monitoring-distributed-systems/) [[4]](https://sre.google/workbook/alerting-on-slos/)。
 
 ![五道前置屏障拦截请求，源站 5xx 错误率恒为 0.00%](assets/13-synthetic-rum-blackbox/fig-01.svg)
 
@@ -18,7 +18,7 @@
 
 ## 第 1 章 · “零请求等于零错误”：服务端白盒 SLI 的五道前置盲区
 
-生产事故复盘中最令研发团队费解的一幕是：值班群已被客服升级工单淹没，而源站 Ingress Nginx、Envoy 与业务微服务的可用性看板依然整齐停在 100.00%，HTTP `5xx` 错误率恒为 0.00%。白盒监控并未算错算式，真正的根源在于观测点的空间位置决定了样本总体（Sample Population）的边界 [[1]](https://sre.google/sre-book/monitoring-distributed-systems/) [[2]](https://sre.google/workbook/implementing-slos/)。
+生产事故复盘中最令研发团队费解的一幕是：值班群已被客服升级工单淹没，而源站 Ingress Nginx、Envoy 与业务微服务的可用性看板依然整齐停在 100.00%，HTTP `5xx` 错误率恒为 0.00%。白盒监控并未算错算式，真正的根源在于观测点的空间位置决定了样本总体（Sample Population）的边界 [[2]](https://sre.google/sre-book/monitoring-distributed-systems/) [[3]](https://sre.google/workbook/implementing-slos/)。
 
 ### 1.1 条件概率陷阱：为什么网关 `1 - 5xx/total` 测不到死在半路的请求
 
@@ -28,7 +28,7 @@ $$
 \text{SLI}_{\text{origin}} = 1 - \frac{\sum \text{rate}(\text{http\_requests\_total}\{\text{status}\sim\text{"5.."}\}[5\text{m}])}{\sum \text{rate}(\text{http\_requests\_total}[5\text{m}])}
 $$
 
-用概率论审视这条公式便会发现，它测量的并非用户视角的端到端成功概率 $`P(\text{Success})`$，而是条件概率 $`P(\text{Origin\_2xx\_3xx\_4xx} \mid A)`$ [[2]](https://sre.google/workbook/implementing-slos/)，其中事件 $`A`$ 表示客户端数据包已穿过公网与边缘并被源站网关接收。真实的端到端用户可用性必须写成乘法展开：
+用概率论审视这条公式便会发现，它测量的并非用户视角的端到端成功概率 $`P(\text{Success})`$，而是条件概率 $`P(\text{Origin\_2xx\_3xx\_4xx} \mid A)`$ [[3]](https://sre.google/workbook/implementing-slos/)，其中事件 $`A`$ 表示客户端数据包已穿过公网与边缘并被源站网关接收。真实的端到端用户可用性必须写成乘法展开：
 
 $$
 P(\text{User\_Success}) = P(\text{BGP\_Reach}) \cdot P(\text{DNS\_OK} \mid \text{BGP}) \cdot P(\text{TLS\_Edge\_OK} \mid \text{DNS}) \cdot P(\text{JS\_Boot\_OK} \mid \text{TLS}) \cdot P(\text{Origin\_OK} \mid A)
@@ -40,27 +40,27 @@ $$
 
 按协议与加载次序自下而上，图 1 的五道屏障对应五类典型事故：
 
-1. **BGP 劫持、路由撤销与省级黑洞（抵达源站 0%）**：域间路由靠 BGP-4 交换前缀可达性 [[6]](https://www.rfc-editor.org/info/rfc4271/)。上游泄露更长掩码或光缆中断引发省际黑洞时，`TCP SYN` 半途静默丢弃，源站无任何日志。2021 年 10 月 4 日 Meta 断网时，一条用于评估全球骨干网容量的维护命令意外断开了全部骨干连接（审计工具的缺陷没能拦下），边缘机房的权威 DNS 服务器随即判定自身不健康并撤回 BGP 通告，外部网络再也找不到 Meta 的服务器，全球连入流量归零 [[4]](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/)。
-2. **权威 DNS 委派断裂、DNSSEC 过期或 `SERVFAIL`（解析失败 100%）**：客户端首跳须向本地递归器查域名 [[7]](https://www.rfc-editor.org/info/rfc1035/)。若 TLD 胶水记录错位、DNSSEC `RRSIG` 失效或权威 NS 不可达，缓存过期后统一返回 `SERVFAIL`，终端止步域名寻址，连入源站比例为 0% [[4]](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/) [[7]](https://www.rfc-editor.org/info/rfc1035/)。
-3. **Anycast CDN 边缘 TLS 过期、OCSP 失效或边缘故障**：流量由边缘节点终结 TLS 1.3 握手 [[8]](https://www.rfc-editor.org/info/rfc8446/)。若边缘漏刷证书、漏拼中间 CA 或 `Must-Staple` 的 OCSP 装订过期 [[9]](https://www.rfc-editor.org/info/rfc6066/)，`ClientHello` 在边缘即断连。2021 年 6 月 8 日 Fastly 一处 5 月 12 日随部署引入的边缘软件缺陷被一次合法的客户配置变更触发，其 85% 的网络返回错误，49 分钟内 95% 的网络恢复正常 [[5]](https://www.fastly.com/blog/summary-of-june-8-outage)。
+1. **BGP 劫持、路由撤销与省级黑洞（抵达源站 0%）**：域间路由靠 BGP-4 交换前缀可达性 [[12]](https://www.rfc-editor.org/info/rfc4271/)。上游泄露更长掩码或光缆中断引发省际黑洞时，`TCP SYN` 半途静默丢弃，源站无任何日志。2021 年 10 月 4 日 Meta 断网时，一条用于评估全球骨干网容量的维护命令意外断开了全部骨干连接（审计工具的缺陷没能拦下），边缘机房的权威 DNS 服务器随即判定自身不健康并撤回 BGP 通告，外部网络再也找不到 Meta 的服务器，全球连入流量归零 [[1]](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/)。
+2. **权威 DNS 委派断裂、DNSSEC 过期或 `SERVFAIL`（解析失败 100%）**：客户端首跳须向本地递归器查域名 [[13]](https://www.rfc-editor.org/info/rfc1035/)。若 TLD 胶水记录错位、DNSSEC `RRSIG` 失效或权威 NS 不可达，缓存过期后统一返回 `SERVFAIL`，终端止步域名寻址，连入源站比例为 0% [[1]](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/) [[13]](https://www.rfc-editor.org/info/rfc1035/)。
+3. **Anycast CDN 边缘 TLS 过期、OCSP 失效或边缘故障**：流量由边缘节点终结 TLS 1.3 握手 [[14]](https://www.rfc-editor.org/info/rfc8446/)。若边缘漏刷证书、漏拼中间 CA 或 `Must-Staple` 的 OCSP 装订过期 [[15]](https://www.rfc-editor.org/info/rfc6066/)，`ClientHello` 在边缘即断连。2021 年 6 月 8 日 Fastly 一处 5 月 12 日随部署引入的边缘软件缺陷被一次合法的客户配置变更触发，其 85% 的网络返回错误，49 分钟内 95% 的网络恢复正常 [[16]](https://www.fastly.com/blog/summary-of-june-8-outage)。
 4. **入口 HTML 返 200，前端 JS 破损致渲染白屏（API 调用 0 次）**：SPA 入口 `index.html` 返 200，但若发布错位令 `app.8f3c1a.js` 返 404，或未转译语法在旧 WebKit 抛 `SyntaxError`，根组件挂载前即退出。用户面对白屏，后端 API 调用为 0 次，网关 200 率 100.00%、`5xx` 率 0.00%。
-5. **WAF 误封或 CORS 预检拦截（403 / 预检失败）**：WAF 误封移动 NAT 段返 403，或网关漏配跨域头令浏览器在 `OPTIONS` 阶段阻断 `POST` [[19]](https://fetch.spec.whatwg.org/#http-cors-protocol)，微服务 RED 面板毫无感知。
+5. **WAF 误封或 CORS 预检拦截（403 / 预检失败）**：WAF 误封移动 NAT 段返 403，或网关漏配跨域头令浏览器在 `OPTIONS` 阶段阻断 `POST` [[8]](https://fetch.spec.whatwg.org/#http-cors-protocol)，微服务 RED 面板毫无感知。
 
-穿透这五层屏障需靠外部双防线：黑盒拨测在凌晨无流量时按秒级巡检全球链路，真实用户体验监控（RUM）在真实终端内采集渲染与交互指标 [[1]](https://sre.google/sre-book/monitoring-distributed-systems/)。
+穿透这五层屏障需靠外部双防线：黑盒拨测在凌晨无流量时按秒级巡检全球链路，真实用户体验监控（RUM）在真实终端内采集渲染与交互指标 [[2]](https://sre.google/sre-book/monitoring-distributed-systems/)。
 
 ---
 
 ## 第 2 章 · 全球多点黑盒拨测架构与 $`k\text{-of-}n`$ 多数派判据算术
 
-黑盒拨测用确定性请求从外部模拟用户走完 DNS、TCP、TLS、HTTP 乃至 DOM 渲染 [[1]](https://sre.google/sre-book/monitoring-distributed-systems/) [[10]](https://github.com/prometheus/blackbox_exporter)。工程上须避开两个极端：部署在生产 VPC 隔壁测不出公网与权威 DNS 死点；或在公网采用“任一超时即寻呼”，被跨境偶发毛刺拖入告警疲劳 [[3]](https://sre.google/workbook/alerting-on-slos/)。
+黑盒拨测用确定性请求从外部模拟用户走完 DNS、TCP、TLS、HTTP 乃至 DOM 渲染 [[2]](https://sre.google/sre-book/monitoring-distributed-systems/) [[5]](https://github.com/prometheus/blackbox_exporter)。工程上须避开两个极端：部署在生产 VPC 隔壁测不出公网与权威 DNS 死点；或在公网采用“任一超时即寻呼”，被跨境偶发毛刺拖入告警疲劳 [[4]](https://sre.google/workbook/alerting-on-slos/)。
 
 ### 2.1 异构 POP 拓扑设计：脱离同云、同 ASN 与 VPC 私有递归 DNS
 
 探针选址（POP）须守住三条物理隔离准则（延续 `OBS-05` 零共因耦合原则）：
 
-1. **脱离生产同云与同自治系统号（ASN）**：如图 2 所示，全球五点覆盖欧陆法兰克福 POP（`AS3320`）、北美弗吉尼亚 POP（`AS7018`）、亚太新加坡与东京（`AS7473` / `AS2516`）与南美圣保罗 POP（`AS28573`），跨越不同一级运营商骨干网以暴露单海缆或单 ISP 路由泄露 [[6]](https://www.rfc-editor.org/info/rfc4271/)。
-2. **绕过 VPC 私有缓存 DNS，直查公共递归与权威 NS**：云主机默认 `/etc/resolv.conf` 指向元数据解析器（如 169.254.169.253）会短路同云域名。探针须显式指定公共/运营商递归 DNS，并单设直查权威 NS 专道，在缓存过期前提前捕获委派断裂 [[7]](https://www.rfc-editor.org/info/rfc1035/) [[10]](https://github.com/prometheus/blackbox_exporter)。
-3. **新建连接，关闭 HTTP Keep-Alive 与 TLS 会话复用**：长连接复用与 TLS 1.3 会话票据 [[8]](https://www.rfc-editor.org/info/rfc8446/) 会掩盖权威 DNS 挂死、防火墙拦新 `SYN` 或新握手证书刚过期（旧连接仍返 200），每次探测应完整重走 DNS、三次握手与 TLS 协商。
+1. **脱离生产同云与同自治系统号（ASN）**：如图 2 所示，全球五点覆盖欧陆法兰克福 POP（`AS3320`）、北美弗吉尼亚 POP（`AS7018`）、亚太新加坡与东京（`AS7473` / `AS2516`）与南美圣保罗 POP（`AS28573`），跨越不同一级运营商骨干网以暴露单海缆或单 ISP 路由泄露 [[12]](https://www.rfc-editor.org/info/rfc4271/)。
+2. **绕过 VPC 私有缓存 DNS，直查公共递归与权威 NS**：云主机默认 `/etc/resolv.conf` 指向元数据解析器（如 169.254.169.253）会短路同云域名。探针须显式指定公共/运营商递归 DNS，并单设直查权威 NS 专道，在缓存过期前提前捕获委派断裂 [[13]](https://www.rfc-editor.org/info/rfc1035/) [[5]](https://github.com/prometheus/blackbox_exporter)。
+3. **新建连接，关闭 HTTP Keep-Alive 与 TLS 会话复用**：长连接复用与 TLS 1.3 会话票据 [[14]](https://www.rfc-editor.org/info/rfc8446/) 会掩盖权威 DNS 挂死、防火墙拦新 `SYN` 或新握手证书刚过期（旧连接仍返 200），每次探测应完整重走 DNS、三次握手与 TLS 协商。
 
 ![异构五点拨测跨运营商独立汇聚，60 s 内锁定区域黑洞](assets/13-synthetic-rum-blackbox/fig-02.svg)
 
@@ -112,17 +112,17 @@ done
 
 ### 2.3 双层拨测协同：轻量 `blackbox_exporter` 与无头 Playwright 的开销边界
 
-拨测执行器分两层：基于 Go `net/http/httptrace` [[11]](https://pkg.go.dev/net/http/httptrace) 的协议探针 `blackbox_exporter`（`v0.25`）[[10]](https://github.com/prometheus/blackbox_exporter)，与驱动真实 Chromium 的无头浏览器 Playwright（`v1.48`）[[12]](https://playwright.dev/docs/intro)。
+拨测执行器分两层：基于 Go `net/http/httptrace` [[17]](https://pkg.go.dev/net/http/httptrace) 的协议探针 `blackbox_exporter`（`v0.25`）[[5]](https://github.com/prometheus/blackbox_exporter)，与驱动真实 Chromium 的无头浏览器 Playwright（`v1.48`）[[6]](https://playwright.dev/docs/intro)。
 
 ![轻量协议拨测备用保障秒级连通性，无头浏览器捕获渲染死锁](assets/13-synthetic-rum-blackbox/fig-04.svg)
 
 图 4 对比了二者的资源与覆盖边界：
 
-- **纯协议拨测（`blackbox_exporter`）**：单次探测按量级示意约 2 MiB RAM、< 2 ms CPU（未经实测），按 `15 s / POP` 高频轮询全量端点与证书水位 [[10]](https://github.com/prometheus/blackbox_exporter)；但不执行 JS，入口 HTML 返 200 的前端白屏无法检出。
-- **全量浏览器拨测（Playwright）**：单实例按量级示意约常驻 350 MiB（膨胀 175 倍）、单次耗 1.2 s CPU（未经实测）[[12]](https://playwright.dev/docs/intro)；若高频全量开启，探针自身 CPU 节流排队会造成假慢误报。
+- **纯协议拨测（`blackbox_exporter`）**：单次探测按量级示意约 2 MiB RAM、< 2 ms CPU（未经实测），按 `15 s / POP` 高频轮询全量端点与证书水位 [[5]](https://github.com/prometheus/blackbox_exporter)；但不执行 JS，入口 HTML 返 200 的前端白屏无法检出。
+- **全量浏览器拨测（Playwright）**：单实例按量级示意约常驻 350 MiB（膨胀 175 倍）、单次耗 1.2 s CPU（未经实测）[[6]](https://playwright.dev/docs/intro)；若高频全量开启，探针自身 CPU 节流排队会造成假慢误报。
 - **双层协同（省 90% RAM）**：15 s 协议层备用保障连通性，仅抽 3–5 条营收主路径按 60 s 跑 Playwright，常态节省 90% RAM 且关键交互全覆盖。
 
-生产级 `blackbox_exporter` 配置与 Prometheus 多数派规则如下 [[6]](https://www.rfc-editor.org/info/rfc4271/) [[10]](https://github.com/prometheus/blackbox_exporter)：
+生产级 `blackbox_exporter` 配置与 Prometheus 多数派规则如下 [[12]](https://www.rfc-editor.org/info/rfc4271/) [[5]](https://github.com/prometheus/blackbox_exporter)：
 
 ```yaml
 # 1. blackbox.yml —— 强制冷连接、TLS 强校验与业务载荷断言（blackbox_exporter v0.25+）
@@ -214,7 +214,7 @@ groups:
           summary: "边缘 TLS 证书链最快将在 {{ $value | humanizeDuration }} 后过期（{{ $labels.target }}）"
 ```
 
-注意三个配置要点。第一，`ip_protocol_fallback: false` 让探针只使用 `preferred_ip_protocol` 指定的地址族，目标无该族记录时直接判失败，不改用另一族（默认 `true` 且首选 `ip6`）。该项只决定选地址族，不会在“已解析但连不通”时回退，双栈须为 `ip4` 与 `ip6` 各设一个 module 分别暴露断联。第二，`probe_ssl_earliest_cert_expiry` 取证书链（含中间 CA）最早过期时间戳 [[10]](https://github.com/prometheus/blackbox_exporter)，拦截中间证书提前过期。第三，Playwright Test 配置 `trace: 'retain-on-failure'`（或 `'on-first-retry'`）后，失败用例会保留 `.zip` Trace，涵盖操作时间线、网络请求、控制台日志与 DOM 快照 [[25]](https://playwright.dev/docs/trace-viewer)，用于复现白屏现场。
+注意三个配置要点。第一，`ip_protocol_fallback: false` 让探针只使用 `preferred_ip_protocol` 指定的地址族，目标无该族记录时直接判失败，不改用另一族（默认 `true` 且首选 `ip6`）。该项只决定选地址族，不会在“已解析但连不通”时回退，双栈须为 `ip4` 与 `ip6` 各设一个 module 分别暴露断联。第二，`probe_ssl_earliest_cert_expiry` 取证书链（含中间 CA）最早过期时间戳 [[5]](https://github.com/prometheus/blackbox_exporter)，拦截中间证书提前过期。第三，Playwright Test 配置 `trace: 'retain-on-failure'`（或 `'on-first-retry'`）后，失败用例会保留 `.zip` Trace，涵盖操作时间线、网络请求、控制台日志与 DOM 快照 [[18]](https://playwright.dev/docs/trace-viewer)，用于复现白屏现场。
 
 ---
 
@@ -224,16 +224,16 @@ groups:
 
 ### 3.1 W3C `Navigation Timing` 与 Go `httptrace` 的六段互斥计时模型
 
-浏览器 W3C Navigation Timing Level 2 [[13]](https://www.w3.org/TR/navigation-timing-2/)、Resource Timing [[14]](https://www.w3.org/TR/resource-timing/) 与 `blackbox_exporter` 底层的 Go `net/http/httptrace` [[10]](https://github.com/prometheus/blackbox_exporter) [[11]](https://pkg.go.dev/net/http/httptrace)，均按单调时钟计时，不受 NTP 跳变影响。浏览器侧使用亚毫秒级 `DOMHighResTimeStamp` [[15]](https://www.w3.org/TR/hr-time-3/)，`blackbox_exporter` 则在 `httptrace` 回调中用 Go `time.Now()` 打点，相减时读取 Go 的单调时钟。
+浏览器 W3C Navigation Timing Level 2 [[19]](https://www.w3.org/TR/navigation-timing-2/)、Resource Timing [[9]](https://www.w3.org/TR/resource-timing/) 与 `blackbox_exporter` 底层的 Go `net/http/httptrace` [[5]](https://github.com/prometheus/blackbox_exporter) [[17]](https://pkg.go.dev/net/http/httptrace)，均按单调时钟计时，不受 NTP 跳变影响。浏览器侧使用亚毫秒级 `DOMHighResTimeStamp` [[20]](https://www.w3.org/TR/hr-time-3/)，`blackbox_exporter` 则在 `httptrace` 回调中用 Go `time.Now()` 打点，相减时读取 Go 的单调时钟。
 
 ![W3C 分段计时将 1,280 ms 加载拆解为六段互斥窗口](assets/13-synthetic-rum-blackbox/fig-05.svg)
 
 对照图 5 的跨洋冷连接剖面（总计 1,280 ms），六段互斥窗口与 `probe_http_duration_seconds{phase="..."}` 映射如下：
 
-1. **DNS 寻址（0–120 ms，耗时 120 ms）**：`domainLookupEnd - domainLookupStart`（Blackbox `phase="resolve"`）。冷查达 120 ms 或 > 500 ms 直指递归转发拥塞、权威 NS 绕行或 `AAAA` 超时 [[7]](https://www.rfc-editor.org/info/rfc1035/) [[13]](https://www.w3.org/TR/navigation-timing-2/)。
-2. **TCP 握手（120–260 ms，耗时 140 ms）**：HTTPS 下切忌误用含 TLS 的 `connectEnd - connectStart`，纯 TCP RTT 须算 `secureConnectionStart - connectStart`（`260 - 120 = 140 ms`，Blackbox `phase="connect"`）[[10]](https://github.com/prometheus/blackbox_exporter) [[14]](https://www.w3.org/TR/resource-timing/)。若骤增 1,000 ms（Linux 初始 `RTO`），坐实 `SYN` 丢包重传。
-3. **TLS 协商（260–480 ms，耗时 220 ms）**：`connectEnd - secureConnectionStart`（Blackbox `phase="tls"`）。TLS 1.3 正常仅 1-RTT [[8]](https://www.rfc-editor.org/info/rfc8446/)；膨胀至 220 ms（令网络与证书握手占去 0–480 ms）多因边缘漏开 OCSP Stapling [[9]](https://www.rfc-editor.org/info/rfc6066/)，客户端同步跨国查吊销列表阻塞。
-4. **首字节 TTFB（480–820 ms，耗时 340 ms）**：`responseStart - requestStart`（Blackbox `phase="processing"`），含 CDN 回源、网关鉴权与后端查询。配合 W3C Server Timing 注入 `Server-Timing: db;dur=48.2, app;dur=92.5` [[16]](https://www.w3.org/TR/server-timing/)，前端可读出服务端内部明细。
+1. **DNS 寻址（0–120 ms，耗时 120 ms）**：`domainLookupEnd - domainLookupStart`（Blackbox `phase="resolve"`）。冷查达 120 ms 或 > 500 ms 直指递归转发拥塞、权威 NS 绕行或 `AAAA` 超时 [[13]](https://www.rfc-editor.org/info/rfc1035/) [[19]](https://www.w3.org/TR/navigation-timing-2/)。
+2. **TCP 握手（120–260 ms，耗时 140 ms）**：HTTPS 下切忌误用含 TLS 的 `connectEnd - connectStart`，纯 TCP RTT 须算 `secureConnectionStart - connectStart`（`260 - 120 = 140 ms`，Blackbox `phase="connect"`）[[5]](https://github.com/prometheus/blackbox_exporter) [[9]](https://www.w3.org/TR/resource-timing/)。若骤增 1,000 ms（Linux 初始 `RTO`），坐实 `SYN` 丢包重传。
+3. **TLS 协商（260–480 ms，耗时 220 ms）**：`connectEnd - secureConnectionStart`（Blackbox `phase="tls"`）。TLS 1.3 正常仅 1-RTT [[14]](https://www.rfc-editor.org/info/rfc8446/)；膨胀至 220 ms（令网络与证书握手占去 0–480 ms）多因边缘漏开 OCSP Stapling [[15]](https://www.rfc-editor.org/info/rfc6066/)，客户端同步跨国查吊销列表阻塞。
+4. **首字节 TTFB（480–820 ms，耗时 340 ms）**：`responseStart - requestStart`（Blackbox `phase="processing"`），含 CDN 回源、网关鉴权与后端查询。配合 W3C Server Timing 注入 `Server-Timing: db;dur=48.2, app;dur=92.5` [[21]](https://www.w3.org/TR/server-timing/)，前端可读出服务端内部明细。
 5. **正文下载（820–1,020 ms，耗时 200 ms）**：`responseEnd - responseStart`（Blackbox `phase="transfer"`，与 TTFB 合称服务端处理与传输窗口 480–1,020 ms）。此段过长说明缺 Brotli 压缩、包体过大或下行带宽受限。
 6. **DOM 挂载（1,020–1,280 ms，耗时 260 ms）**：`loadEventEnd - responseEnd`（渲染阻塞窗口 1,020–1,280 ms），纯耗在主线程脚本解析与组件水合。
 
@@ -255,7 +255,7 @@ avg by (phase, region) (
 对照图 6，合成写流量须设四层防线：
 
 1. **边缘网关层（HMAC 验签 + 独立限流桶）**：严禁用明文 `X-Synthetic-Probe: 1` 豁免校验。探针用轮转密钥签发 `X-Synthetic-Probe: ts=...,sig=...`，网关在 60 s 防重放窗口验签通过后导入 50 req/s 独立限流桶，伪造标头直接返 403。
-2. **业务服务层（W3C `Baggage` 透传 + 副作用短路）**：网关向 W3C Baggage 注入 `baggage: synthetic=true` [[18]](https://www.w3.org/TR/baggage/) 跨 RPC 传播；扣款、发信与物流适配器统一在拦截器层校验该标记并短路返回沙箱回执。
+2. **业务服务层（W3C `Baggage` 透传 + 副作用短路）**：网关向 W3C Baggage 注入 `baggage: synthetic=true` [[22]](https://www.w3.org/TR/baggage/) 跨 RPC 传播；扣款、发信与物流适配器统一在拦截器层校验该标记并短路返回沙箱回执。
 3. **状态存储层（沙箱租户 `tenant_id=0` + 3,600 s TTL）**：固定路由至 `tenant_id=0` 隔离分区，隔离商家履约与财务对账；合成记录强绑 3,600 s 过期回收策略。
 4. **遥测与数仓层（指标打标 + BI 过滤）**：Prometheus 显式拆出 `traffic="synthetic"` 与 `traffic="organic"`，数仓入口首层丢弃合成事件，杜绝虚增 DAU 与扭曲漏斗。
 
@@ -263,32 +263,32 @@ avg by (phase, region) (
 
 ## 第 4 章 · 真实用户体验（RUM）：Core Web Vitals、源码反混淆与跨域 `traceparent` 合龙
 
-黑盒探针测不出弱网高丢包、低端安卓 WebView 卡死或浏览器插件冲突。真实用户体验监控（RUM）在真实终端采集性能、异常与交互 [[20]](https://web.dev/articles/vitals) [[24]](https://opentelemetry.io/docs/specs/semconv/general/events/)。
+黑盒探针测不出弱网高丢包、低端安卓 WebView 卡死或浏览器插件冲突。真实用户体验监控（RUM）在真实终端采集性能、异常与交互 [[10]](https://web.dev/articles/vitals) [[23]](https://opentelemetry.io/docs/specs/semconv/general/events/)。
 
 ### 4.1 Core Web Vitals 三大体验口径（`LCP` / `INP` / `CLS`）与 `LoAF` 归因
 
-SPA 骨架屏 200 ms 即触发 `onload`，业界统一以真实用户 P75 分位数考核 Core Web Vitals [[20]](https://web.dev/articles/vitals)：
+SPA 骨架屏 200 ms 即触发 `onload`，业界统一以真实用户 P75 分位数考核 Core Web Vitals [[10]](https://web.dev/articles/vitals)：
 
-1. **最大内容绘制 `LCP`（达标 `<= 2,500 ms`，差评 > 4,000 ms）**：视口最大图文渲染时刻，拆解为 TTFB + 资源发现延迟 + 下载 + 渲染 [[20]](https://web.dev/articles/vitals)。`LCP > 2,500 ms` 且 TTFB 占比高查后端；TTFB 短而 `LCP` 高查前端串行瀑布流。
-2. **交互到下一次绘制 `INP`（达标 `<= 200 ms`，差评 > 500 ms）**：取代仅测首次排队延迟的 `FID`，覆盖全生命周期点击/按键的排队 + 回调执行 + 下一帧绘制全时长 [[20]](https://web.dev/articles/vitals)；配合 W3C Long Animation Frames（`LoAF`）[[21]](https://w3c.github.io/long-animation-frames/) 可直接抓出阻塞超 50 ms 的脚本与函数。
-3. **累积布局偏移 `CLS`（达标 `<= 0.1`，差评 > 0.25）**：累加非预期视觉跳动 [[20]](https://web.dev/articles/vitals)，拦截无尺寸横幅异步插入导致的误触。
+1. **最大内容绘制 `LCP`（达标 `<= 2,500 ms`，差评 > 4,000 ms）**：视口最大图文渲染时刻，拆解为 TTFB + 资源发现延迟 + 下载 + 渲染 [[10]](https://web.dev/articles/vitals)。`LCP > 2,500 ms` 且 TTFB 占比高查后端；TTFB 短而 `LCP` 高查前端串行瀑布流。
+2. **交互到下一次绘制 `INP`（达标 `<= 200 ms`，差评 > 500 ms）**：取代仅测首次排队延迟的 `FID`，覆盖全生命周期点击/按键的排队 + 回调执行 + 下一帧绘制全时长 [[10]](https://web.dev/articles/vitals)；配合 W3C Long Animation Frames（`LoAF`）[[11]](https://w3c.github.io/long-animation-frames/) 可直接抓出阻塞超 50 ms 的脚本与函数。
+3. **累积布局偏移 `CLS`（达标 `<= 0.1`，差评 > 0.25）**：累加非预期视觉跳动 [[10]](https://web.dev/articles/vitals)，拦截无尺寸横幅异步插入导致的误触。
 
 ### 4.2 前端异常采集、Source Map 离线符号化与防源码泄露校验机制
 
-混淆后异常栈形如 `app.8f3c1a.js:1:48291`，须按 ECMA-426 Source Map 的 Base64 VLQ `mappings` 反解回源码行列 [[22]](https://tc39.es/ecma426/)，并守住两条边界：
+混淆后异常栈形如 `app.8f3c1a.js:1:48291`，须按 ECMA-426 Source Map 的 Base64 VLQ `mappings` 反解回源码行列 [[24]](https://tc39.es/ecma426/)，并守住两条边界：
 
 - **公网剥离 `.js.map`**：CI 构建写入唯一 `Debug ID`（TC39 TG4 的 Source Map Debug ID 提案，尚未写入 ECMA-426 正文）后剥离 `.map`，仅内传符号化服务离线反解，禁止上传公网 CDN 泄露源码。
-- **消除跨域 `"Script error."` 掩码**：跨 CDN `<script>` 须加 `crossorigin="anonymous"` 且配 `Access-Control-Allow-Origin` [[19]](https://fetch.spec.whatwg.org/#http-cors-protocol)，否则 HTML 规范对跨域脚本启用 muted errors，报错被抹平为无栈帧的 `"Script error."`（文件名为空、行列号为 0）[[26]](https://html.spec.whatwg.org/multipage/webappapis.html#muted-errors)。
+- **消除跨域 `"Script error."` 掩码**：跨 CDN `<script>` 须加 `crossorigin="anonymous"` 且配 `Access-Control-Allow-Origin` [[8]](https://fetch.spec.whatwg.org/#http-cors-protocol)，否则 HTML 规范对跨域脚本启用 muted errors，报错被抹平为无栈帧的 `"Script error."`（文件名为空、行列号为 0）[[25]](https://html.spec.whatwg.org/multipage/webappapis.html#muted-errors)。
 
 ### 4.3 跨域 `traceparent` 注入的三大陷阱：CORS 预检阻断、`Timing-Allow-Origin` 抹零与卸载丢包
 
-浏览器 RUM 为请求注入 W3C Trace Context 标头 `traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01`（简记 `00-4bf9...01`）[[17]](https://www.w3.org/TR/trace-context/)，可与后端 Span 共享同一 `trace_id` 一跳合龙。但未经网关灰度直接开启，常在上线当天引发跨域接口大面积阻断（图 7）：
+浏览器 RUM 为请求注入 W3C Trace Context 标头 `traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01`（简记 `00-4bf9...01`）[[7]](https://www.w3.org/TR/trace-context/)，可与后端 Span 共享同一 `trace_id` 一跳合龙。但未经网关灰度直接开启，常在上线当天引发跨域接口大面积阻断（图 7）：
 
 ![跨域预检与 Timing-Allow-Origin 双重放行打通前后端全链路](assets/13-synthetic-rum-blackbox/fig-07.svg)
 
-1. **陷阱一：自定义标头触发 `OPTIONS` 预检，漏配 `Allow-Headers` 直接阻断请求**：按 WHATWG Fetch CORS [[19]](https://fetch.spec.whatwg.org/#http-cors-protocol)，跨域请求塞入非安全列表标头 `traceparent` 会强制先发 `OPTIONS /v1/checkout` 预检。网关若未在 `204 No Content` 中回传 `Access-Control-Allow-Headers: traceparent, baggage`，浏览器立即阻断真实 `POST`。同时可设 `Access-Control-Max-Age: 86400` 缓存预检结果，减少每笔请求多出的一次往返；规范默认仅缓存 5 s，Firefox 上限 24 h，Chromium 76 起上限 2 h。
-2. **陷阱二：漏配 `Timing-Allow-Origin` 令跨域分段耗时归零**：即便业务返 200，未带 `Timing-Allow-Origin: https://shop.example.com` 的跨域响应会被浏览器把 DNS、TCP、TLS 与 `responseStart` 全数置 0，仅留总 `duration` [[14]](https://www.w3.org/TR/resource-timing/)。后端注入 `Server-Timing: db;dur=48.2, app;dur=92.5` [[16]](https://www.w3.org/TR/server-timing/) 及自定义头时，也须同步配好跨域暴露策略。
-3. **陷阱三：`unload` 发普通 XHR 常丢失崩溃现场**：页面关闭时普通异步请求会被取消且破坏 `bfcache`。须监听 `visibilitychange`（`hidden`）并用 `navigator.sendBeacon()` [[23]](https://www.w3.org/TR/beacon/) 投递，单批控制在 Chrome 64 KiB 共享队列上限之内（如满 32 KiB 提前冲刷）。
+1. **陷阱一：自定义标头触发 `OPTIONS` 预检，漏配 `Allow-Headers` 直接阻断请求**：按 WHATWG Fetch CORS [[8]](https://fetch.spec.whatwg.org/#http-cors-protocol)，跨域请求塞入非安全列表标头 `traceparent` 会强制先发 `OPTIONS /v1/checkout` 预检。网关若未在 `204 No Content` 中回传 `Access-Control-Allow-Headers: traceparent, baggage`，浏览器立即阻断真实 `POST`。同时可设 `Access-Control-Max-Age: 86400` 缓存预检结果，减少每笔请求多出的一次往返；规范默认仅缓存 5 s，Firefox 上限 24 h，Chromium 76 起上限 2 h。
+2. **陷阱二：漏配 `Timing-Allow-Origin` 令跨域分段耗时归零**：即便业务返 200，未带 `Timing-Allow-Origin: https://shop.example.com` 的跨域响应会被浏览器把 DNS、TCP、TLS 与 `responseStart` 全数置 0，仅留总 `duration` [[9]](https://www.w3.org/TR/resource-timing/)。后端注入 `Server-Timing: db;dur=48.2, app;dur=92.5` [[21]](https://www.w3.org/TR/server-timing/) 及自定义头时，也须同步配好跨域暴露策略。
+3. **陷阱三：`unload` 发普通 XHR 常丢失崩溃现场**：页面关闭时普通异步请求会被取消且破坏 `bfcache`。须监听 `visibilitychange`（`hidden`）并用 `navigator.sendBeacon()` [[26]](https://www.w3.org/TR/beacon/) 投递，单批控制在 Chrome 64 KiB 共享队列上限之内（如满 32 KiB 提前冲刷）。
 
 以下给出同时规避上述三大陷阱的最小生产级浏览器 RUM 采集与网关响应头配置片段：
 
@@ -373,7 +373,7 @@ location /v1/ {
 - **移动端离线错误补报滞后 20 min**：断网期本地积压的超时日志无法发出，实时错误占比仅从 1% 微升至 2%–3%，直到 `00:30` 通网后才集中冲刷至 42%。
 - **唯一当场显形的是 GeoIP + ASN 实到 QPS 下降 40%**：占上周同刻基线比例在 `00:00` 为 100%、`00:05` 为 99%，于 `00:10` 跌落至 60%。随后 `00:15` 为 58%、`00:20` 为 59%、`00:25` 为 60%，直至 `00:30` 恢复 99%。
 
-应对昼夜与周末潮汐，网关须按低基数 `{region_code, asn_group}`（禁拼 IP，守住 `OBS-07` 基数边界）对比 7d 与 14d 同刻均值，并过滤拨测流量与小样本噪声 [[1]](https://sre.google/sre-book/monitoring-distributed-systems/) [[3]](https://sre.google/workbook/alerting-on-slos/)：
+应对昼夜与周末潮汐，网关须按低基数 `{region_code, asn_group}`（禁拼 IP，守住 `OBS-07` 基数边界）对比 7d 与 14d 同刻均值，并过滤拨测流量与小样本噪声 [[2]](https://sre.google/sre-book/monitoring-distributed-systems/) [[4]](https://sre.google/workbook/alerting-on-slos/)：
 
 ```promql
 # 区域/运营商真实用户流量阶跃跌落告警：较前两周同星期同刻均值骤降超过 35%（如图 8 跌 40%），且基线 QPS >= 200
@@ -445,57 +445,57 @@ and
 
 ## 参考文献
 
-[1] Betsy Beyer, Chris Jones, Jennifer Petoff, Niall Richard Murphy. *Site Reliability Engineering: How Google Runs Production Systems — Chapter 6: Monitoring Distributed Systems* (2016) [https://sre.google/sre-book/monitoring-distributed-systems/](https://sre.google/sre-book/monitoring-distributed-systems/)
+[1] Santosh Janardhan. *More Details About the October 4 Outage*, Meta Engineering Blog (2021) [https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/)
 
-[2] Betsy Beyer, Niall Richard Murphy, David K. Rensin, Kent Kawahara, Stephen Thorne. *The Site Reliability Workbook — Chapter 2: Implementing SLOs* (2018) [https://sre.google/workbook/implementing-slos/](https://sre.google/workbook/implementing-slos/)
+[2] Betsy Beyer, Chris Jones, Jennifer Petoff, Niall Richard Murphy. *Site Reliability Engineering: How Google Runs Production Systems — Chapter 6: Monitoring Distributed Systems* (2016) [https://sre.google/sre-book/monitoring-distributed-systems/](https://sre.google/sre-book/monitoring-distributed-systems/)
 
-[3] Betsy Beyer, Niall Richard Murphy, David K. Rensin, Kent Kawahara, Stephen Thorne. *The Site Reliability Workbook — Chapter 5: Alerting on SLOs* (2018) [https://sre.google/workbook/alerting-on-slos/](https://sre.google/workbook/alerting-on-slos/)
+[3] Betsy Beyer, Niall Richard Murphy, David K. Rensin, Kent Kawahara, Stephen Thorne. *The Site Reliability Workbook — Chapter 2: Implementing SLOs* (2018) [https://sre.google/workbook/implementing-slos/](https://sre.google/workbook/implementing-slos/)
 
-[4] Santosh Janardhan. *More Details About the October 4 Outage*, Meta Engineering Blog (2021) [https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/)
+[4] Betsy Beyer, Niall Richard Murphy, David K. Rensin, Kent Kawahara, Stephen Thorne. *The Site Reliability Workbook — Chapter 5: Alerting on SLOs* (2018) [https://sre.google/workbook/alerting-on-slos/](https://sre.google/workbook/alerting-on-slos/)
 
-[5] Nick Rockwell. *Summary of June 8 outage*, Fastly Blog (2021-06-08) [https://www.fastly.com/blog/summary-of-june-8-outage](https://www.fastly.com/blog/summary-of-june-8-outage)
+[5] Prometheus Authors. *Blackbox Exporter: Probing Endpoints over HTTP, HTTPS, DNS, TCP, ICMP and gRPC* (2024) [https://github.com/prometheus/blackbox_exporter](https://github.com/prometheus/blackbox_exporter)
 
-[6] Yakov Rekhter, Tony Li, Susan Hares. *RFC 4271: A Border Gateway Protocol 4 (BGP-4)* (IETF, 2006) [https://www.rfc-editor.org/info/rfc4271/](https://www.rfc-editor.org/info/rfc4271/)
+[6] Microsoft. *Installation*, Playwright Documentation (2024) [https://playwright.dev/docs/intro](https://playwright.dev/docs/intro)
 
-[7] Paul Mockapetris. *RFC 1035: Domain Names — Implementation and Specification* (IETF, 1987) [https://www.rfc-editor.org/info/rfc1035/](https://www.rfc-editor.org/info/rfc1035/)
+[7] W3C Distributed Tracing Working Group. *Trace Context (`traceparent` & `tracestate`)* (W3C Recommendation, 2021) [https://www.w3.org/TR/trace-context/](https://www.w3.org/TR/trace-context/)
 
-[8] Eric Rescorla. *RFC 8446: The Transport Layer Security (TLS) Protocol Version 1.3* (IETF, 2018) [https://www.rfc-editor.org/info/rfc8446/](https://www.rfc-editor.org/info/rfc8446/)
+[8] WHATWG. *Fetch Living Standard — Section 3.3: CORS Protocol* (2024) [https://fetch.spec.whatwg.org/#http-cors-protocol](https://fetch.spec.whatwg.org/#http-cors-protocol)
 
-[9] Donald Eastlake 3rd. *RFC 6066: Transport Layer Security (TLS) Extensions: Extension Definitions (OCSP Stapling)* (IETF, 2011) [https://www.rfc-editor.org/info/rfc6066/](https://www.rfc-editor.org/info/rfc6066/)
+[9] W3C Web Performance Working Group. *Resource Timing* (W3C Candidate Recommendation, 2024) [https://www.w3.org/TR/resource-timing/](https://www.w3.org/TR/resource-timing/)
 
-[10] Prometheus Authors. *Blackbox Exporter: Probing Endpoints over HTTP, HTTPS, DNS, TCP, ICMP and gRPC* (2024) [https://github.com/prometheus/blackbox_exporter](https://github.com/prometheus/blackbox_exporter)
+[10] Philip Walton. *Web Vitals*, Google Chrome `web.dev` (2020, updated 2024) [https://web.dev/articles/vitals](https://web.dev/articles/vitals)
 
-[11] Go Authors. *Package `net/http/httptrace` — Go Standard Library Client HTTP Tracing* (2024) [https://pkg.go.dev/net/http/httptrace](https://pkg.go.dev/net/http/httptrace)
+[11] W3C Web Performance Working Group. *Long Animation Frames API (`long-animation-frame`)* (2024) [https://w3c.github.io/long-animation-frames/](https://w3c.github.io/long-animation-frames/)
 
-[12] Microsoft. *Installation*, Playwright Documentation (2024) [https://playwright.dev/docs/intro](https://playwright.dev/docs/intro)
+[12] Yakov Rekhter, Tony Li, Susan Hares. *RFC 4271: A Border Gateway Protocol 4 (BGP-4)* (IETF, 2006) [https://www.rfc-editor.org/info/rfc4271/](https://www.rfc-editor.org/info/rfc4271/)
 
-[13] W3C Web Performance Working Group. *Navigation Timing Level 2* (W3C Working Draft, 2026) [https://www.w3.org/TR/navigation-timing-2/](https://www.w3.org/TR/navigation-timing-2/)
+[13] Paul Mockapetris. *RFC 1035: Domain Names — Implementation and Specification* (IETF, 1987) [https://www.rfc-editor.org/info/rfc1035/](https://www.rfc-editor.org/info/rfc1035/)
 
-[14] W3C Web Performance Working Group. *Resource Timing* (W3C Candidate Recommendation, 2024) [https://www.w3.org/TR/resource-timing/](https://www.w3.org/TR/resource-timing/)
+[14] Eric Rescorla. *RFC 8446: The Transport Layer Security (TLS) Protocol Version 1.3* (IETF, 2018) [https://www.rfc-editor.org/info/rfc8446/](https://www.rfc-editor.org/info/rfc8446/)
 
-[15] W3C Web Performance Working Group. *High Resolution Time (`DOMHighResTimeStamp`)* (W3C Working Draft, 2026) [https://www.w3.org/TR/hr-time-3/](https://www.w3.org/TR/hr-time-3/)
+[15] Donald Eastlake 3rd. *RFC 6066: Transport Layer Security (TLS) Extensions: Extension Definitions (OCSP Stapling)* (IETF, 2011) [https://www.rfc-editor.org/info/rfc6066/](https://www.rfc-editor.org/info/rfc6066/)
 
-[16] W3C Web Performance Working Group. *Server Timing* (W3C Working Draft, 2023) [https://www.w3.org/TR/server-timing/](https://www.w3.org/TR/server-timing/)
+[16] Nick Rockwell. *Summary of June 8 outage*, Fastly Blog (2021-06-08) [https://www.fastly.com/blog/summary-of-june-8-outage](https://www.fastly.com/blog/summary-of-june-8-outage)
 
-[17] W3C Distributed Tracing Working Group. *Trace Context (`traceparent` & `tracestate`)* (W3C Recommendation, 2021) [https://www.w3.org/TR/trace-context/](https://www.w3.org/TR/trace-context/)
+[17] Go Authors. *Package `net/http/httptrace` — Go Standard Library Client HTTP Tracing* (2024) [https://pkg.go.dev/net/http/httptrace](https://pkg.go.dev/net/http/httptrace)
 
-[18] W3C Distributed Tracing Working Group. *Propagation Format for Distributed Context: Baggage* (W3C Candidate Recommendation, 2024) [https://www.w3.org/TR/baggage/](https://www.w3.org/TR/baggage/)
+[18] Microsoft. *Trace viewer*, Playwright Documentation (2024) [https://playwright.dev/docs/trace-viewer](https://playwright.dev/docs/trace-viewer)
 
-[19] WHATWG. *Fetch Living Standard — Section 3.3: CORS Protocol* (2024) [https://fetch.spec.whatwg.org/#http-cors-protocol](https://fetch.spec.whatwg.org/#http-cors-protocol)
+[19] W3C Web Performance Working Group. *Navigation Timing Level 2* (W3C Working Draft, 2026) [https://www.w3.org/TR/navigation-timing-2/](https://www.w3.org/TR/navigation-timing-2/)
 
-[20] Philip Walton. *Web Vitals*, Google Chrome `web.dev` (2020, updated 2024) [https://web.dev/articles/vitals](https://web.dev/articles/vitals)
+[20] W3C Web Performance Working Group. *High Resolution Time (`DOMHighResTimeStamp`)* (W3C Working Draft, 2026) [https://www.w3.org/TR/hr-time-3/](https://www.w3.org/TR/hr-time-3/)
 
-[21] W3C Web Performance Working Group. *Long Animation Frames API (`long-animation-frame`)* (2024) [https://w3c.github.io/long-animation-frames/](https://w3c.github.io/long-animation-frames/)
+[21] W3C Web Performance Working Group. *Server Timing* (W3C Working Draft, 2023) [https://www.w3.org/TR/server-timing/](https://www.w3.org/TR/server-timing/)
 
-[22] TC39 / ECMA International. *ECMA-426: Source Map Format Specification* (2024) [https://tc39.es/ecma426/](https://tc39.es/ecma426/)
+[22] W3C Distributed Tracing Working Group. *Propagation Format for Distributed Context: Baggage* (W3C Candidate Recommendation, 2024) [https://www.w3.org/TR/baggage/](https://www.w3.org/TR/baggage/)
 
-[23] W3C Web Performance Working Group. *Beacon (`navigator.sendBeacon`)* (W3C Candidate Recommendation, 2022) [https://www.w3.org/TR/beacon/](https://www.w3.org/TR/beacon/)
+[23] OpenTelemetry Authors. *Semantic Conventions for Events* (2024) [https://opentelemetry.io/docs/specs/semconv/general/events/](https://opentelemetry.io/docs/specs/semconv/general/events/)
 
-[24] OpenTelemetry Authors. *Semantic Conventions for Events* (2024) [https://opentelemetry.io/docs/specs/semconv/general/events/](https://opentelemetry.io/docs/specs/semconv/general/events/)
+[24] TC39 / ECMA International. *ECMA-426: Source Map Format Specification* (2024) [https://tc39.es/ecma426/](https://tc39.es/ecma426/)
 
-[25] Microsoft. *Trace viewer*, Playwright Documentation (2024) [https://playwright.dev/docs/trace-viewer](https://playwright.dev/docs/trace-viewer)
+[25] WHATWG. *HTML Living Standard — Runtime script errors (muted errors)* (2024) [https://html.spec.whatwg.org/multipage/webappapis.html#muted-errors](https://html.spec.whatwg.org/multipage/webappapis.html#muted-errors)
 
-[26] WHATWG. *HTML Living Standard — Runtime script errors (muted errors)* (2024) [https://html.spec.whatwg.org/multipage/webappapis.html#muted-errors](https://html.spec.whatwg.org/multipage/webappapis.html#muted-errors)
+[26] W3C Web Performance Working Group. *Beacon (`navigator.sendBeacon`)* (W3C Candidate Recommendation, 2022) [https://www.w3.org/TR/beacon/](https://www.w3.org/TR/beacon/)
 
 ---
 

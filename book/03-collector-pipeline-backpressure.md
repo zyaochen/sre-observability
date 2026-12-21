@@ -6,9 +6,9 @@
 
 - **避免让业务 Pod 直连外部存储或把重状态任务塞进宿主机 DaemonSet，生产标准拓扑是「节点轻代理 + 中心重网关」双层分离**。每台宿主机部署 1 个 DaemonSet 实例（配额锁死 `0.5–1 核`、512 MiB 上限），只负责近源接收本机 4317/4318 OTLP 流量、采集容器日志及调用本机 Kubelet 注入 Pod 标签 [[1]](https://opentelemetry.io/docs/collector/architecture/) [[2]](https://opentelemetry.io/docs/collector/deploy/)。跨节点 `TraceID` 汇聚、10 s 尾部采样、50 GiB 本地 WAL 磁盘缓冲与后端数据库写密钥统一收归独立弹性伸缩的 Deployment Gateway 池，单副本配 `4–8 核`、4096 MiB 上限 [[2]](https://opentelemetry.io/docs/collector/deploy/) [[3]](https://opentelemetry.io/docs/collector/scaling/)。
 - **`memory_limiter` 必须排在每个流水线 `processors` 数组的第 1 位，顺序错位会使背压失效**。OTel Collector 严格按声明顺序在单协程或扇出链内串行调用处理器 [[1]](https://opentelemetry.io/docs/collector/architecture/)。若将 `batch`、`k8sattributes` 或高分配正则 `transform` 置于 `memory_limiter` 之前，当内存越过软限返回拒收信号时，前置缓冲池与解析对象早已在堆上完成分配，容器随之触及 `137 OOMKill` [[4]](https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/memorylimiterprocessor/README.md)。
-- **防 OOM 需让容器 `memory.max`、`GOMEMLIMIT`、`limit_mib` 与软限形成严格单调递减的四道水位阶梯**。以 4096 MiB 中心网关为例，稳态 `100,000 spans/s`（`100k spans/s`）、单条内存态 `1500 B`、2 s 攒批叠 10 s 尾采及 1.25 倍 GC 余量共需 2145.8 MiB（≤53%）。往上依次设置软限 2458 MiB（60%，超限回 `HTTP 503` / `gRPC 14`）、硬限 `limit_mib = 3072 MiB`（75%，含 614 MiB `spike_limit_mib` 缓冲带）和 Go 运行时 `GOMEMLIMIT = 3276 MiB`（80%）[[7]](https://tip.golang.org/doc/gc-guide)，为堆外栈、网络缓冲与页表留足 820 MiB（20%）安全带 [[4]](https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/memorylimiterprocessor/README.md) [[8]](https://docs.kernel.org/admin-guide/cgroup-v2.html)。
-- **靠纯内存队列撑不过 2 min 后端维护，故障现场保真需挂载 `file_storage` 磁盘 WAL**。持久队列落盘的是序列化后的 protobuf，不做 ZSTD 压缩 [[14]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/extension/storage/filestorage/README.md)，20 MiB/s 流入按原样写入本地 SSD，50 GiB 磁盘队列最长可备用保障 0.71 h（约 43 min）。ClickHouse 或 TSDB 断连 30 min 落盘 35.16 GiB，恢复后按 2.5 倍速率回放需 20.0 min 排空且零丢数 [[13]](https://github.com/open-telemetry/opentelemetry-collector/blob/main/exporter/exporterhelper/README.md)。
-- **Kubernetes 默认 `ClusterIP` 无法均衡 gRPC HTTP/2 长连接，应改用 Headless Service 配合 `loadbalancingexporter` 一致性哈希或服务端连接寿命轮转**。L4 虚 IP 只在 TCP 建连时选一次后端，扩容新 Pod 会完全空转 [[16]](https://kubernetes.io/blog/2018/11/07/grpc-load-balancing-on-kubernetes-without-tears/)。无状态日志/指标网关应设 `max_connection_age: 300s` 强制重连均摊 [[17]](https://pkg.go.dev/google.golang.org/grpc/keepalive)；有状态尾采网关则需经 Headless DNS 发现全体 Pod IP，并按 `TraceID` 在哈希环（每后端 200 个点，v0.157.0 前为 100）上确定性路由 [[18]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/exporter/loadbalancingexporter/README.md) [[19]](https://dl.acm.org/doi/10.1145/258533.258660)。
+- **防 OOM 需让容器 `memory.max`、`GOMEMLIMIT`、`limit_mib` 与软限形成严格单调递减的四道水位阶梯**。以 4096 MiB 中心网关为例，稳态 `100,000 spans/s`（`100k spans/s`）、单条内存态 `1500 B`、2 s 攒批叠 10 s 尾采及 1.25 倍 GC 余量共需 2145.8 MiB（≤53%）。往上依次设置软限 2458 MiB（60%，超限回 `HTTP 503` / `gRPC 14`）、硬限 `limit_mib = 3072 MiB`（75%，含 614 MiB `spike_limit_mib` 缓冲带）和 Go 运行时 `GOMEMLIMIT = 3276 MiB`（80%）[[5]](https://tip.golang.org/doc/gc-guide)，为堆外栈、网络缓冲与页表留足 820 MiB（20%）安全带 [[4]](https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/memorylimiterprocessor/README.md) [[6]](https://docs.kernel.org/admin-guide/cgroup-v2.html)。
+- **靠纯内存队列撑不过 2 min 后端维护，故障现场保真需挂载 `file_storage` 磁盘 WAL**。持久队列落盘的是序列化后的 protobuf，不做 ZSTD 压缩 [[7]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/extension/storage/filestorage/README.md)，20 MiB/s 流入按原样写入本地 SSD，50 GiB 磁盘队列最长可备用保障 0.71 h（约 43 min）。ClickHouse 或 TSDB 断连 30 min 落盘 35.16 GiB，恢复后按 2.5 倍速率回放需 20.0 min 排空且零丢数 [[8]](https://github.com/open-telemetry/opentelemetry-collector/blob/main/exporter/exporterhelper/README.md)。
+- **Kubernetes 默认 `ClusterIP` 无法均衡 gRPC HTTP/2 长连接，应改用 Headless Service 配合 `loadbalancingexporter` 一致性哈希或服务端连接寿命轮转**。L4 虚 IP 只在 TCP 建连时选一次后端，扩容新 Pod 会完全空转 [[9]](https://kubernetes.io/blog/2018/11/07/grpc-load-balancing-on-kubernetes-without-tears/)。无状态日志/指标网关应设 `max_connection_age: 300s` 强制重连均摊 [[10]](https://pkg.go.dev/google.golang.org/grpc/keepalive)；有状态尾采网关则需经 Headless DNS 发现全体 Pod IP，并按 `TraceID` 在哈希环（每后端 200 个点，v0.157.0 前为 100）上确定性路由 [[11]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/exporter/loadbalancingexporter/README.md) [[12]](https://dl.acm.org/doi/10.1145/258533.258660)。
 
 本文把全书四个核心维度落到采集网关层：采集背压与隔离靠双层资源池物理隔离、四道内存水位与指数退避抖动控住影响范围；信号保真与口径借 `file_storage` 本地 WAL 保住事故窗口的崩溃前遥测，并用按 `TraceID` 一致性路由确保尾部采样看见完整调用树。高基数与存储引擎在网关层提前裁剪冗余属性并以 8192 条大块 ZSTD 压缩减轻存储端写入 IOPS；信噪比与单位成本则通过消除 18 倍重试风暴与跨可用区未压缩传输，压降采集基础设施开销。
 
@@ -38,12 +38,12 @@
 
 对照导读中的 `fig-01`，生产环境统一采用「① DaemonSet 节点代理 + ② Deployment 中心网关」双层拓扑 [[2]](https://opentelemetry.io/docs/collector/deploy/)：
 
-- **① DaemonSet 节点代理（每宿主机 1 实例）**：近源监听本机 4317（gRPC）与 4318（HTTP）端口（RTT < 0.5 ms）并采集 `/var/log/pods` 容器日志 [[1]](https://opentelemetry.io/docs/collector/architecture/)。`k8sattributes` 开启 `filter.node_from_env_var: KUBE_NODE_NAME` 只缓存本节点 Pod 元数据以压低内存占用（默认经 API Server watch 获取，直连 Kubelet 仍为实验特性）[[5]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/k8sattributesprocessor/README.md)。配额锁死 `0.5–1 核` CPU、512 MiB 上限，无状态转发且不持有后端存储写密钥。
-- **② Deployment 中心网关（独立资源池）**：独占污点隔离节点池并弹性扩缩容，单实例示意规格取 `4–8 核` CPU、4096 MiB 上限（官方扩展指南 [[3]](https://opentelemetry.io/docs/collector/scaling/) 仅讨论扩容时机与方式，不给固定配额）。集中承担 PII 正则脱敏（`transform` [[6]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/transformprocessor/README.md)）、按 `TraceID` 汇聚的 10 s 尾部采样、8192 条大块攒批、挂载 50 GiB WAL 磁盘队列及托管后端数据库凭证。
+- **① DaemonSet 节点代理（每宿主机 1 实例）**：近源监听本机 4317（gRPC）与 4318（HTTP）端口（RTT < 0.5 ms）并采集 `/var/log/pods` 容器日志 [[1]](https://opentelemetry.io/docs/collector/architecture/)。`k8sattributes` 开启 `filter.node_from_env_var: KUBE_NODE_NAME` 只缓存本节点 Pod 元数据以压低内存占用（默认经 API Server watch 获取，直连 Kubelet 仍为实验特性）[[13]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/k8sattributesprocessor/README.md)。配额锁死 `0.5–1 核` CPU、512 MiB 上限，无状态转发且不持有后端存储写密钥。
+- **② Deployment 中心网关（独立资源池）**：独占污点隔离节点池并弹性扩缩容，单实例示意规格取 `4–8 核` CPU、4096 MiB 上限（官方扩展指南 [[3]](https://opentelemetry.io/docs/collector/scaling/) 仅讨论扩容时机与方式，不给固定配额）。集中承担 PII 正则脱敏（`transform` [[14]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/transformprocessor/README.md)）、按 `TraceID` 汇聚的 10 s 尾部采样、8192 条大块攒批、挂载 50 GiB WAL 磁盘队列及托管后端数据库凭证。
 
 ### 1.2 `pdata` 串行执行引擎与 `memory_limiter` 错序陷阱
 
-OTel Collector 流水线由三阶段串联 [[1]](https://opentelemetry.io/docs/collector/architecture/)：`receivers` 将网络字节流反序列化为紧凑内存结构 `pdata`（第一处堆分配大户）；`processors` 严格按数组声明顺序同步调用 `ConsumeTraces(ctx, td)`，单下游时原地修改，扇出到多个导出器时则为每个导出器各拷贝一份数据 [[1]](https://opentelemetry.io/docs/collector/architecture/)；`exporters` 编码压缩并发往存储 [[13]](https://github.com/open-telemetry/opentelemetry-collector/blob/main/exporter/exporterhelper/README.md)。
+OTel Collector 流水线由三阶段串联 [[1]](https://opentelemetry.io/docs/collector/architecture/)：`receivers` 将网络字节流反序列化为紧凑内存结构 `pdata`（第一处堆分配大户）；`processors` 严格按数组声明顺序同步调用 `ConsumeTraces(ctx, td)`，单下游时原地修改，扇出到多个导出器时则为每个导出器各拷贝一份数据 [[1]](https://opentelemetry.io/docs/collector/architecture/)；`exporters` 编码压缩并发往存储 [[8]](https://github.com/open-telemetry/opentelemetry-collector/blob/main/exporter/exporterhelper/README.md)。
 
 ![memory_limiter 必须排在处理器首位拦截洪峰](assets/03-collector-pipeline-backpressure/fig-02.svg)
 
@@ -59,7 +59,7 @@ service:
       exporters: [otlp/backend]
 ```
 
-追踪调用栈即可看清它为何必致 `137 OOMKill` [[4]](https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/memorylimiterprocessor/README.md)。当内存越过软限（如 2458 MiB）时，`memory_limiter` 在入口直接返回错误实施背压；OTLP 接收器将其映射为 `gRPC 14 UNAVAILABLE` 或 `HTTP 503`（OTLP 规范允许过载时返回 429 或 503）[[9]](https://opentelemetry.io/docs/specs/otlp/)。但在反例中，Receiver 收到 4317 / 4318 流量后先经 `k8sattributes` 与 `transform/pii` 分配大量临时切片，再写入异步截断边界 `batch`（单批 8192 条约 11.72 MiB，洪峰期成倍上升）并立即向 Receiver 返回成功 [[10]](https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/batchprocessor/README.md)。上游收不到拒收信号继续全速灌入；待 200 ms 或 8192 条触发 `batch` 向下游刷出时，被后置 `memory_limiter` 拒绝的数据要么半途静默丢失，要么连同前置缓冲池顶破物理内存触发 `137 OOMKill`。
+追踪调用栈即可看清它为何必致 `137 OOMKill` [[4]](https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/memorylimiterprocessor/README.md)。当内存越过软限（如 2458 MiB）时，`memory_limiter` 在入口直接返回错误实施背压；OTLP 接收器将其映射为 `gRPC 14 UNAVAILABLE` 或 `HTTP 503`（OTLP 规范允许过载时返回 429 或 503）[[15]](https://opentelemetry.io/docs/specs/otlp/)。但在反例中，Receiver 收到 4317 / 4318 流量后先经 `k8sattributes` 与 `transform/pii` 分配大量临时切片，再写入异步截断边界 `batch`（单批 8192 条约 11.72 MiB，洪峰期成倍上升）并立即向 Receiver 返回成功 [[16]](https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/batchprocessor/README.md)。上游收不到拒收信号继续全速灌入；待 200 ms 或 8192 条触发 `batch` 向下游刷出时，被后置 `memory_limiter` 拒绝的数据要么半途静默丢失，要么连同前置缓冲池顶破物理内存触发 `137 OOMKill`。
 
 因此必须严守排序约束：在每条流水线中，`memory_limiter` 永远排在 `processors` 第 1 位，`batch` 排在过滤裁剪之后、紧贴 Exporter 之前。这样超限流量在跨出 Receiver 时便立刻退回上游，由上游发送队列与重试承接。
 
@@ -67,7 +67,7 @@ service:
 
 ## 第 2 章 · 容器内存预算与 Go GC 协同：用 `GOMEMLIMIT` 与四级水位锁死 OOM 雪崩
 
-即便 `memory_limiter` 排在首位，线上仍常发生「给 4096 MiB 容器配 `limit_mib: 3600`，尚未见几次拒收就直接 `137 OOMKill`」的事故 [[8]](https://docs.kernel.org/admin-guide/cgroup-v2.html)。根源在于忽略了流水线在途状态核算与 Go GC 翻倍膨胀特性。
+即便 `memory_limiter` 排在首位，线上仍常发生「给 4096 MiB 容器配 `limit_mib: 3600`，尚未见几次拒收就直接 `137 OOMKill`」的事故 [[6]](https://docs.kernel.org/admin-guide/cgroup-v2.html)。根源在于忽略了流水线在途状态核算与 Go GC 翻倍膨胀特性。
 
 ### 2.1 `collector_mem` 稳态内存预算推导
 
@@ -94,7 +94,7 @@ batch 286.1 MiB, tail buffer 0.0 MiB, limit >= 357.6 MiB
 
 ### 2.2 四道内存水位阶梯：协同 `memory_limiter` 与 Go `GOMEMLIMIT`
 
-默认 `GOGC=100` 下，Go GC 需等总堆涨至上轮存活堆的 2 倍（$`+100\%`$）才启动回收 [[7]](https://tip.golang.org/doc/gc-guide)。存活堆达 2145.8 MiB 时，无约束 GC 会放任堆涨向 4291.6 MiB，中途直接撞破 cgroup `memory.max`（4096 MiB）触发 `137 OOMKill`。Go 1.19 引入 `GOMEMLIMIT` 划定运行时软上限，逼近阈值即高频触发 GC；但如果单设 `GOMEMLIMIT` 而不配入口限流，洪峰期真实活跃对象超限时 GC 无法回收存活引用，运行时会把 GC CPU 占用封顶在约 50% 后放任堆越过 `GOMEMLIMIT`，程序变慢并继续冲顶。
+默认 `GOGC=100` 下，Go GC 需等总堆涨至上轮存活堆的 2 倍（$`+100\%`$）才启动回收 [[5]](https://tip.golang.org/doc/gc-guide)。存活堆达 2145.8 MiB 时，无约束 GC 会放任堆涨向 4291.6 MiB，中途直接撞破 cgroup `memory.max`（4096 MiB）触发 `137 OOMKill`。Go 1.19 引入 `GOMEMLIMIT` 划定运行时软上限，逼近阈值即高频触发 GC；但如果单设 `GOMEMLIMIT` 而不配入口限流，洪峰期真实活跃对象超限时 GC 无法回收存活引用，运行时会把 GC CPU 占用封顶在约 50% 后放任堆越过 `GOMEMLIMIT`，程序变慢并继续冲顶。
 
 ![四道内存水位线协同拦截 Go 采集网关 OOMKill](assets/03-collector-pipeline-backpressure/fig-03.svg)
 
@@ -106,8 +106,8 @@ batch 286.1 MiB, tail buffer 0.0 MiB, limit >= 357.6 MiB
    M_{\text{soft}} = \text{limit\_mib} - \text{spike\_limit\_mib} = 3072 - 614 = \mathbf{2458\text{ MiB}} \quad (60\%)
    $$
    越过 2458 MiB 即经 OTLP 接收器回传 `HTTP 503` / `gRPC 14` 切断新分配；`spike_limit_mib: 614`（614 MiB）吸收 1 s 间隔内毛刺；触及硬限 3072 MiB 强制调用 `runtime.GC()` 阻塞降载。
-3. **Go 软上限 `GOMEMLIMIT`（80%，3276 MiB）**：保留 `GOGC=100` 并设 `GOMEMLIMIT=3276MiB` [[7]](https://tip.golang.org/doc/gc-guide)。因 2458 MiB 处已拉闸止血，GC 在 3072～3276 MiB 间可回收已释放的旧批次；若数据仍被导出队列等活引用持有导致强制 GC 无效，`memory_limiter` 会对强制 GC 做指数退避。
-4. **cgroup 硬顶 `memory.max`（100%，4096 MiB）**：顶部预留 820 MiB（20% 堆外空间）容纳 gRPC 帧缓冲、`bbolt` `mmap` 页表、ZSTD 字典与线程栈 [[8]](https://docs.kernel.org/admin-guide/cgroup-v2.html) [[15]](https://github.com/etcd-io/bbolt)。512 MiB 节点代理同理配置 `GOMEMLIMIT=409MiB`、`limit_mib: 384`、`spike_limit_mib: 96`。
+3. **Go 软上限 `GOMEMLIMIT`（80%，3276 MiB）**：保留 `GOGC=100` 并设 `GOMEMLIMIT=3276MiB` [[5]](https://tip.golang.org/doc/gc-guide)。因 2458 MiB 处已拉闸止血，GC 在 3072～3276 MiB 间可回收已释放的旧批次；若数据仍被导出队列等活引用持有导致强制 GC 无效，`memory_limiter` 会对强制 GC 做指数退避。
+4. **cgroup 硬顶 `memory.max`（100%，4096 MiB）**：顶部预留 820 MiB（20% 堆外空间）容纳 gRPC 帧缓冲、`bbolt` `mmap` 页表、ZSTD 字典与线程栈 [[6]](https://docs.kernel.org/admin-guide/cgroup-v2.html) [[17]](https://github.com/etcd-io/bbolt)。512 MiB 节点代理同理配置 `GOMEMLIMIT=409MiB`、`limit_mib: 384`、`spike_limit_mib: 96`。
 
 ### 2.3 【示意】故障期 3 倍流量洪峰轨迹对决与生产配置
 
@@ -151,7 +151,7 @@ service:
 
 ### 3.1 `batch` 参数精算：`send_batch_size`、`send_batch_max_size` 与 4 MiB gRPC 陷阱
 
-`batch` 处理器已于 2026-11-24 被标为 deprecated，官方建议改用 Exporter 的 `sending_queue.batch`（默认同样为 8192 条 / 200 ms），下文参数分析对两者均适用 [[10]](https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/batchprocessor/README.md)。该机制由三个参数控制发包：`send_batch_size`（触发刷新的条目数，默认 8192）、`timeout`（低峰备用保障窗口，默认 200ms）与 `send_batch_max_size`（单包硬上限，默认 0 表示无上限）。小批次直发既会触发 ClickHouse 高频分区合并（见 [OBS-11](./11-columnar-log-engines.md)），又浪费 ZSTD（RFC 8878）字典窗口对重复 `service.name` 与 URL 前缀的压缩能力 [[11]](https://datatracker.ietf.org/doc/html/rfc8878)。按单 Span 内存态 `1500 B` 核算四档单批内存如下（各档 ZSTD 压缩比为示意估算值）：
+`batch` 处理器已于 2026-11-24 被标为 deprecated，官方建议改用 Exporter 的 `sending_queue.batch`（默认同样为 8192 条 / 200 ms），下文参数分析对两者均适用 [[16]](https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/batchprocessor/README.md)。该机制由三个参数控制发包：`send_batch_size`（触发刷新的条目数，默认 8192）、`timeout`（低峰备用保障窗口，默认 200ms）与 `send_batch_max_size`（单包硬上限，默认 0 表示无上限）。小批次直发既会触发 ClickHouse 高频分区合并（见 [OBS-11](./11-columnar-log-engines.md)），又浪费 ZSTD（RFC 8878）字典窗口对重复 `service.name` 与 URL 前缀的压缩能力 [[18]](https://datatracker.ietf.org/doc/html/rfc8878)。按单 Span 内存态 `1500 B` 核算四档单批内存如下（各档 ZSTD 压缩比为示意估算值）：
 
 ![Batch 攒批规模在网络压缩效率与内存驻留间权衡](assets/03-collector-pipeline-backpressure/fig-05.svg)
 
@@ -160,11 +160,11 @@ service:
 1. **极低延迟档（`512 条` / 50 ms）**：单批内存体积 0.73 MiB，窗口过窄致 ZSTD 压缩比仅 `1.8 : 1`，仅用于高敏告警快道。
 2. **节点代理档（`2048 条` / 200 ms）**：单批内存体积 2.93 MiB，压缩比 `3.2 : 1`，适配 512 MiB DaemonSet 本机轻量转发。
 3. **中心网关档（`8192 条` / 200 ms，推荐甜点档）**：单批内存体积 11.72 MiB，压缩比跃至 `4.0 : 1`（按 `11.72 MiB ÷ 4.0` 估，压缩帧约 2.9 MiB），兼顾压缩率与 200 ms 可见性延迟。
-4. **超大吞吐档（`32768 条` / 2000 ms）与 4 MiB 拒收陷阱**：压缩比微增至 `4.6 : 1`，单批内存达 46.88 MiB。更隐蔽的线上陷阱是 gRPC 默认最大接收消息上限硬锁在 4 MiB（`4,194,304 B`）[[12]](https://pkg.go.dev/google.golang.org/grpc)。若保留 `send_batch_max_size: 0`，上游推入突发大包时 `batch` 不切分、直接发出超 10 MiB 压缩帧，下游会返回 `ResourceExhausted: received message larger than max (4194304)` 并引发死循环重试丢数。中心网关必须锁死 `send_batch_max_size: 8192`，并在下游 Receiver 显式配 `max_recv_msg_size_mib: 16`。
+4. **超大吞吐档（`32768 条` / 2000 ms）与 4 MiB 拒收陷阱**：压缩比微增至 `4.6 : 1`，单批内存达 46.88 MiB。更隐蔽的线上陷阱是 gRPC 默认最大接收消息上限硬锁在 4 MiB（`4,194,304 B`）[[19]](https://pkg.go.dev/google.golang.org/grpc)。若保留 `send_batch_max_size: 0`，上游推入突发大包时 `batch` 不切分、直接发出超 10 MiB 压缩帧，下游会返回 `ResourceExhausted: received message larger than max (4194304)` 并引发死循环重试丢数。中心网关必须锁死 `send_batch_max_size: 8192`，并在下游 Receiver 显式配 `max_recv_msg_size_mib: 16`。
 
 ### 3.2 `wal_disk` 本地持久队列容量与追赶排空算术
 
-Exporter 默认内存队列（`queue_size` 默认 1000 批）[[13]](https://github.com/open-telemetry/opentelemetry-collector/blob/main/exporter/exporterhelper/README.md) 在 `100k spans/s`、每批 8192 条（约 12.2 批/秒）下仅约 82 s 即溢满，且进程重启即丢失。要扛住 30 min 后端断连零丢数，需挂载基于嵌入式 B+ 树 `bbolt` 的 `file_storage` 本地磁盘 WAL 队列 [[14]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/extension/storage/filestorage/README.md) [[15]](https://github.com/etcd-io/bbolt)，将序列化后的 protobuf 批次写入独立 SSD PVC。持久队列和 `file_storage` 均不压缩，Exporter 的 `compression: zstd` 仅作用于网络发送。
+Exporter 默认内存队列（`queue_size` 默认 1000 批）[[8]](https://github.com/open-telemetry/opentelemetry-collector/blob/main/exporter/exporterhelper/README.md) 在 `100k spans/s`、每批 8192 条（约 12.2 批/秒）下仅约 82 s 即溢满，且进程重启即丢失。要扛住 30 min 后端断连零丢数，需挂载基于嵌入式 B+ 树 `bbolt` 的 `file_storage` 本地磁盘 WAL 队列 [[7]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/extension/storage/filestorage/README.md) [[17]](https://github.com/etcd-io/bbolt)，将序列化后的 protobuf 批次写入独立 SSD PVC。持久队列和 `file_storage` 均不压缩，Exporter 的 `compression: zstd` 仅作用于网络发送。
 
 设专用 WAL 磁盘配额为 $`D_{\text{gib}}`$（`GiB`），原始未压缩流入速率为 $`W_{\text{raw}}`$（`MiB/s`），落盘压缩比为 $`C \ge 1.0`$。后端恢复期消费速率相对稳态流入倍数为 $`k_{\text{replay}} > 1.0`$，其中 1.0 倍消化实时新流入，净削减历史积压的速率为 $`k_{\text{replay}} - 1`$ 倍。磁盘写入吞吐 $`W_{\text{disk}}`$、最长断连缓冲时长 $`H_{\text{buf}}`$ 与满盘追赶排空耗时 $`H_{\text{drain}}`$ 为（对应 `tools/arith.py wal_disk`）：
 
@@ -189,7 +189,7 @@ disk write 40.00 MiB/s, outage buffer 0.36 h, catch-up drain 0.24 h
 
 ![50 GiB 磁盘队列兜住 30 分钟后端断连零丢数](assets/03-collector-pipeline-backpressure/fig-06.svg)
 
-对照上图 `fig-06`（`0, 10, 20, 30, 40, 50, 60 min` 时间轴），落地 `file_storage` 须开启 `compaction.on_rebound: true`，防止 `bbolt` 排空积压后空闲页占着磁盘不缩容 [[14]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/extension/storage/filestorage/README.md) [[15]](https://github.com/etcd-io/bbolt)。吞吐型网关可设 `fsync: false`，借助页缓存规避每批同步刷盘的 IOPS 瓶颈：
+对照上图 `fig-06`（`0, 10, 20, 30, 40, 50, 60 min` 时间轴），落地 `file_storage` 须开启 `compaction.on_rebound: true`，防止 `bbolt` 排空积压后空闲页占着磁盘不缩容 [[7]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/extension/storage/filestorage/README.md) [[17]](https://github.com/etcd-io/bbolt)。吞吐型网关可设 `fsync: false`，借助页缓存规避每批同步刷盘的 IOPS 瓶颈：
 
 ```yaml
 extensions:
@@ -214,7 +214,7 @@ exporters:
 
 ### 4.1 为什么 K8s `ClusterIP` 对 gRPC HTTP/2 长连接失灵
 
-OTLP/gRPC 基于 HTTP/2 单 TCP 连接多路复用，节点代理建好 1 条长连接后可连续数周复用传输成千上万次批次。而标准 Kubernetes `ClusterIP` Service 在 L4 传输层仅于 TCP `SYN` 握手时选一次后端 [[16]](https://kubernetes.io/blog/2018/11/07/grpc-load-balancing-on-kubernetes-without-tears/)（见 [`SRE-Network`](https://zyaochen.github.io/sre-network/)）。连接打入 `conntrack` 后即被永久钉死在旧 Gateway Pod 上，扩容新实例无法分担存量长连接流量。
+OTLP/gRPC 基于 HTTP/2 单 TCP 连接多路复用，节点代理建好 1 条长连接后可连续数周复用传输成千上万次批次。而标准 Kubernetes `ClusterIP` Service 在 L4 传输层仅于 TCP `SYN` 握手时选一次后端 [[9]](https://kubernetes.io/blog/2018/11/07/grpc-load-balancing-on-kubernetes-without-tears/)（见 [`SRE-Network`](https://zyaochen.github.io/sre-network/)）。连接打入 `conntrack` 后即被永久钉死在旧 Gateway Pod 上，扩容新实例无法分担存量长连接流量。
 
 ![K8s ClusterIP 钉死长连接，一致性哈希恢复均衡与汇聚](assets/03-collector-pipeline-backpressure/fig-07.svg)
 
@@ -222,8 +222,8 @@ OTLP/gRPC 基于 HTTP/2 单 TCP 连接多路复用，节点代理建好 1 条长
 
 对照上图 `fig-07`，按网关是否携带跨实例状态分轨治理：
 
-1. **无状态日志/指标网关（Headless DNS + `max_connection_age: 300s`）**：客户端直连 `clusterIP: None` Headless 服务并配 `balancer_name: round_robin`。网关 gRPC Receiver 设置 `max_connection_age: 300s`（300 s 叠 `±10%` 抖动）与 `max_connection_age_grace: 30s` [[17]](https://pkg.go.dev/google.golang.org/grpc/keepalive)，每 5 min 主动发 `GOAWAY` 迫使客户端重解 DNS，将连接均摊至新扩容 Pod。
-2. **有状态尾采/聚合网关（`loadbalancingexporter` 一致性哈希环）**：尾部采样（见 [OBS-12](./12-distributed-tracing-sampling.md)）要求同一 `TraceID` 的全部 Span 100% 落入同一网关。节点代理出口部署 `loadbalancingexporter` [[18]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/exporter/loadbalancingexporter/README.md)，每 5s 轮询 Headless DNS 获取全体 Gateway IP，按 STOC '97 一致性哈希算法 [[19]](https://dl.acm.org/doi/10.1145/258533.258660) 将每台 Pod 映射为环上 200 个点（contrib v0.157.0 起，此前为 100），提取 `routing_key: traceID`（或 `service`）顺时针路由。网关从 $`5`$ 扩至 $`6`$ 台时，仅重映射 $`1/6 \approx \mathbf{16.7\%}`$ 哈希区间，其余 83.3% 在途链路留驻原实例不断链。
+1. **无状态日志/指标网关（Headless DNS + `max_connection_age: 300s`）**：客户端直连 `clusterIP: None` Headless 服务并配 `balancer_name: round_robin`。网关 gRPC Receiver 设置 `max_connection_age: 300s`（300 s 叠 `±10%` 抖动）与 `max_connection_age_grace: 30s` [[10]](https://pkg.go.dev/google.golang.org/grpc/keepalive)，每 5 min 主动发 `GOAWAY` 迫使客户端重解 DNS，将连接均摊至新扩容 Pod。
+2. **有状态尾采/聚合网关（`loadbalancingexporter` 一致性哈希环）**：尾部采样（见 [OBS-12](./12-distributed-tracing-sampling.md)）要求同一 `TraceID` 的全部 Span 100% 落入同一网关。节点代理出口部署 `loadbalancingexporter` [[11]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/exporter/loadbalancingexporter/README.md)，每 5s 轮询 Headless DNS 获取全体 Gateway IP，按 STOC '97 一致性哈希算法 [[12]](https://dl.acm.org/doi/10.1145/258533.258660) 将每台 Pod 映射为环上 200 个点（contrib v0.157.0 起，此前为 100），提取 `routing_key: traceID`（或 `service`）顺时针路由。网关从 $`5`$ 扩至 $`6`$ 台时，仅重映射 $`1/6 \approx \mathbf{16.7\%}`$ 哈希区间，其余 83.3% 在途链路留驻原实例不断链。
 
 ```yaml
 exporters:
@@ -252,7 +252,7 @@ exporters:
 1. **正常无报错稳态**：有效请求与实收总冲击均为 10,000 req/s（10000 req/s）。
 2. **固定 5 s 无抖动重试**：关闭随机化（`randomization_factor: 0`）使数万失败批次每逢 5 s 整点同步齐射，峰值冲击升至 65,000 req/s（65000 req/s，6.5 倍），周期性把刚恢复的网关推回限流态。
 3. **10 个并发消费者无退避死循环**：开启 `num_consumers: 10` 却误配毫秒级紧循环重试，单代理升至 360 req/s，500 台合流打出 180,000 req/s（180000 req/s，18 倍流量风暴）。网关 CPU 全耗在握手与组装错误包上，陷入有效吞吐归零的亚稳态死锁 [[21]](https://sre.google/sre-book/addressing-cascading-failures/)。
-4. **指数退避 + 随机抖动**：严格解析 OTLP `Retry-After` 元数据 [[9]](https://opentelemetry.io/docs/specs/otlp/)，并按 $`T_n = \text{Uniform}(0.5, 1.5) \cdot \min(T_{\max}, T_0 \cdot 2^n)`$ 弥散重试时机。这是 `randomization_factor: 0.5` 的 ±50% 抖动（AWS 文中的「全抖动」为 $`\text{Uniform}(0, \min(T_{\max}, T_0 \cdot 2^n))`$）[[20]](https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/)，可将总冲击压在 13,500 req/s（13500 req/s，额外重试仅 +35%）。
+4. **指数退避 + 随机抖动**：严格解析 OTLP `Retry-After` 元数据 [[15]](https://opentelemetry.io/docs/specs/otlp/)，并按 $`T_n = \text{Uniform}(0.5, 1.5) \cdot \min(T_{\max}, T_0 \cdot 2^n)`$ 弥散重试时机。这是 `randomization_factor: 0.5` 的 ±50% 抖动（AWS 文中的「全抖动」为 $`\text{Uniform}(0, \min(T_{\max}, T_0 \cdot 2^n))`$）[[20]](https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/)，可将总冲击压在 13,500 req/s（13500 req/s，额外重试仅 +35%）。
 
 ### 5.2 两起采集背压与过载故障复盘
 
@@ -299,35 +299,35 @@ OTel Collector 默认在 `:8888/metrics` 暴露自身健康度指标 [[23]](http
 
 [4] OpenTelemetry Collector Authors. Memory Limiter Processor (`memorylimiterprocessor`) Design & Ordering Requirements (2024) [https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/memorylimiterprocessor/README.md](https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/memorylimiterprocessor/README.md)
 
-[5] OpenTelemetry Collector Contrib Authors. Kubernetes Attributes Processor (`k8sattributesprocessor`) Node Filtering Guide (2024) [https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/k8sattributesprocessor/README.md](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/k8sattributesprocessor/README.md)
+[5] Michael Knyszek & Go Team. A Guide to the Go Garbage Collector (`GOGC` and `GOMEMLIMIT` Soft Memory Limit, Go 1.19+) (2022) [https://tip.golang.org/doc/gc-guide](https://tip.golang.org/doc/gc-guide)
 
-[6] OpenTelemetry Collector Contrib Authors. Transform Processor & OpenTelemetry Transformation Language (`transformprocessor`) (2024) [https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/transformprocessor/README.md](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/transformprocessor/README.md)
+[6] Tejun Heo & Linux Kernel Authors. Control Group v2 (`cgroup-v2`) Memory Controller (`memory.max`, `memory.current`, OOM Killer) (2024) [https://docs.kernel.org/admin-guide/cgroup-v2.html](https://docs.kernel.org/admin-guide/cgroup-v2.html)
 
-[7] Michael Knyszek & Go Team. A Guide to the Go Garbage Collector (`GOGC` and `GOMEMLIMIT` Soft Memory Limit, Go 1.19+) (2022) [https://tip.golang.org/doc/gc-guide](https://tip.golang.org/doc/gc-guide)
+[7] OpenTelemetry Collector Contrib Authors. File Storage Extension (`filestorage`) — Persistent Write-Ahead Queue & Rebound Compaction (2024) [https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/extension/storage/filestorage/README.md](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/extension/storage/filestorage/README.md)
 
-[8] Tejun Heo & Linux Kernel Authors. Control Group v2 (`cgroup-v2`) Memory Controller (`memory.max`, `memory.current`, OOM Killer) (2024) [https://docs.kernel.org/admin-guide/cgroup-v2.html](https://docs.kernel.org/admin-guide/cgroup-v2.html)
+[8] OpenTelemetry Collector Authors. Exporter Helper (`exporterhelper`) — Sending Queue, Persistent Storage, and Retry Backoff (2024) [https://github.com/open-telemetry/opentelemetry-collector/blob/main/exporter/exporterhelper/README.md](https://github.com/open-telemetry/opentelemetry-collector/blob/main/exporter/exporterhelper/README.md)
 
-[9] OpenTelemetry Authors. OTLP Specification 1.12.0 — Failures, Throttling and Retryable Responses (2026) [https://opentelemetry.io/docs/specs/otlp/](https://opentelemetry.io/docs/specs/otlp/)
+[9] William Morgan & Kubernetes Authors. gRPC Load Balancing on Kubernetes without Tears (HTTP/2 Multiplexing vs `ClusterIP`) (2018) [https://kubernetes.io/blog/2018/11/07/grpc-load-balancing-on-kubernetes-without-tears/](https://kubernetes.io/blog/2018/11/07/grpc-load-balancing-on-kubernetes-without-tears/)
 
-[10] OpenTelemetry Collector Authors. Batch Processor (`batchprocessor`) Configuration (`send_batch_size`, `send_batch_max_size`, `timeout`) (2024) [https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/batchprocessor/README.md](https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/batchprocessor/README.md)
+[10] gRPC Go Authors. `google.golang.org/grpc/keepalive` — `ServerParameters` (`MaxConnectionAge`, `MaxConnectionAgeGrace`) (2024) [https://pkg.go.dev/google.golang.org/grpc/keepalive](https://pkg.go.dev/google.golang.org/grpc/keepalive)
 
-[11] Yann Collet & Murray Kucherawy. RFC 8878: Zstandard Compression and the `application/zstd` Media Type (IETF, 2021) [https://datatracker.ietf.org/doc/html/rfc8878](https://datatracker.ietf.org/doc/html/rfc8878)
+[11] OpenTelemetry Collector Contrib Authors. Load Balancing Exporter (`loadbalancingexporter`) — Consistent Hashing Ring & Headless DNS Resolver (2024) [https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/exporter/loadbalancingexporter/README.md](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/exporter/loadbalancingexporter/README.md)
 
-[12] gRPC Go Authors. `google.golang.org/grpc` — `MaxRecvMsgSize` ServerOption (default 4 MB) [https://pkg.go.dev/google.golang.org/grpc](https://pkg.go.dev/google.golang.org/grpc)
+[12] David Karger, Eric Lehman, Tom Leighton, Rina Panigrahy, Matthew Levine & Daniel Lewin. Consistent Hashing and Random Trees: Distributed Caching Protocols for Relieving Hot Spots on the World Wide Web. Proceedings of the 29th Annual ACM Symposium on Theory of Computing (STOC '97) (1997) [https://dl.acm.org/doi/10.1145/258533.258660](https://dl.acm.org/doi/10.1145/258533.258660)
 
-[13] OpenTelemetry Collector Authors. Exporter Helper (`exporterhelper`) — Sending Queue, Persistent Storage, and Retry Backoff (2024) [https://github.com/open-telemetry/opentelemetry-collector/blob/main/exporter/exporterhelper/README.md](https://github.com/open-telemetry/opentelemetry-collector/blob/main/exporter/exporterhelper/README.md)
+[13] OpenTelemetry Collector Contrib Authors. Kubernetes Attributes Processor (`k8sattributesprocessor`) Node Filtering Guide (2024) [https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/k8sattributesprocessor/README.md](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/k8sattributesprocessor/README.md)
 
-[14] OpenTelemetry Collector Contrib Authors. File Storage Extension (`filestorage`) — Persistent Write-Ahead Queue & Rebound Compaction (2024) [https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/extension/storage/filestorage/README.md](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/extension/storage/filestorage/README.md)
+[14] OpenTelemetry Collector Contrib Authors. Transform Processor & OpenTelemetry Transformation Language (`transformprocessor`) (2024) [https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/transformprocessor/README.md](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/transformprocessor/README.md)
 
-[15] etcd / CoreOS Authors. `bbolt` — Embedded B+Tree Key/Value Database for Go (`mmap` & `fsync` Architecture) (2024) [https://github.com/etcd-io/bbolt](https://github.com/etcd-io/bbolt)
+[15] OpenTelemetry Authors. OTLP Specification 1.12.0 — Failures, Throttling and Retryable Responses (2026) [https://opentelemetry.io/docs/specs/otlp/](https://opentelemetry.io/docs/specs/otlp/)
 
-[16] William Morgan & Kubernetes Authors. gRPC Load Balancing on Kubernetes without Tears (HTTP/2 Multiplexing vs `ClusterIP`) (2018) [https://kubernetes.io/blog/2018/11/07/grpc-load-balancing-on-kubernetes-without-tears/](https://kubernetes.io/blog/2018/11/07/grpc-load-balancing-on-kubernetes-without-tears/)
+[16] OpenTelemetry Collector Authors. Batch Processor (`batchprocessor`) Configuration (`send_batch_size`, `send_batch_max_size`, `timeout`) (2024) [https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/batchprocessor/README.md](https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/batchprocessor/README.md)
 
-[17] gRPC Go Authors. `google.golang.org/grpc/keepalive` — `ServerParameters` (`MaxConnectionAge`, `MaxConnectionAgeGrace`) (2024) [https://pkg.go.dev/google.golang.org/grpc/keepalive](https://pkg.go.dev/google.golang.org/grpc/keepalive)
+[17] etcd / CoreOS Authors. `bbolt` — Embedded B+Tree Key/Value Database for Go (`mmap` & `fsync` Architecture) (2024) [https://github.com/etcd-io/bbolt](https://github.com/etcd-io/bbolt)
 
-[18] OpenTelemetry Collector Contrib Authors. Load Balancing Exporter (`loadbalancingexporter`) — Consistent Hashing Ring & Headless DNS Resolver (2024) [https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/exporter/loadbalancingexporter/README.md](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/exporter/loadbalancingexporter/README.md)
+[18] Yann Collet & Murray Kucherawy. RFC 8878: Zstandard Compression and the `application/zstd` Media Type (IETF, 2021) [https://datatracker.ietf.org/doc/html/rfc8878](https://datatracker.ietf.org/doc/html/rfc8878)
 
-[19] David Karger, Eric Lehman, Tom Leighton, Rina Panigrahy, Matthew Levine & Daniel Lewin. Consistent Hashing and Random Trees: Distributed Caching Protocols for Relieving Hot Spots on the World Wide Web. Proceedings of the 29th Annual ACM Symposium on Theory of Computing (STOC '97) (1997) [https://dl.acm.org/doi/10.1145/258533.258660](https://dl.acm.org/doi/10.1145/258533.258660)
+[19] gRPC Go Authors. `google.golang.org/grpc` — `MaxRecvMsgSize` ServerOption (default 4 MB) [https://pkg.go.dev/google.golang.org/grpc](https://pkg.go.dev/google.golang.org/grpc)
 
 [20] Marc Brooker. Exponential Backoff And Jitter (AWS Architecture Blog) (2015) [https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/](https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/)
 

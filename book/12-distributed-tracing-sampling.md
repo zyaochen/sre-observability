@@ -5,10 +5,10 @@
 ## 核心结论
 
 - **头部采样（Head-Based Sampling）受限于「未跑先判」，难以捕获低频错误与 `p999` 毛刺**。Google Dapper 首个生产版本在入口按约 1/1024 采样，高流量服务常低至 0.01% [[1]](https://research.google/pubs/dapper-a-large-scale-distributed-systems-tracing-infrastructure/)。即便放宽到 1%（1.0%），根网关在 `t=0 ms` 写死 W3C `traceparent` 末尾 `sampled=00` 后，下游 99% 的偶发 `HTTP 500` 仍会被进程内 `NonRecordingSpan` 静默丢弃 [[2]](https://www.w3.org/TR/trace-context/) [[3]](https://opentelemetry.io/docs/specs/otel/trace/sdk/#sampling)。
-- **慢错全留需采用「Tier-1 按 `TraceID` 一致性哈希 + Tier-2 有状态 `tailsamplingprocessor`」双层架构**。Tier-1 通过 Kubernetes Headless Service 发现全体 Tier-2 Pod，为每个后端分配默认 200 个虚拟节点（v0.157.0 之前为 100），将同一 `TraceID` 确定性路由至唯一实例 [[8]](https://opentelemetry.io/blog/2022/tail-sampling/) [[9]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/exporter/loadbalancingexporter/README.md)。Tier-2 驻留 `decision_wait = 15 s` 收齐调用树后，对慢错 100% 放行、健康基线留 1.0% [[11]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/tailsamplingprocessor/README.md)。
-- **尾采网关内存只取决于「全量吞吐 × 等待窗口 × 单 Span 堆体积」，与落盘留存率无关**。按 `tools/arith.py tail_sample` 计算，`200,000 spans/s`、15 s 等待窗、内存态 `1024 B` 下，最终仅留 2.48%（含 1.5% 慢错与健康基线 1.0%），按 `250 B` 压缩日落盘 `107.35 GB/day`，状态池却常驻 2.86 GiB 净荷。叠加 GC 与 80% `GOMEMLIMIT` 后按 2.5 倍估算约 7.15 GiB，本文示例采用 `8 × 4 GiB` 容器 [[11]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/tailsamplingprocessor/README.md) [[13]](https://tip.golang.org/doc/gc-guide)。
-- **无上限「错误 100% 留存」在大面积报错期会压垮后端存储，需用 `composite` 令牌桶封顶并保持哈希环稳定**。当 `5xx` 从 1.5% 升至 40.0% 时，留存率跃至 40.60%，落盘上涨 16.3 倍至 `1753.92 GB/day`。生产应配置 `composite` 限制全局导出速率，例如封顶 `15,000 spans/s` 即 `324.0 GB/day` [[11]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/tailsamplingprocessor/README.md) [[15]](https://docs.honeycomb.io/manage-data-volume/sample/honeycomb-refinery/configure)。
-- **RED 指标需在尾采丢弃 97.52% 健康流量前由 `spanmetrics` 旁路生成**。若置尾采之后，健康分母被砍掉 99%，真实 1.50% 错误率会在面板畸变为 60.4% [[17]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/connector/spanmetricsconnector/README.md)。
+- **慢错全留需采用「Tier-1 按 `TraceID` 一致性哈希 + Tier-2 有状态 `tailsamplingprocessor`」双层架构**。Tier-1 通过 Kubernetes Headless Service 发现全体 Tier-2 Pod，为每个后端分配默认 200 个虚拟节点（v0.157.0 之前为 100），将同一 `TraceID` 确定性路由至唯一实例 [[4]](https://opentelemetry.io/blog/2022/tail-sampling/) [[5]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/exporter/loadbalancingexporter/README.md)。Tier-2 驻留 `decision_wait = 15 s` 收齐调用树后，对慢错 100% 放行、健康基线留 1.0% [[6]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/tailsamplingprocessor/README.md)。
+- **尾采网关内存只取决于「全量吞吐 × 等待窗口 × 单 Span 堆体积」，与落盘留存率无关**。按 `tools/arith.py tail_sample` 计算，`200,000 spans/s`、15 s 等待窗、内存态 `1024 B` 下，最终仅留 2.48%（含 1.5% 慢错与健康基线 1.0%），按 `250 B` 压缩日落盘 `107.35 GB/day`，状态池却常驻 2.86 GiB 净荷。叠加 GC 与 80% `GOMEMLIMIT` 后按 2.5 倍估算约 7.15 GiB，本文示例采用 `8 × 4 GiB` 容器 [[6]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/tailsamplingprocessor/README.md) [[7]](https://tip.golang.org/doc/gc-guide)。
+- **无上限「错误 100% 留存」在大面积报错期会压垮后端存储，需用 `composite` 令牌桶封顶并保持哈希环稳定**。当 `5xx` 从 1.5% 升至 40.0% 时，留存率跃至 40.60%，落盘上涨 16.3 倍至 `1753.92 GB/day`。生产应配置 `composite` 限制全局导出速率，例如封顶 `15,000 spans/s` 即 `324.0 GB/day` [[6]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/tailsamplingprocessor/README.md) [[8]](https://docs.honeycomb.io/manage-data-volume/sample/honeycomb-refinery/configure)。
+- **RED 指标需在尾采丢弃 97.52% 健康流量前由 `spanmetrics` 旁路生成**。若置尾采之后，健康分母被砍掉 99%，真实 1.50% 错误率会在面板畸变为 60.4% [[9]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/connector/spanmetricsconnector/README.md)。
 
 四维工程权衡落点如下：信号保真与口径靠后置裁决消除头采漏检，并用 `spanmetrics` 前置守住真实分母；采集背压与隔离借 `num_traces`、`GOMEMLIMIT` 与 `composite` 限速阻断错误风暴。高基数与存储引擎靠 `TraceID` 哈希收敛状态，并以 Tempo `vParquet4` 与 Bloom 索引替代全文倒排；信噪比与单位成本则裁掉 97.52% 健康噪音落盘。
 
@@ -33,12 +33,12 @@
 2010 年 Google Dapper 论文 [[1]](https://research.google/pubs/dapper-a-large-scale-distributed-systems-tracing-infrastructure/) 确立了头部采样（Head-Based Sampling）：在第 1 跳根入口 0 ms 时刻以固定低概率掷骰，并沿 RPC 透传决策位。Dapper 首个生产版本对所有进程统一取 1/1024（约 0.1%），高流量服务的采样率常低至 0.01%。在 Web 搜索集群实验中，低于 1/16 的采样率对延迟与吞吐的影响已在实验误差内，收集守护进程 CPU 不超过单核 0.3% [[1]](https://research.google/pubs/dapper-a-large-scale-distributed-systems-tracing-infrastructure/)。对照 `fig-01`（`200,000 spans/s`、真实慢错率 1.5%、落盘 `250 B`）：
 
 - **① Dapper 极低头采（0.01%）**：状态内存 0 GiB，日落盘 `0.43 GB/day`。Dapper 论文的经验是高吞吐服务里值得关注的执行模式出现一次就会出现成千上万次，0.01% 足以支撑多数分析。但在单接口百级 RPS 的业务排障中，慢错召回仅 0.01%（漏 99.99%），每天 500 次偶发死锁期望仅捕获 0.05 条，需盯盘 20 天才碰中 1 次。
-- **② 常规 1% 头部采样（1.0%）**：日落盘涨至 `43.20 GB/day`，其中 98.5% 是健康 `200 OK` 噪音，而 1.5% 慢错请求召回率仍仅 1.0%（漏 99%） [[5]](https://dl.acm.org/doi/10.1145/2815400.2815415) [[6]](https://dl.acm.org/doi/10.1145/3357223.3362736)。
-- **③ 双层哈希尾部采样（15 s 汇聚）**：以 Tier-2 2.86 GiB 状态池换后置裁决，慢错召回达 100%，综合留存 2.48%（日落盘 `107.35 GB/day`）[[8]](https://opentelemetry.io/blog/2022/tail-sampling/)。
+- **② 常规 1% 头部采样（1.0%）**：日落盘涨至 `43.20 GB/day`，其中 98.5% 是健康 `200 OK` 噪音，而 1.5% 慢错请求召回率仍仅 1.0%（漏 99%） [[10]](https://dl.acm.org/doi/10.1145/2815400.2815415) [[11]](https://dl.acm.org/doi/10.1145/3357223.3362736)。
+- **③ 双层哈希尾部采样（15 s 汇聚）**：以 Tier-2 2.86 GiB 状态池换后置裁决，慢错召回达 100%，综合留存 2.48%（日落盘 `107.35 GB/day`）[[4]](https://opentelemetry.io/blog/2022/tail-sampling/)。
 
 ### 1.2 【示意】W3C `sampled=00` 的因果锁死：为什么下游报错不能「临时反悔单报」？
 
-能否让入口按 1% 头采，而让下游第 7 跳在抛 `HTTP 500` 时无视 `sampled=00` 单独补报？W3C 规定 `trace-flags` 只是调用方给出的建议、下游可以自行记录，但上游各跳已没有记录，补报出来的只能是孤儿节点 [[2]](https://www.w3.org/TR/trace-context/) [[3]](https://opentelemetry.io/docs/specs/otel/trace/sdk/#sampling)。回顾 [OBS-02](./02-otel-sdk-context.md) 的 W3C `traceparent` 报头，概率采样还可在 `tracestate` 写拒绝阈值 `ot=th:...` [[4]](https://opentelemetry.io/docs/specs/otel/trace/tracestate-probability-sampling/)：
+能否让入口按 1% 头采，而让下游第 7 跳在抛 `HTTP 500` 时无视 `sampled=00` 单独补报？W3C 规定 `trace-flags` 只是调用方给出的建议、下游可以自行记录，但上游各跳已没有记录，补报出来的只能是孤儿节点 [[2]](https://www.w3.org/TR/trace-context/) [[3]](https://opentelemetry.io/docs/specs/otel/trace/sdk/#sampling)。回顾 [OBS-02](./02-otel-sdk-context.md) 的 W3C `traceparent` 报头，概率采样还可在 `tracestate` 写拒绝阈值 `ot=th:...` [[12]](https://opentelemetry.io/docs/specs/otel/trace/tracestate-probability-sampling/)：
 
 ```text
 traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-00  # 末尾 00 = sampled=0 丢弃
@@ -50,24 +50,24 @@ OTel SDK 规范的默认采样器是 `ParentBased(root=AlwaysOn)`，按 1% 头�
 
 1. **`t=0 ms` 入口锁死**：API 网关以 99% 概率未中 1% 头采，创建零开销 `NonRecordingSpan` 并在 `traceparent` 标 00（`sampled=00`）[[2]](https://www.w3.org/TR/trace-context/)。
 2. **`t=5 ms`–`t=120 ms` 级联丢弃**：第 2–6 跳收到 `00-4bf9..` 后 `ParentBased` 直接判 `DROP`，前 6 跳属性与栈帧随局部 RPC 返回直接在各自宿主机销毁。
-3. **`t=400 ms` 叶子漏采**：第 7 跳库存扣减锁等待超时抛 `HTTP 500`，`NonRecordingSpan` 静默丢弃现场；`t=405 ms` 错误回传，`t=412 ms` 网关指标记 500，但后端收到 `0 条 Span`。若强改第 7 跳单报，因前 6 跳早已回收，后端只能收到缺失入口参数与上游因果的孤儿节点 [[5]](https://dl.acm.org/doi/10.1145/2815400.2815415) [[7]](https://dl.acm.org/doi/10.1145/3132747.3132749)。
+3. **`t=400 ms` 叶子漏采**：第 7 跳库存扣减锁等待超时抛 `HTTP 500`，`NonRecordingSpan` 静默丢弃现场；`t=405 ms` 错误回传，`t=412 ms` 网关指标记 500，但后端收到 `0 条 Span`。若强改第 7 跳单报，因前 6 跳早已回收，后端只能收到缺失入口参数与上游因果的孤儿节点 [[10]](https://dl.acm.org/doi/10.1145/2815400.2815415) [[13]](https://dl.acm.org/doi/10.1145/3132747.3132749)。
 
-工程解法是：应用侧全开 `AlwaysOn`（`sampled=01`），将全量 Span 汇入中心网关内存等调用树跑完后再整树裁决 [[6]](https://dl.acm.org/doi/10.1145/3357223.3362736) [[8]](https://opentelemetry.io/blog/2022/tail-sampling/)。
+工程解法是：应用侧全开 `AlwaysOn`（`sampled=01`），将全量 Span 汇入中心网关内存等调用树跑完后再整树裁决 [[11]](https://dl.acm.org/doi/10.1145/3357223.3362736) [[4]](https://opentelemetry.io/blog/2022/tail-sampling/)。
 
 ---
 
 ## 第 2 章 · 双层一致性哈希尾部采样架构与内存状态池算术
 
-同一 `TraceID` 的 Span 从全集群不同宿主机异步发出，例如 `t=0 ms` 网关 Pod A 产 `Span #1`，`t=400 ms` 库存 Pod B 产 `#7 (500)`。若网关轮询分发，含 `200 OK` 的前半段与含 500 的后半段会落入不同 Collector，再次切成残缺树 [[8]](https://opentelemetry.io/blog/2022/tail-sampling/)。
+同一 `TraceID` 的 Span 从全集群不同宿主机异步发出，例如 `t=0 ms` 网关 Pod A 产 `Span #1`，`t=400 ms` 库存 Pod B 产 `#7 (500)`。若网关轮询分发，含 `200 OK` 的前半段与含 500 的后半段会落入不同 Collector，再次切成残缺树 [[4]](https://opentelemetry.io/blog/2022/tail-sampling/)。
 
 ### 2.1 Tier-1 无状态哈希路由 + Tier-2 有状态采样池参考拓扑
 
-可扩展尾采需执行按 `TraceID` 分区汇聚 [[8]](https://opentelemetry.io/blog/2022/tail-sampling/) [[9]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/exporter/loadbalancingexporter/README.md)。对照 `fig-03`，中心网关拆为正交两层（承接 [OBS-03](./03-collector-pipeline-backpressure.md) 节点代理）：
+可扩展尾采需执行按 `TraceID` 分区汇聚 [[4]](https://opentelemetry.io/blog/2022/tail-sampling/) [[5]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/exporter/loadbalancingexporter/README.md)。对照 `fig-03`，中心网关拆为正交两层（承接 [OBS-03](./03-collector-pipeline-backpressure.md) 节点代理）：
 
 ![双层网关按 TraceID 一致性哈希将同链 Span 聚齐单实例](assets/12-distributed-tracing-sampling/fig-03.svg)
 
-- **Tier-1 无状态路由层（`Deployment`）**：运行 `loadbalancingexporter`（`routing_key: "traceID"`）[[9]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/exporter/loadbalancingexporter/README.md)，经 Headless Service（`clusterIP: None`）发现全体 Tier-2 Pod IP。它在一致性哈希环上为每个后端分配默认 200 个虚拟节点（v0.157.0 之前为 100），将同一 `TraceID` 确定性投向唯一实例，例如 `Router #1` 与 `Router #2` 均把该链投给 `#0` 即 `Sampler-0` [[10]](https://dl.acm.org/doi/10.1145/258533.258660)。切勿挂普通 `ClusterIP` VIP。
-- **Tier-2 有状态采样池（`StatefulSet`）**：`Sampler-0` 运行 `tailsamplingprocessor` [[11]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/tailsamplingprocessor/README.md)，收齐 `#1..#7` 驻留 15 s 后见 500 整树放行。其余健康分片（如 `Sampler-1`）仅留 1.0%，全集群落盘 `107.35 GB/day`。
+- **Tier-1 无状态路由层（`Deployment`）**：运行 `loadbalancingexporter`（`routing_key: "traceID"`）[[5]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/exporter/loadbalancingexporter/README.md)，经 Headless Service（`clusterIP: None`）发现全体 Tier-2 Pod IP。它在一致性哈希环上为每个后端分配默认 200 个虚拟节点（v0.157.0 之前为 100），将同一 `TraceID` 确定性投向唯一实例，例如 `Router #1` 与 `Router #2` 均把该链投给 `#0` 即 `Sampler-0` [[14]](https://dl.acm.org/doi/10.1145/258533.258660)。切勿挂普通 `ClusterIP` VIP。
+- **Tier-2 有状态采样池（`StatefulSet`）**：`Sampler-0` 运行 `tailsamplingprocessor` [[6]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/tailsamplingprocessor/README.md)，收齐 `#1..#7` 驻留 15 s 后见 500 整树放行。其余健康分片（如 `Sampler-1`）仅留 1.0%，全集群落盘 `107.35 GB/day`。
 
 ```yaml
 # Tier-1: 无状态 TraceID 一致性哈希路由配置
@@ -91,7 +91,7 @@ service:
 
 ### 2.2 `tail_sample` 内存状态池与落盘体积精确算术
 
-在 `decision_wait` 期间，Tier-2 必须将 100% 全量在途 Span（含最终丢弃的 97.52% 健康链）驻留在堆内存 [[11]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/tailsamplingprocessor/README.md)。设全量吞吐为 $`R`$（`spans/s`）、等待窗为 $`W`$（秒）、内存态体积为 $`B_{\text{mem}}`$（展开 Go `pdata` 结构典型 `1024 B`）。再设慢错占比为 $`p_{\text{bad}}`$、健康抽样率为 $`p_{\text{base}}`$、落盘压缩体积为 $`B_{\text{disk}}`$。按 `tools/arith.py tail_sample`，状态池净荷 $`M_{\text{router}}`$、有效留存率 $`f_{\text{keep}}`$ 与日落盘量 $`V_{\text{day}}`$ 为：
+在 `decision_wait` 期间，Tier-2 必须将 100% 全量在途 Span（含最终丢弃的 97.52% 健康链）驻留在堆内存 [[6]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/tailsamplingprocessor/README.md)。设全量吞吐为 $`R`$（`spans/s`）、等待窗为 $`W`$（秒）、内存态体积为 $`B_{\text{mem}}`$（展开 Go `pdata` 结构典型 `1024 B`）。再设慢错占比为 $`p_{\text{bad}}`$、健康抽样率为 $`p_{\text{base}}`$、落盘压缩体积为 $`B_{\text{disk}}`$。按 `tools/arith.py tail_sample`，状态池净荷 $`M_{\text{router}}`$、有效留存率 $`f_{\text{keep}}`$ 与日落盘量 $`V_{\text{day}}`$ 为：
 
 $$
 M_{\text{router}} = \frac{R \cdot W \cdot B_{\text{mem}}}{1024^3}\text{ (GiB)}, \quad
@@ -105,17 +105,17 @@ $$
 
 1. **容量基准**：标准集群（`200,000 spans/s`，15 s）常驻 300 万条 Span，净荷 2.86 GiB，有效留存 2.48%（丢弃 97.52%），日落盘 `107.35 GB/day`。中小基线（50,000，15 s）为 0.72 GiB / `26.84 GB/day`，百万集群（1,000,000，15 s）为 14.31 GiB / `536.76 GB/day`。
 2. **窗口翻倍仅涨内存**：将等待窗从 15 s 拉至 30 s，落盘仍为 `107.35 GB/day`，但状态池翻倍至 5.72 GiB。同步 RPC 取 10 s–15 s 即可，长异步任务应用 Span Link 拆分子树（见 [OBS-02](./02-otel-sdk-context.md)）。
-3. **GC 余量与 `num_traces` 硬顶**：叠加 `sync.Map` 桶开销、Go GC 倍率与容器 80% `GOMEMLIMIT` [[12]](https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/memorylimiterprocessor/README.md) [[13]](https://tip.golang.org/doc/gc-guide)，物理总内存按 $`2.5 \times M_{\text{router}}`$ 估算约 7.15 GiB。本文示例取 `8 × 4 GiB` Pod 留足余量（`GOMEMLIMIT=3276MiB`、`limit_mib=3072`）。同时不宜保留默认 `num_traces: 50000`。按每链 10 Span 折算，`200,000 spans/s` 对应 `20,000 traces/s`，15 s 内并发活跃 300,000 棵树。若只跑 4 副本（每 Pod 75,000 棵），环形缓冲会淘汰最早进入的链，未到 `decision_wait` 的慢链会被提前丢弃。单实例须满足 $`\text{num\_traces}_{\text{pod}} \ge 1.5 \times R_{\text{traces}} W / N_{\text{pods}}`$，8 副本可设为 60,000 [[11]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/tailsamplingprocessor/README.md)。
+3. **GC 余量与 `num_traces` 硬顶**：叠加 `sync.Map` 桶开销、Go GC 倍率与容器 80% `GOMEMLIMIT` [[15]](https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/memorylimiterprocessor/README.md) [[7]](https://tip.golang.org/doc/gc-guide)，物理总内存按 $`2.5 \times M_{\text{router}}`$ 估算约 7.15 GiB。本文示例取 `8 × 4 GiB` Pod 留足余量（`GOMEMLIMIT=3276MiB`、`limit_mib=3072`）。同时不宜保留默认 `num_traces: 50000`。按每链 10 Span 折算，`200,000 spans/s` 对应 `20,000 traces/s`，15 s 内并发活跃 300,000 棵树。若只跑 4 副本（每 Pod 75,000 棵），环形缓冲会淘汰最早进入的链，未到 `decision_wait` 的慢链会被提前丢弃。单实例须满足 $`\text{num\_traces}_{\text{pod}} \ge 1.5 \times R_{\text{traces}} W / N_{\text{pods}}`$，8 副本可设为 60,000 [[6]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/tailsamplingprocessor/README.md)。
 
 ---
 
 ## 第 3 章 · 尾部采样的两大线上陷阱：Tier-2 哈希环重平衡断链与 40% 错误风暴内存过载
 
-双层尾采上线后，节点滚动发布与下游大面积报错会直接冲击有状态架构的两处薄弱点 [[8]](https://opentelemetry.io/blog/2022/tail-sampling/) [[15]](https://docs.honeycomb.io/manage-data-volume/sample/honeycomb-refinery/configure)。
+双层尾采上线后，节点滚动发布与下游大面积报错会直接冲击有状态架构的两处薄弱点 [[4]](https://opentelemetry.io/blog/2022/tail-sampling/) [[8]](https://docs.honeycomb.io/manage-data-volume/sample/honeycomb-refinery/configure)。
 
 ### 3.1 【示意】Tier-2 扩缩容与重启重哈希：为什么会出现大量「有尾无头」残缺树？
 
-若给 Tier-2 有状态池直接挂高频 CPU HPA，每次伸缩都会切碎在途链路 [[9]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/exporter/loadbalancingexporter/README.md)。由 Karger 一致性哈希定理 [[10]](https://dl.acm.org/doi/10.1145/258533.258660)，节点从 $`N_{\text{old}}`$ 扩至 $`N_{\text{new}}`$ 时迁移键空间比例为 $`p_{\text{move}} = (N_{\text{new}} - N_{\text{old}})/N_{\text{new}}`$。对照 `fig-05`（时间轴 0、5、10、15、20、25 s），当采样池在 `t=4 s` 从 8 副本扩至 10 副本时，随即迁移 20% 哈希环区间：
+若给 Tier-2 有状态池直接挂高频 CPU HPA，每次伸缩都会切碎在途链路 [[5]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/exporter/loadbalancingexporter/README.md)。由 Karger 一致性哈希定理 [[14]](https://dl.acm.org/doi/10.1145/258533.258660)，节点从 $`N_{\text{old}}`$ 扩至 $`N_{\text{new}}`$ 时迁移键空间比例为 $`p_{\text{move}} = (N_{\text{new}} - N_{\text{old}})/N_{\text{new}}`$。对照 `fig-05`（时间轴 0、5、10、15、20、25 s），当采样池在 `t=4 s` 从 8 副本扩至 10 副本时，随即迁移 20% 哈希环区间：
 
 ![Tier-2 扩容重哈希切碎在途链路，酿成有尾无头残缺树](assets/12-distributed-tracing-sampling/fig-05.svg)
 
@@ -125,13 +125,13 @@ $$
 四项加固措施相互配合：
 
 - **固定冗余 `StatefulSet`**：按峰值 1.5x 固定 8 或 12 副本，HPA 缩容稳定窗锁定 ≥ 900 s。
-- **`resolver.k8s` 替代慢轮询**：在 Tier-1 启用 `EndpointSlice` Watch，拓扑变化比 DNS 轮询更快反映到环上（README 提示仍存在视图与真实拓扑不一致的窗口）[[9]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/exporter/loadbalancingexporter/README.md)。
-- **`preStop` 优雅排空**：配置 `terminationGracePeriodSeconds: 45` 与 `preStop: ["sh", "-c", "sleep 25"]`（大于 15 s 等待窗 + 5 s 摘流传播）[[14]](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-termination)，确保旧 Pod 摘流后排空存量树再退出。
-- **对端重转发参考**：专用引擎 Honeycomb Refinery 借 Redis/静态对端发现与一致性路由在排水期将半成品树二次转发至归属节点，压低断链率 [[15]](https://docs.honeycomb.io/manage-data-volume/sample/honeycomb-refinery/configure)。
+- **`resolver.k8s` 替代慢轮询**：在 Tier-1 启用 `EndpointSlice` Watch，拓扑变化比 DNS 轮询更快反映到环上（README 提示仍存在视图与真实拓扑不一致的窗口）[[5]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/exporter/loadbalancingexporter/README.md)。
+- **`preStop` 优雅排空**：配置 `terminationGracePeriodSeconds: 45` 与 `preStop: ["sh", "-c", "sleep 25"]`（大于 15 s 等待窗 + 5 s 摘流传播）[[16]](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-termination)，确保旧 Pod 摘流后排空存量树再退出。
+- **对端重转发参考**：专用引擎 Honeycomb Refinery 借 Redis/静态对端发现与一致性路由在排水期将半成品树二次转发至归属节点，压低断链率 [[8]](https://docs.honeycomb.io/manage-data-volume/sample/honeycomb-refinery/configure)。
 
 ### 3.2 【示意】故障期 40% 错误风暴：16.3 倍写放大与 `composite` 令牌桶封顶
 
-不设上限的「慢错 100% 留存」在大面积故障中会冲满后端队列 [[11]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/tailsamplingprocessor/README.md)。用 `tools/arith.py tail_sample` 复算 `200,000 spans/s`（`250 B/span`、基线 1.0%）下五档异常占比 $`p_{\text{bad}}`$ 的日落盘跳变（纵轴上限 `1900 GB/day` 见 `fig-06`）：
+不设上限的「慢错 100% 留存」在大面积故障中会冲满后端队列 [[6]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/tailsamplingprocessor/README.md)。用 `tools/arith.py tail_sample` 复算 `200,000 spans/s`（`250 B/span`、基线 1.0%）下五档异常占比 $`p_{\text{bad}}`$ 的日落盘跳变（纵轴上限 `1900 GB/day` 见 `fig-06`）：
 
 - 0.5% 平峰：留存 1.50%，落盘 `64.58 GB/day`；
 - 1.5% 稳态：留存 2.48%，落盘 `107.35 GB/day`；
@@ -141,7 +141,7 @@ $$
 
 ![故障期 5xx 飙至 40%，无上限尾采引发 16.3 倍写放大](assets/12-distributed-tracing-sampling/fig-06.svg)
 
-生产应外包 `composite` 复合限速策略，按每秒计数给各子策略分配份额 [[11]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/tailsamplingprocessor/README.md)。可将集群总导出封顶在 `15,000 spans/s`（占入口 7.5%，对应 `324.0 GB/day` / `324 GB/day`），8 副本单 Pod 配 1875。当 $`p_{\text{bad}} \le 5.0\%`$ 且错误链、慢链各自不超出 55%（`8,250 spans/s`）与 30%（`4,500 spans/s`）份额时，慢错仍 100% 全留；`composite` 按子策略分别计数，超出份额的链直接不采。故障冲至 40.0% 时，导出速率封顶在 `324.0 GB/day`，并为健康对照保留 15% 份额，供跨区差异定界（见 [OBS-16](./16-change-aware-triage.md)）：
+生产应外包 `composite` 复合限速策略，按每秒计数给各子策略分配份额 [[6]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/tailsamplingprocessor/README.md)。可将集群总导出封顶在 `15,000 spans/s`（占入口 7.5%，对应 `324.0 GB/day` / `324 GB/day`），8 副本单 Pod 配 1875。当 $`p_{\text{bad}} \le 5.0\%`$ 且错误链、慢链各自不超出 55%（`8,250 spans/s`）与 30%（`4,500 spans/s`）份额时，慢错仍 100% 全留；`composite` 按子策略分别计数，超出份额的链直接不采。故障冲至 40.0% 时，导出速率封顶在 `324.0 GB/day`，并为健康对照保留 15% 份额，供跨区差异定界（见 [OBS-16](./16-change-aware-triage.md)）：
 
 ```yaml
 # Tier-2 单实例 (共 8 副本): 防雪崩 composite 速率分配配置
@@ -171,7 +171,7 @@ processors:
 
 ## 第 4 章 · 采样前旁路生指标：用 `spanmetrics` 终结 60.4% 虚假错误率
 
-若在 `tailsamplingprocessor` 之后才聚合 RED 指标 [[17]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/connector/spanmetricsconnector/README.md)，由于真实 1.50% 慢错被 100% 保留、而 98.5% 健康请求被砍剩 1.0%（综合留存 2.48%），分母坍缩会使面板表面错误率畸变为：
+若在 `tailsamplingprocessor` 之后才聚合 RED 指标 [[9]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/connector/spanmetricsconnector/README.md)，由于真实 1.50% 慢错被 100% 保留、而 98.5% 健康请求被砍剩 1.0%（综合留存 2.48%），分母坍缩会使面板表面错误率畸变为：
 
 $$
 \widehat{E}_{\text{post}} = \frac{p_{\text{bad}}}{f_{\text{keep}}} = \frac{1.50\%}{2.485\%} \approx \mathbf{60.4\%}
@@ -181,7 +181,7 @@ $$
 
 ### 4.1 OTel Connector 前置双支路扇出拓扑
 
-正确做法是用 `spanmetrics` 与 `servicegraph` Connector [[17]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/connector/spanmetricsconnector/README.md) [[18]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/connector/servicegraphconnector/README.md) 在尾采丢弃 97.52% 健康链之前旁路分流（`fig-07`）：
+正确做法是用 `spanmetrics` 与 `servicegraph` Connector [[9]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/connector/spanmetricsconnector/README.md) [[17]](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/connector/servicegraphconnector/README.md) 在尾采丢弃 97.52% 健康链之前旁路分流（`fig-07`）：
 
 ![spanmetrics 必须在尾采前分流，保住 100% 精确 RED 指标](assets/12-distributed-tracing-sampling/fig-07.svg)
 
@@ -216,8 +216,8 @@ service:
 
 ### 5.1 Grafana Tempo `vParquet4` 对象块 vs ClickHouse `MergeTree` 链路表
 
-- **① Grafana Tempo** [[19]](https://grafana.com/docs/tempo/latest/introduction/architecture/) [[20]](https://parquet.apache.org/docs/file-format/)：聚焦 `TraceID` 点查与 Exemplar 下钻，免除全文倒排并直存 S3 / GCS。块内采用 Parquet 列编码，Tempo 2.6 起默认 `vParquet4`，3.1 起新块默认 `vParquet5`，单 Span 按 `180–250 B` 估算。每个对象块配套 `TraceID` Bloom 过滤器，点查时毫秒级跳过 99% 无关块；TraceQL 靠 Parquet 页级统计下推过滤，但跨长窗口高维 `GROUP BY` 弱于专用分析列存。
-- **② ClickHouse 链路表** [[21]](https://clickhouse.com/docs/guides/use-cases/observability/build-your-own/integrating-opentelemetry)：适合高频即席多维统计，单 Span 在 `ZSTD` 与 `LowCardinality` 编码下约 `220–300 B`。因主键按 `(ServiceName, SpanName, Timestamp)` 排序，需建 `TraceId` `bloom_filter` 跳数索引（官方默认表用 0.001，本文 DDL 取 0.01），且点查须附带时间窗以防全分区扫描：
+- **① Grafana Tempo** [[18]](https://grafana.com/docs/tempo/latest/introduction/architecture/) [[19]](https://parquet.apache.org/docs/file-format/)：聚焦 `TraceID` 点查与 Exemplar 下钻，免除全文倒排并直存 S3 / GCS。块内采用 Parquet 列编码，Tempo 2.6 起默认 `vParquet4`，3.1 起新块默认 `vParquet5`，单 Span 按 `180–250 B` 估算。每个对象块配套 `TraceID` Bloom 过滤器，点查时毫秒级跳过 99% 无关块；TraceQL 靠 Parquet 页级统计下推过滤，但跨长窗口高维 `GROUP BY` 弱于专用分析列存。
+- **② ClickHouse 链路表** [[20]](https://clickhouse.com/docs/guides/use-cases/observability/build-your-own/integrating-opentelemetry)：适合高频即席多维统计，单 Span 在 `ZSTD` 与 `LowCardinality` 编码下约 `220–300 B`。因主键按 `(ServiceName, SpanName, Timestamp)` 排序，需建 `TraceId` `bloom_filter` 跳数索引（官方默认表用 0.001，本文 DDL 取 0.01），且点查须附带时间窗以防全分区扫描：
 
 ```sql
 CREATE TABLE observability.otel_traces (
@@ -234,8 +234,8 @@ TTL toDateTime(Timestamp) + INTERVAL 3 DAY TO VOLUME 's3_cold', toDateTime(Times
 
 ### 5.2 【示意】两则链路采样演进与过载机制（按 Jaeger 与 Refinery 文档整理）
 
-1. **Jaeger 端点自适应采样演进** [[16]](https://www.jaegertracing.io/docs/2.23/architecture/sampling/)：全局固定头采下，高 QPS 端点会占去绝大部分样本与存储（如 90% 量级，此比例为示意），低频端点却长期缺样本。Jaeger 的自适应采样在后端持续统计收到的 Span，按 service 与 endpoint 组合重算采样概率，使采集量贴近 `target_samples_per_second`。新端点先按 `initial_sampling_probability` 采样，算出的策略经远程采样下发给 SDK，与后置汇聚互补。
-2. **Refinery 哈希重平衡与巨型树内存过载** [[15]](https://docs.honeycomb.io/manage-data-volume/sample/honeycomb-refinery/configure)：Refinery 文档说明，节点优雅退出时会停止接收新 Span，并把在途链路转发给其余节点。Span 极多的批处理巨树（Mega-Trace，如 100,000+ Span，此规模为示意）一次性涌入会让内存骤升甚至崩溃。`SpanLimit`（默认 32000）让 Span 数超限的链提前进入采样决策，而非直接截断；过载时 Stress Relief 对新链只按 `TraceID` 做确定性采样，不再缓存整链。
+1. **Jaeger 端点自适应采样演进** [[21]](https://www.jaegertracing.io/docs/2.23/architecture/sampling/)：全局固定头采下，高 QPS 端点会占去绝大部分样本与存储（如 90% 量级，此比例为示意），低频端点却长期缺样本。Jaeger 的自适应采样在后端持续统计收到的 Span，按 service 与 endpoint 组合重算采样概率，使采集量贴近 `target_samples_per_second`。新端点先按 `initial_sampling_probability` 采样，算出的策略经远程采样下发给 SDK，与后置汇聚互补。
+2. **Refinery 哈希重平衡与巨型树内存过载** [[8]](https://docs.honeycomb.io/manage-data-volume/sample/honeycomb-refinery/configure)：Refinery 文档说明，节点优雅退出时会停止接收新 Span，并把在途链路转发给其余节点。Span 极多的批处理巨树（Mega-Trace，如 100,000+ Span，此规模为示意）一次性涌入会让内存骤升甚至崩溃。`SpanLimit`（默认 32000）让 Span 数超限的链提前进入采样决策，而非直接截断；过载时 Stress Relief 对新链只按 `TraceID` 做确定性采样，不再缓存整链。
 
 ---
 
@@ -275,41 +275,41 @@ TTL toDateTime(Timestamp) + INTERVAL 3 DAY TO VOLUME 's3_cold', toDateTime(Times
 
 [3] OpenTelemetry Authors. OpenTelemetry Specification: Tracing SDK — Samplers (`AlwaysOn`, `TraceIdRatioBased`, `ParentBased` & `NonRecordingSpan`) (2024) [https://opentelemetry.io/docs/specs/otel/trace/sdk/#sampling](https://opentelemetry.io/docs/specs/otel/trace/sdk/#sampling)
 
-[4] OpenTelemetry Authors. TraceState Probability Sampling Specification (`th` Rejection Threshold & Consistent Probability Sampling) (2024) [https://opentelemetry.io/docs/specs/otel/trace/tracestate-probability-sampling/](https://opentelemetry.io/docs/specs/otel/trace/tracestate-probability-sampling/)
+[4] Reese Lee. Tail Sampling with OpenTelemetry: Why It's Useful, How to Do It, and What to Consider. OpenTelemetry Blog (2022-09-26) [https://opentelemetry.io/blog/2022/tail-sampling/](https://opentelemetry.io/blog/2022/tail-sampling/)
 
-[5] Jonathan Mace, Ryan Roelke & Rodrigo Fonseca. Pivot Tracing: Dynamic Causal Monitoring for Distributed Systems. Proceedings of the 25th Symposium on Operating Systems Principles (SOSP '15) (2015) [https://dl.acm.org/doi/10.1145/2815400.2815415](https://dl.acm.org/doi/10.1145/2815400.2815415)
+[5] OpenTelemetry Collector Contrib Authors. Load Balancing Exporter (`loadbalancingexporter`) — `traceID` Consistent Hashing Ring & Headless `dns`/`k8s` Resolver (2024) [https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/exporter/loadbalancingexporter/README.md](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/exporter/loadbalancingexporter/README.md)
 
-[6] Pedro Las-Casas, Giorgi Papakerashvili, Vaastav Anand & Jonathan Mace. Sifter: Scalable Sampling for Distributed Traces, without Feature Engineering. Proceedings of the ACM Symposium on Cloud Computing (SoCC '19) (2019) [https://dl.acm.org/doi/10.1145/3357223.3362736](https://dl.acm.org/doi/10.1145/3357223.3362736)
+[6] OpenTelemetry Collector Contrib Authors. Tail Sampling Processor (`tailsamplingprocessor`) — `decision_wait`, `num_traces` & `composite` Rate Allocation Policies (2024) [https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/tailsamplingprocessor/README.md](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/tailsamplingprocessor/README.md)
 
-[7] Jonathan Kaldor, Jonathan Mace, Michał Bejda, Edison Gao, Wiktor Kuropatwa, Joe O'Neill, Kian Win Ong, Bill Schaller, Pingjia Shan, Brendan Viscomi, Vinod Venkataraman, Kaushik Veeraraghavan & Yee Jiun Song. Canopy: An End-to-End Performance Tracing and Analysis System. Proceedings of the 26th Symposium on Operating Systems Principles (SOSP '17) (2017) [https://dl.acm.org/doi/10.1145/3132747.3132749](https://dl.acm.org/doi/10.1145/3132747.3132749)
+[7] Michael Knyszek & Go Team. A Guide to the Go Garbage Collector (`GOGC` and `GOMEMLIMIT` Soft Memory Limit) (2022) [https://tip.golang.org/doc/gc-guide](https://tip.golang.org/doc/gc-guide)
 
-[8] Reese Lee. Tail Sampling with OpenTelemetry: Why It's Useful, How to Do It, and What to Consider. OpenTelemetry Blog (2022-09-26) [https://opentelemetry.io/blog/2022/tail-sampling/](https://opentelemetry.io/blog/2022/tail-sampling/)
+[8] Honeycomb. Refinery Configuration — Peer Management, ShutdownDelay, SpanLimit & Stress Relief (Refinery 3.0) [https://docs.honeycomb.io/manage-data-volume/sample/honeycomb-refinery/configure](https://docs.honeycomb.io/manage-data-volume/sample/honeycomb-refinery/configure)
 
-[9] OpenTelemetry Collector Contrib Authors. Load Balancing Exporter (`loadbalancingexporter`) — `traceID` Consistent Hashing Ring & Headless `dns`/`k8s` Resolver (2024) [https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/exporter/loadbalancingexporter/README.md](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/exporter/loadbalancingexporter/README.md)
+[9] OpenTelemetry Collector Contrib Authors. Span Metrics Connector (`spanmetricsconnector`) — Pre-Sampling RED Histograms & Exemplars (2024) [https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/connector/spanmetricsconnector/README.md](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/connector/spanmetricsconnector/README.md)
 
-[10] David Karger, Eric Lehman, Tom Leighton, Rina Panigrahy, Matthew Levine & Daniel Lewin. Consistent Hashing and Random Trees: Distributed Caching Protocols for Relieving Hot Spots on the World Wide Web. Proceedings of the 29th Annual ACM Symposium on Theory of Computing (STOC '97) (1997) [https://dl.acm.org/doi/10.1145/258533.258660](https://dl.acm.org/doi/10.1145/258533.258660)
+[10] Jonathan Mace, Ryan Roelke & Rodrigo Fonseca. Pivot Tracing: Dynamic Causal Monitoring for Distributed Systems. Proceedings of the 25th Symposium on Operating Systems Principles (SOSP '15) (2015) [https://dl.acm.org/doi/10.1145/2815400.2815415](https://dl.acm.org/doi/10.1145/2815400.2815415)
 
-[11] OpenTelemetry Collector Contrib Authors. Tail Sampling Processor (`tailsamplingprocessor`) — `decision_wait`, `num_traces` & `composite` Rate Allocation Policies (2024) [https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/tailsamplingprocessor/README.md](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/tailsamplingprocessor/README.md)
+[11] Pedro Las-Casas, Giorgi Papakerashvili, Vaastav Anand & Jonathan Mace. Sifter: Scalable Sampling for Distributed Traces, without Feature Engineering. Proceedings of the ACM Symposium on Cloud Computing (SoCC '19) (2019) [https://dl.acm.org/doi/10.1145/3357223.3362736](https://dl.acm.org/doi/10.1145/3357223.3362736)
 
-[12] OpenTelemetry Collector Authors. Memory Limiter Processor (`memorylimiterprocessor`) Design & Pipeline Ordering Requirements (2024) [https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/memorylimiterprocessor/README.md](https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/memorylimiterprocessor/README.md)
+[12] OpenTelemetry Authors. TraceState Probability Sampling Specification (`th` Rejection Threshold & Consistent Probability Sampling) (2024) [https://opentelemetry.io/docs/specs/otel/trace/tracestate-probability-sampling/](https://opentelemetry.io/docs/specs/otel/trace/tracestate-probability-sampling/)
 
-[13] Michael Knyszek & Go Team. A Guide to the Go Garbage Collector (`GOGC` and `GOMEMLIMIT` Soft Memory Limit) (2022) [https://tip.golang.org/doc/gc-guide](https://tip.golang.org/doc/gc-guide)
+[13] Jonathan Kaldor, Jonathan Mace, Michał Bejda, Edison Gao, Wiktor Kuropatwa, Joe O'Neill, Kian Win Ong, Bill Schaller, Pingjia Shan, Brendan Viscomi, Vinod Venkataraman, Kaushik Veeraraghavan & Yee Jiun Song. Canopy: An End-to-End Performance Tracing and Analysis System. Proceedings of the 26th Symposium on Operating Systems Principles (SOSP '17) (2017) [https://dl.acm.org/doi/10.1145/3132747.3132749](https://dl.acm.org/doi/10.1145/3132747.3132749)
 
-[14] Kubernetes Authors. Pod Lifecycle, Termination Grace Period & Container `preStop` Hooks (2024) [https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-termination](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-termination)
+[14] David Karger, Eric Lehman, Tom Leighton, Rina Panigrahy, Matthew Levine & Daniel Lewin. Consistent Hashing and Random Trees: Distributed Caching Protocols for Relieving Hot Spots on the World Wide Web. Proceedings of the 29th Annual ACM Symposium on Theory of Computing (STOC '97) (1997) [https://dl.acm.org/doi/10.1145/258533.258660](https://dl.acm.org/doi/10.1145/258533.258660)
 
-[15] Honeycomb. Refinery Configuration — Peer Management, ShutdownDelay, SpanLimit & Stress Relief (Refinery 3.0) [https://docs.honeycomb.io/manage-data-volume/sample/honeycomb-refinery/configure](https://docs.honeycomb.io/manage-data-volume/sample/honeycomb-refinery/configure)
+[15] OpenTelemetry Collector Authors. Memory Limiter Processor (`memorylimiterprocessor`) Design & Pipeline Ordering Requirements (2024) [https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/memorylimiterprocessor/README.md](https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/memorylimiterprocessor/README.md)
 
-[16] Yuri Shkuro & Jaeger Authors. Jaeger Architecture — Adaptive Per-Endpoint Sampling & Remote Sampling Configuration (2024) [https://www.jaegertracing.io/docs/2.23/architecture/sampling/](https://www.jaegertracing.io/docs/2.23/architecture/sampling/)
+[16] Kubernetes Authors. Pod Lifecycle, Termination Grace Period & Container `preStop` Hooks (2024) [https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-termination](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-termination)
 
-[17] OpenTelemetry Collector Contrib Authors. Span Metrics Connector (`spanmetricsconnector`) — Pre-Sampling RED Histograms & Exemplars (2024) [https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/connector/spanmetricsconnector/README.md](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/connector/spanmetricsconnector/README.md)
+[17] OpenTelemetry Collector Contrib Authors. Service Graph Connector (`servicegraphconnector`) — Client/Server Span Pairing & Topology Metrics (2024) [https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/connector/servicegraphconnector/README.md](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/connector/servicegraphconnector/README.md)
 
-[18] OpenTelemetry Collector Contrib Authors. Service Graph Connector (`servicegraphconnector`) — Client/Server Span Pairing & Topology Metrics (2024) [https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/connector/servicegraphconnector/README.md](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/connector/servicegraphconnector/README.md)
+[18] Grafana Labs. Grafana Tempo Architecture: Object-Storage Blocks, `vParquet4` Encoding, Bloom Filters & TraceQL (2024) [https://grafana.com/docs/tempo/latest/introduction/architecture/](https://grafana.com/docs/tempo/latest/introduction/architecture/)
 
-[19] Grafana Labs. Grafana Tempo Architecture: Object-Storage Blocks, `vParquet4` Encoding, Bloom Filters & TraceQL (2024) [https://grafana.com/docs/tempo/latest/introduction/architecture/](https://grafana.com/docs/tempo/latest/introduction/architecture/)
+[19] Apache Parquet Authors. Apache Parquet Columnar Format Specification — Dictionary, Run-Length & Page Index Encoding (2024) [https://parquet.apache.org/docs/file-format/](https://parquet.apache.org/docs/file-format/)
 
-[20] Apache Parquet Authors. Apache Parquet Columnar Format Specification — Dictionary, Run-Length & Page Index Encoding (2024) [https://parquet.apache.org/docs/file-format/](https://parquet.apache.org/docs/file-format/)
+[20] ClickHouse Authors. Integrating OpenTelemetry with ClickHouse — `MergeTree` Ordering Key, `ZSTD` & `bloom_filter` Skipping Indexes (2024) [https://clickhouse.com/docs/guides/use-cases/observability/build-your-own/integrating-opentelemetry](https://clickhouse.com/docs/guides/use-cases/observability/build-your-own/integrating-opentelemetry)
 
-[21] ClickHouse Authors. Integrating OpenTelemetry with ClickHouse — `MergeTree` Ordering Key, `ZSTD` & `bloom_filter` Skipping Indexes (2024) [https://clickhouse.com/docs/guides/use-cases/observability/build-your-own/integrating-opentelemetry](https://clickhouse.com/docs/guides/use-cases/observability/build-your-own/integrating-opentelemetry)
+[21] Yuri Shkuro & Jaeger Authors. Jaeger Architecture — Adaptive Per-Endpoint Sampling & Remote Sampling Configuration (2024) [https://www.jaegertracing.io/docs/2.23/architecture/sampling/](https://www.jaegertracing.io/docs/2.23/architecture/sampling/)
 
 [22] OpenTelemetry Authors. OpenTelemetry Collector Internal Telemetry & Troubleshooting (`:8888/metrics` Health Signals) (2024) [https://opentelemetry.io/docs/collector/internal-telemetry/](https://opentelemetry.io/docs/collector/internal-telemetry/)
 

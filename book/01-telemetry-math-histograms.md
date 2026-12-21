@@ -6,11 +6,11 @@
 
 遥测指标是信号保真与口径的数学地基：若单机计数器、水位与时延分布在采样聚合阶段已发生代数失真，后续采集背压（`OBS-03`）、Gorilla 压缩（`OBS-06`）与多窗口燃烧率告警（`OBS-09`）只是在失真噪音上空转。五条核心结论如下：
 
-1. **双峰时延下算术均值失明，跨实例求 `avg(p99)` 数学非法**：98% 快请求（2 ms）与 2% 锁等待（502 ms）混合时，`avg = 12 ms`、`P95 = 2 ms` [[1]](https://doi.org/10.1145/2408776.2408794) [[2]](https://sre.google/sre-book/service-level-objectives/)。分位数不满足可加性 [[4]](https://prometheus.io/docs/practices/histograms/)，1 个热点 Pod（910 QPS）配 9 个清闲 Pod（各 10 QPS）时，`avg(p99)` 会把全局真实 850 ms 压缩成 99 ms。
-2. **周期拉取受制于 Nyquist 下界，`rate()` 边界外推扭曲低频计数**：15 s 间隔抓取 0.5 s（500 ms）微突发，命中率仅 3.33%、漏采率达 96.67%；要让每个脉冲至少落 2 个采样点，需满足 $`f_s \ge 4.00\text{ Hz}`$。PromQL `rate(x[1m])` 实测跨度 45 s（`t=5,20,35,50 s`），向边界外推 1.333x [[7]](https://prometheus.io/docs/prometheus/latest/querying/functions/) [[9]](https://promlabs.com/blog/2021/01/29/how-exactly-does-promql-calculate-rates/)；容器均隔 60 s 崩溃时，单窗 ≥2 次重置漏算率达 2.65%，60 s 抓取间隔下升至 26.42%。
-3. **完整链路压测存在协同遗漏（Coordinated Omission），越卡慢样本越少**：100 req/s（每 10 ms 一笔）流量遇 2,000 ms GC 停顿，完整链路压测阻塞取消 199 笔请求，全窗 9,801 笔报 `P99 = 10 ms`。开环真实流量 200 笔入队等待，前 100 笔 ≥ 1,010 ms，真实 `P99 = 1,010 ms`，两者相差百倍 [[11]](https://hdrhistogram.github.io/HdrHistogram/) [[13]](https://github.com/giltene/wrk2)。
-4. **经典静态 `le` 宽桶依赖均匀分布假设，线性插值误差可达桶宽的 95%**：80% 请求 ≤ 100 ms、20% 聚在 105–120 ms（真实 `P99 = 120 ms`）落入 `(100, 1000] ms` 宽桶时，`rank_frac = 0.95` 处线性插值虚报 955 ms [[4]](https://prometheus.io/docs/practices/histograms/) [[7]](https://prometheus.io/docs/prometheus/latest/querying/functions/)。该估值较真实值放大近 8 倍，最坏绝对误差 855.000 ms、相对过冲 855.0%。
-5. **指数相对误差直方图兼顾 1% 精度、低基数与千节点可合并性**：`DDSketch` 取 $`\alpha = 1\%`$、底数 $`\gamma = (1+\alpha)/(1-\alpha) = 1.020202`$ [[14]](https://www.vldb.org/pvldb/vol12/p2195-masson.pdf)，仅 552 桶（稠密存储 `4,416 B`）即可覆盖 `[1 ms, 60 s]`。Prometheus Native Histograms（`schema=7` 误差 0.27%）省去 12–25 条 `le` 子序列，以单条复合序列支持跨 1,000 Pod 无损合并 [[8]](https://prometheus.io/blog/2024/11/14/prometheus-3-0/) [[19]](https://prometheus.io/docs/specs/native_histograms/)。
+1. **双峰时延下算术均值失明，跨实例求 `avg(p99)` 数学非法**：98% 快请求（2 ms）与 2% 锁等待（502 ms）混合时，`avg = 12 ms`、`P95 = 2 ms` [[1]](https://doi.org/10.1145/2408776.2408794) [[2]](https://sre.google/sre-book/service-level-objectives/)。分位数不满足可加性 [[3]](https://prometheus.io/docs/practices/histograms/)，1 个热点 Pod（910 QPS）配 9 个清闲 Pod（各 10 QPS）时，`avg(p99)` 会把全局真实 850 ms 压缩成 99 ms。
+2. **周期拉取受制于 Nyquist 下界，`rate()` 边界外推扭曲低频计数**：15 s 间隔抓取 0.5 s（500 ms）微突发，命中率仅 3.33%、漏采率达 96.67%；要让每个脉冲至少落 2 个采样点，需满足 $`f_s \ge 4.00\text{ Hz}`$。PromQL `rate(x[1m])` 实测跨度 45 s（`t=5,20,35,50 s`），向边界外推 1.333x [[4]](https://prometheus.io/docs/prometheus/latest/querying/functions/) [[5]](https://promlabs.com/blog/2021/01/29/how-exactly-does-promql-calculate-rates/)；容器均隔 60 s 崩溃时，单窗 ≥2 次重置漏算率达 2.65%，60 s 抓取间隔下升至 26.42%。
+3. **完整链路压测存在协同遗漏（Coordinated Omission），越卡慢样本越少**：100 req/s（每 10 ms 一笔）流量遇 2,000 ms GC 停顿，完整链路压测阻塞取消 199 笔请求，全窗 9,801 笔报 `P99 = 10 ms`。开环真实流量 200 笔入队等待，前 100 笔 ≥ 1,010 ms，真实 `P99 = 1,010 ms`，两者相差百倍 [[6]](https://hdrhistogram.github.io/HdrHistogram/) [[7]](https://github.com/giltene/wrk2)。
+4. **经典静态 `le` 宽桶依赖均匀分布假设，线性插值误差可达桶宽的 95%**：80% 请求 ≤ 100 ms、20% 聚在 105–120 ms（真实 `P99 = 120 ms`）落入 `(100, 1000] ms` 宽桶时，`rank_frac = 0.95` 处线性插值虚报 955 ms [[3]](https://prometheus.io/docs/practices/histograms/) [[4]](https://prometheus.io/docs/prometheus/latest/querying/functions/)。该估值较真实值放大近 8 倍，最坏绝对误差 855.000 ms、相对过冲 855.0%。
+5. **指数相对误差直方图兼顾 1% 精度、低基数与千节点可合并性**：`DDSketch` 取 $`\alpha = 1\%`$、底数 $`\gamma = (1+\alpha)/(1-\alpha) = 1.020202`$ [[8]](https://www.vldb.org/pvldb/vol12/p2195-masson.pdf)，仅 552 桶（稠密存储 `4,416 B`）即可覆盖 `[1 ms, 60 s]`。Prometheus Native Histograms（`schema=7` 误差 0.27%）省去 12–25 条 `le` 子序列，以单条复合序列支持跨 1,000 Pod 无损合并 [[9]](https://prometheus.io/blog/2024/11/14/prometheus-3-0/) [[10]](https://prometheus.io/docs/specs/native_histograms/)。
 
 ![从采样外推到宽桶插值，四道算术失真吞掉毛刺](assets/01-telemetry-math-histograms/fig-01.svg)
 
@@ -18,7 +18,7 @@
 
 ## 第 1 章 · 均值假象与分位数不可平均定律
 
-拿算术均值监控分布式服务的响应时延，等于在仪表盘上主动屏蔽小比例高耗时故障。正态分布只在教科书和独立热噪声里成立，真实生产系统的请求耗时普遍呈强右偏（Right-skewed）与多模态（Multimodal）特征 [[1]](https://doi.org/10.1145/2408776.2408794) [[21]](https://builder.aws.com/content/3EuxPBdIiiUhB5IK47p3O3fxhy7/instrumenting-distributed-systems-for-operational-visibility)。本地内存缓存命中只需 1–3 ms，一旦穿透到后端存储并叠加行锁等待、页缓存回写或运行时垃圾回收停顿，耗时便会跳变两个数量级至数百毫秒乃至数秒。
+拿算术均值监控分布式服务的响应时延，等于在仪表盘上主动屏蔽小比例高耗时故障。正态分布只在教科书和独立热噪声里成立，真实生产系统的请求耗时普遍呈强右偏（Right-skewed）与多模态（Multimodal）特征 [[1]](https://doi.org/10.1145/2408776.2408794) [[11]](https://builder.aws.com/content/3EuxPBdIiiUhB5IK47p3O3fxhy7/instrumenting-distributed-systems-for-operational-visibility)。本地内存缓存命中只需 1–3 ms，一旦穿透到后端存储并叠加行锁等待、页缓存回写或运行时垃圾回收停顿，耗时便会跳变两个数量级至数百毫秒乃至数秒。
 
 ### 1.1 【示意】双峰时延分布怎样用 `avg = 12 ms` 掩盖半秒级锁竞争
 
@@ -45,25 +45,25 @@ $$
 
 ### 1.2 为什么 `avg(p99)` 与 `max(p99)` 在代数上均不构成可合并摘要
 
-意识到均值的缺陷后，不少团队转而在客户端启用 Prometheus `Summary` 指标，直接暴露 `http_request_duration_seconds{quantile="0.99"}`。这类指标在进程内维护滑动时间窗流式分位数：Go 客户端采用 Cormode 等人的偏置分位数（CKMS）算法，与 Greenwald-Khanna [[17]](https://dl.acm.org/doi/10.1145/375663.375670) 同属秩误差草图 [[4]](https://prometheus.io/docs/practices/histograms/)。问题常出在下一步：值班面板里随之出现了一条最常见的错误 PromQL：
+意识到均值的缺陷后，不少团队转而在客户端启用 Prometheus `Summary` 指标，直接暴露 `http_request_duration_seconds{quantile="0.99"}`。这类指标在进程内维护滑动时间窗流式分位数：Go 客户端采用 Cormode 等人的偏置分位数（CKMS）算法，与 Greenwald-Khanna [[12]](https://dl.acm.org/doi/10.1145/375663.375670) 同属秩误差草图 [[3]](https://prometheus.io/docs/practices/histograms/)。问题常出在下一步：值班面板里随之出现了一条最常见的错误 PromQL：
 
 ```promql
 # 错误示范：对各 Pod 预计算好的 P99 再做跨实例算术平均 —— 数学上完全非法！
 avg by (service) (http_request_duration_seconds{quantile="0.99"})
 ```
 
-这条查询之所以荒谬，源于顺序统计量（Order Statistics）的基本代数性质 [[3]](https://www.heinrichhartmann.com/archive/quantiles.html)：分位数算子 $`Q_q(\cdot)`$ 既不满足线性可加性，也不构成幺半群（Monoid）同态。设集群有 $`M`$ 个实例，第 $`m`$ 个实例在窗口内接收的请求耗时多重集为 $`S_m`$（样本数 $`N_m = |S_m|`$），全局真实请求集合为并集 $`S = \bigsqcup_{m=1}^{M} S_m`$。一般情形下：
+这条查询之所以荒谬，源于顺序统计量（Order Statistics）的基本代数性质 [[13]](https://www.heinrichhartmann.com/archive/quantiles.html)：分位数算子 $`Q_q(\cdot)`$ 既不满足线性可加性，也不构成幺半群（Monoid）同态。设集群有 $`M`$ 个实例，第 $`m`$ 个实例在窗口内接收的请求耗时多重集为 $`S_m`$（样本数 $`N_m = |S_m|`$），全局真实请求集合为并集 $`S = \bigsqcup_{m=1}^{M} S_m`$。一般情形下：
 
 $$
 Q_{0.99}\!\left(\bigsqcup_{m=1}^{M} S_m\right) \neq \frac{1}{M}\sum_{m=1}^{M} Q_{0.99}(S_m), \qquad Q_{0.99}\!\left(\bigsqcup_{m=1}^{M} S_m\right) \neq \frac{\sum_{m=1}^{M} N_m Q_{0.99}(S_m)}{\sum_{m=1}^{M} N_m}
 $$
 
-无论是简单算术平均、按流量 `N_m` 加权平均，还是改取 `max by (service) (...{quantile="0.99"})`，都无法从单实例分位数还原全局分位数 [[4]](https://prometheus.io/docs/practices/histograms/)：
+无论是简单算术平均、按流量 `N_m` 加权平均，还是改取 `max by (service) (...{quantile="0.99"})`，都无法从单实例分位数还原全局分位数 [[3]](https://prometheus.io/docs/practices/histograms/)：
 
 1. **热点分片流量偏斜时，`avg(p99)` 把雪崩稀释近十倍**：对照图 2 第三行，10 个 Pod 总吞吐 1,000 QPS，其中 `1 Pod`（`Pod-0`）涌入 910 QPS，I/O 打满后 `P50 = 10 ms`、`P95 = 780 ms`、`P99 = 900 ms`（12 笔请求 ≥ 850 ms）；其余 `9 Pod` 各承接 10 QPS（合计 90 QPS），单机 `P99 = 10 ms`。全集群 1,000 笔请求合并后，`avg = 82 ms`、`P50 = 10 ms`、`P95 = 780 ms`，真实全局 `P99 = 850 ms`。然而面板算出的 `avg(p99)` 仅为 99 ms（`(900 + 9 × 10) / 10`），九成受损流量被清闲副本掩盖。
 2. **故障实例摘流时，`max(p99)` 产生极端假警报**：若 `Pod-0` 被负载均衡熔断后每秒仅剩 1 笔耗时 2,000 ms 的探测请求，其余 999 QPS 均在 15 ms 内返回，真实全局 `P99 = 15 ms`，`max(p99)` 却持续误报 2,000 ms。
 
-分布式遥测摘要若要跨 `1,000 Pod` 与跨时间窗做预聚合（Rollup），必须满足交换律与结合律的可合并性（Mergeability） [[5]](https://opentelemetry.io/docs/specs/otel/metrics/data-model/) [[14]](https://www.vldb.org/pvldb/vol12/p2195-masson.pdf)：$`\text{Sketch}(A \sqcup B) = \text{Sketch}(A) \oplus \text{Sketch}(B)`$。客户端 `Summary` 丢弃了局部分布密度，离开单进程即不可合并；唯有保留 `_sum`/`_count` 与统一边界或统一对数映射的直方图桶计数才能无损合并。
+分布式遥测摘要若要跨 `1,000 Pod` 与跨时间窗做预聚合（Rollup），必须满足交换律与结合律的可合并性（Mergeability） [[14]](https://opentelemetry.io/docs/specs/otel/metrics/data-model/) [[8]](https://www.vldb.org/pvldb/vol12/p2195-masson.pdf)：$`\text{Sketch}(A \sqcup B) = \text{Sketch}(A) \oplus \text{Sketch}(B)`$。客户端 `Summary` 丢弃了局部分布密度，离开单进程即不可合并；唯有保留 `_sum`/`_count` 与统一边界或统一对数映射的直方图桶计数才能无损合并。
 
 ---
 
@@ -73,16 +73,16 @@ $$
 
 ### 2.1 Counter 与 Gauge 的代数约定及 OpenMetrics `_created` 时间戳
 
-OpenTelemetry [[5]](https://opentelemetry.io/docs/specs/otel/metrics/data-model/) 与 OpenMetrics 1.0 [[6]](https://github.com/prometheus/OpenMetrics/blob/main/specification/OpenMetrics.md) 将基础标量严格划分为两类：
+OpenTelemetry [[14]](https://opentelemetry.io/docs/specs/otel/metrics/data-model/) 与 OpenMetrics 1.0 [[15]](https://github.com/prometheus/OpenMetrics/blob/main/specification/OpenMetrics.md) 将基础标量严格划分为两类：
 
 - **单调累计量（Counter）**：如 `http_requests_total`，进程内满足 $`t_2 > t_1 \implies C(t_2) \ge C(t_1)`$，仅在重启时归零。查询引擎见 $`C(t_k) < C(t_{k-1})`$ 即判定重置并取 $`\Delta C = C(t_k)`$，可容忍单次拉取丢点。
-- **瞬时状态量（Gauge）**：如 `thread_pool_queue_depth`，仅反映采样时刻水位。把周期新增错误在内存清零后当 Gauge 暴露（Delta-in-Gauge 反模式），偶发拉取超时即永久丢数；反之误对 Gauge 调 `rate()`，每次水位回落都会被当成“崩溃重置”累加虚假高估速率 [[7]](https://prometheus.io/docs/prometheus/latest/querying/functions/)。
+- **瞬时状态量（Gauge）**：如 `thread_pool_queue_depth`，仅反映采样时刻水位。把周期新增错误在内存清零后当 Gauge 暴露（Delta-in-Gauge 反模式），偶发拉取超时即永久丢数；反之误对 Gauge 调 `rate()`，每次水位回落都会被当成“崩溃重置”累加虚假高估速率 [[4]](https://prometheus.io/docs/prometheus/latest/querying/functions/)。
 
-经典 Counter 还存在冷启动首样本前增量丢失：新 Pod 在 `t = 2 s` 启动、到 `t = 5 s` 首次被抓时 `errors_total` 已涨至 17，`t = 20 s` 二次抓取为 19。此时 `increase()` 只能算出 `19 - 17 = 2`，开头的 17 次报错直接漏计 [[6]](https://github.com/prometheus/OpenMetrics/blob/main/specification/OpenMetrics.md) [[9]](https://promlabs.com/blog/2021/01/29/how-exactly-does-promql-calculate-rates/)。要补齐首段增量，需启用 OpenMetrics `_created` 伴生时间戳（或 OTel Start Timestamp [[5]](https://opentelemetry.io/docs/specs/otel/metrics/data-model/)）显式锚定 `t = 2 s` 初值为 0，并在 Prometheus 端开启实验特性 `--enable-feature=created-timestamp-zero-ingestion` 注入 0 值样本。
+经典 Counter 还存在冷启动首样本前增量丢失：新 Pod 在 `t = 2 s` 启动、到 `t = 5 s` 首次被抓时 `errors_total` 已涨至 17，`t = 20 s` 二次抓取为 19。此时 `increase()` 只能算出 `19 - 17 = 2`，开头的 17 次报错直接漏计 [[15]](https://github.com/prometheus/OpenMetrics/blob/main/specification/OpenMetrics.md) [[5]](https://promlabs.com/blog/2021/01/29/how-exactly-does-promql-calculate-rates/)。要补齐首段增量，需启用 OpenMetrics `_created` 伴生时间戳（或 OTel Start Timestamp [[14]](https://opentelemetry.io/docs/specs/otel/metrics/data-model/)）显式锚定 `t = 2 s` 初值为 0，并在 Prometheus 端开启实验特性 `--enable-feature=created-timestamp-zero-ingestion` 注入 0 值样本。
 
 ### 2.2 PromQL `rate()` / `increase()` 的边界线性外推与双重置漏算
 
-在值班群里经常有人追问：“为什么 `increase(http_errors_total[1m])` 在只发生 4 次报错时算出了 5.33 这种带小数点的告警值？”打开 Prometheus 源码 `promql/functions.go` 中的 `extrapolatedRate` 实现 [[7]](https://prometheus.io/docs/prometheus/latest/querying/functions/) [[9]](https://promlabs.com/blog/2021/01/29/how-exactly-does-promql-calculate-rates/)，就能看清它的窗口截断与线性外推逻辑。
+在值班群里经常有人追问：“为什么 `increase(http_errors_total[1m])` 在只发生 4 次报错时算出了 5.33 这种带小数点的告警值？”打开 Prometheus 源码 `promql/functions.go` 中的 `extrapolatedRate` 实现 [[4]](https://prometheus.io/docs/prometheus/latest/querying/functions/) [[5]](https://promlabs.com/blog/2021/01/29/how-exactly-does-promql-calculate-rates/)，就能看清它的窗口截断与线性外推逻辑。
 
 ![周期抓取漏掉 96.67% 微突发，窗口截断放大计数](assets/01-telemetry-math-histograms/fig-03.svg)
 
@@ -95,7 +95,7 @@ $$
 \text{increase}(\text{err}[1\text{m}]) = \Delta v \times \frac{T_{\text{window}}}{T_{\text{span}}} = 4 \times \frac{60\text{ s}}{45\text{ s}} = 4 \times 1.333\overline{3} \approx 5.33
 $$
 
-这就是图 3 左外推 5 s、右外推 10 s、总放大 1.333x（1.33x）的来源 [[9]](https://promlabs.com/blog/2021/01/29/how-exactly-does-promql-calculate-rates/)。若将窗口缩窄为 `rate(err[20s])`，单次抓取抖动使样本剩 1 个便会返回空值、熄灭告警，这也是 `OBS-09` 要求窗口不小于 `4 × scrape_interval` 的原因。此外，若进程在单个抓取间隔 $`\Delta t_s`$ 内崩溃重置 ≥ 2 次（如图 3 21–34 s 处 `50 → 崩 → 30 → 崩 → 40`），中间那轮 30 次报错会直接丢失。设重启服从均隔 $`\tau_r`$ 的泊松过程（期望重置数 $`\mu = \Delta t_s / \tau_r`$），单窗双重置漏算概率为：
+这就是图 3 左外推 5 s、右外推 10 s、总放大 1.333x（1.33x）的来源 [[5]](https://promlabs.com/blog/2021/01/29/how-exactly-does-promql-calculate-rates/)。若将窗口缩窄为 `rate(err[20s])`，单次抓取抖动使样本剩 1 个便会返回空值、熄灭告警，这也是 `OBS-09` 要求窗口不小于 `4 × scrape_interval` 的原因。此外，若进程在单个抓取间隔 $`\Delta t_s`$ 内崩溃重置 ≥ 2 次（如图 3 21–34 s 处 `50 → 崩 → 30 → 崩 → 40`），中间那轮 30 次报错会直接丢失。设重启服从均隔 $`\tau_r`$ 的泊松过程（期望重置数 $`\mu = \Delta t_s / \tau_r`$），单窗双重置漏算概率为：
 
 $$
 P(N_{\text{reset}} \ge 2) = 1 - e^{-\mu}(1 + \mu), \qquad \mu = \frac{\Delta t_s}{\tau_r}
@@ -111,11 +111,11 @@ $ python3 tools/arith.py nyquist_scrape 60 0.5 60
 detect 0.83%, miss 99.17%, Nyquist >= 4.00 Hz, >=2 resets/scrape 26.42%
 ```
 
-15 s 抓取下双重置漏算率为 2.65%，拉长至 60 s 后升至 26.42%。失败信号的投递通道本身也会静默丢失：2017 年 GitLab 数据库事故前，`pg_dump` 备份 cron 因版本不匹配（9.2 对 9.6）一直报错，出错通知邮件却因未做 DMARC 签名被收件端拒收，直到出事才发现备份一直在失败 [[22]](https://about.gitlab.com/blog/postmortem-of-database-outage-of-january-31/)。生命周期短于 `4 × scrape_interval` 的任务应改走事件流或聚合网关主动刷盘（`OBS-03`）。
+15 s 抓取下双重置漏算率为 2.65%，拉长至 60 s 后升至 26.42%。失败信号的投递通道本身也会静默丢失：2017 年 GitLab 数据库事故前，`pg_dump` 备份 cron 因版本不匹配（9.2 对 9.6）一直报错，出错通知邮件却因未做 DMARC 签名被收件端拒收，直到出事才发现备份一直在失败 [[16]](https://about.gitlab.com/blog/postmortem-of-database-outage-of-january-31/)。生命周期短于 `4 × scrape_interval` 的任务应改走事件流或聚合网关主动刷盘（`OBS-03`）。
 
 ### 2.3 Nyquist 采样定理与亚秒微突发（Microburst）漏采算术
 
-`nyquist_scrape` 前半段揭示了瞬时 Gauge 的盲区：发送队列打满、协程阻塞或 RoCEv2 PFC 暂停帧（`OBS-18`）常表现为持续 $`w = 0.5\text{ s}`$（500 ms）的微突发。均匀周期拉取命中脉冲的概率仅为 $`P_{\text{detect}} = w / \Delta t_s`$：$`\Delta t_s = 15\text{ s}`$ 时命中率 3.33%、漏采率 96.67%（图 3 27–28 s 泳道）；$`\Delta t_s = 60\text{ s}`$ 时命中率 0.83%、漏采率 99.17%。Nyquist-Shannon 采样定理 [[10]](https://ieeexplore.ieee.org/document/1697831) 针对带限信号，而矩形脉冲并非带限，任何有限采样率都无法做到严格无混叠。工程上若只求采到一次，采样间隔不超过 $`w`$ 即可；要让每个宽 $`w`$ 的脉冲至少落进 2 个采样点，则需满足：
+`nyquist_scrape` 前半段揭示了瞬时 Gauge 的盲区：发送队列打满、协程阻塞或 RoCEv2 PFC 暂停帧（`OBS-18`）常表现为持续 $`w = 0.5\text{ s}`$（500 ms）的微突发。均匀周期拉取命中脉冲的概率仅为 $`P_{\text{detect}} = w / \Delta t_s`$：$`\Delta t_s = 15\text{ s}`$ 时命中率 3.33%、漏采率 96.67%（图 3 27–28 s 泳道）；$`\Delta t_s = 60\text{ s}`$ 时命中率 0.83%、漏采率 99.17%。Nyquist-Shannon 采样定理 [[17]](https://ieeexplore.ieee.org/document/1697831) 针对带限信号，而矩形脉冲并非带限，任何有限采样率都无法做到严格无混叠。工程上若只求采到一次，采样间隔不超过 $`w`$ 即可；要让每个宽 $`w`$ 的脉冲至少落进 2 个采样点，则需满足：
 
 $$
 f_s \ge f_{\text{Nyquist}} = \frac{2}{w}
@@ -125,7 +125,7 @@ $$
 
 ### 2.4 Coordinated Omission：完整链路压测与被动探针如何把百倍排队延迟抹平
 
-发压与拨测端的隐形杀手是 Gil Tene 提出的协同遗漏（Coordinated Omission） [[13]](https://github.com/giltene/wrk2)：当服务端卡顿时，同步等待响应的客户端自动少发请求，替故障系统掩盖排队雪崩。
+发压与拨测端的隐形杀手是 Gil Tene 提出的协同遗漏（Coordinated Omission） [[7]](https://github.com/giltene/wrk2)：当服务端卡顿时，同步等待响应的客户端自动少发请求，替故障系统掩盖排队雪崩。
 
 ![完整链路压测协同漏记排队请求，真实 P99 被低估百倍](assets/01-telemetry-math-histograms/fig-04.svg)
 
@@ -134,17 +134,17 @@ $$
 1. **完整链路压测器（等响应再发下一笔）**：正常 98 s 完成 9,800 笔 10 ms 请求；`t=50.00 s` 发出第 5,001 笔撞上 2,000 ms 冻结至 `t=52.00 s` 返回（记 1 笔 2,000 ms），阻塞期间本该发出的 199 笔被静默取消。全窗 9,801 笔样本报出 `P99 = 10 ms`（2,000 ms 仅占 0.0102%）。
 2. **开环真实流量（固定每 10 ms 到达）**：`t=50.00..51.99 s` 内 200 笔请求照常涌入排队，耗时自 2,000 ms 递减至 10 ms（含处理时延前 100 笔均 ≥ 1,010 ms）。全窗 10,000 笔排序后，真实 `P99 = 1,010 ms`，被完整链路压测低估 101 倍。
 
-压测与拨测需采用开环调度（如 `wrk2 -R` [[13]](https://github.com/giltene/wrk2) 或 `HdrHistogram` 预期发包间隔补偿 [[12]](https://github.com/HdrHistogram/HdrHistogram)），防止超时阻塞把探针分母缩水（`OBS-13`）。
+压测与拨测需采用开环调度（如 `wrk2 -R` [[7]](https://github.com/giltene/wrk2) 或 `HdrHistogram` 预期发包间隔补偿 [[18]](https://github.com/HdrHistogram/HdrHistogram)），防止超时阻塞把探针分母缩水（`OBS-13`）。
 
 ---
 
 ## 第 3 章 · 经典 Prometheus `le` 静态直方图与宽桶线性插值误差
 
-既然客户端预计算 `Summary` 无法跨实例合并，Prometheus 生态过去十年的标准做法一直是经典累积直方图（Classic Cumulative Histogram）[[4]](https://prometheus.io/docs/practices/histograms/)。它在埋点初始化时硬编码一组单调递增的上界阈值 $`b_1 < b_2 < \dots < b_K < +\infty`$，为每个桶生成一条带 `le="<上界>"` 标签的独立 Counter 时间线，外加 `_sum` 与 `_count` 两条汇总序列。这种设计保住了跨实例可加性，对 1,000 个 Pod 只需按相同 `le` 标签执行 `sum by (le)` 即可合并累计分布；但它的精度短板埋在查询端求分位数时的桶内均匀分布线性插值假设里。
+既然客户端预计算 `Summary` 无法跨实例合并，Prometheus 生态过去十年的标准做法一直是经典累积直方图（Classic Cumulative Histogram）[[3]](https://prometheus.io/docs/practices/histograms/)。它在埋点初始化时硬编码一组单调递增的上界阈值 $`b_1 < b_2 < \dots < b_K < +\infty`$，为每个桶生成一条带 `le="<上界>"` 标签的独立 Counter 时间线，外加 `_sum` 与 `_count` 两条汇总序列。这种设计保住了跨实例可加性，对 1,000 个 Pod 只需按相同 `le` 标签执行 `sum by (le)` 即可合并累计分布；但它的精度短板埋在查询端求分位数时的桶内均匀分布线性插值假设里。
 
 ### 3.1 `histogram_quantile` 的线性插值公式与最坏误差上界
 
-打开 Prometheus 查询引擎 `promql/quantile.go` 的 `bucketQuantile` 实现 [[7]](https://prometheus.io/docs/prometheus/latest/querying/functions/)：执行 `histogram_quantile(q, sum by (le) (rate(http_request_duration_ms_bucket[5m])))` 时，引擎读取总速率 $`N = C(+\infty)`$，并定位分位点 $`R = q \cdot N`$ 首次跨过的累积桶 $`k`$（$`C(b_{k-1}) < R \le C(b_k)`$）。由于引擎不知道区间 $`(b_{k-1}, b_k]`$ 内样本的真实形态，只能假设样本在桶宽 $`W_k = b_k - b_{k-1}`$ 上均匀分布，按桶内分位比例 $`f`$（`rank_frac`）做一阶线性插值：
+打开 Prometheus 查询引擎 `promql/quantile.go` 的 `bucketQuantile` 实现 [[4]](https://prometheus.io/docs/prometheus/latest/querying/functions/)：执行 `histogram_quantile(q, sum by (le) (rate(http_request_duration_ms_bucket[5m])))` 时，引擎读取总速率 $`N = C(+\infty)`$，并定位分位点 $`R = q \cdot N`$ 首次跨过的累积桶 $`k`$（$`C(b_{k-1}) < R \le C(b_k)`$）。由于引擎不知道区间 $`(b_{k-1}, b_k]`$ 内样本的真实形态，只能假设样本在桶宽 $`W_k = b_k - b_{k-1}`$ 上均匀分布，按桶内分位比例 $`f`$（`rank_frac`）做一阶线性插值：
 
 $$
 f = \frac{q \cdot N - C(b_{k-1})}{C(b_k) - C(b_{k-1})} \in [0, 1], \qquad \hat{Q}_q = b_{k-1} + f \cdot (b_k - b_{k-1})
@@ -191,7 +191,7 @@ linear estimate 2.200, worst abs error 1.200, max rel overshoot 120.0%
 
 ### 3.3 经典 `le` 直方图的另外三笔工程硬伤
 
-静态 `le` 分桶在大规模集群还有三处硬伤 [[4]](https://prometheus.io/docs/practices/histograms/) [[8]](https://prometheus.io/blog/2024/11/14/prometheus-3-0/)。一是 `+Inf` 桶溢出截断：超时落入 `le="+Inf"` 时，PromQL 强制封顶返回最高有限桶 `b_K`（如 10 s）[[7]](https://prometheus.io/docs/prometheus/latest/querying/functions/)，把 60 s 延迟尖峰画成 10 s 水平线。二是基数乘法膨胀：200,000 条基础标签组合挂 20 个 `le` 桶后会膨胀 23 倍至 4,600,000 条（见 `OBS-07`）。三是改桶断基线：滚动发版增删 `le` 边界会导致新老 Pod 标签集失配，灰度期 `sum by (le)` 直接失效。
+静态 `le` 分桶在大规模集群还有三处硬伤 [[3]](https://prometheus.io/docs/practices/histograms/) [[9]](https://prometheus.io/blog/2024/11/14/prometheus-3-0/)。一是 `+Inf` 桶溢出截断：超时落入 `le="+Inf"` 时，PromQL 强制封顶返回最高有限桶 `b_K`（如 10 s）[[4]](https://prometheus.io/docs/prometheus/latest/querying/functions/)，把 60 s 延迟尖峰画成 10 s 水平线。二是基数乘法膨胀：200,000 条基础标签组合挂 20 个 `le` 桶后会膨胀 23 倍至 4,600,000 条（见 `OBS-07`）。三是改桶断基线：滚动发版增删 `le` 边界会导致新老 Pod 标签集失配，灰度期 `sum by (le)` 直接失效。
 
 ---
 
@@ -201,7 +201,7 @@ linear estimate 2.200, worst abs error 1.200, max rel overshoot 120.0%
 
 ### 4.1 VLDB 2019 `DDSketch`：如何严格证明全分位数 `≤ α` 相对误差
 
-Greenwald-Khanna [[17]](https://dl.acm.org/doi/10.1145/375663.375670) 等秩误差草图仅保证返回 `P98..P100` 区间内的值，重尾分布下幅度误差可差百倍。启发式聚类 `t-Digest` [[16]](https://arxiv.org/abs/1902.04023) 的合并结果依赖输入顺序，对双峰内部阶跃无最坏相对误差硬上界 [[14]](https://www.vldb.org/pvldb/vol12/p2195-masson.pdf)。Masson 等人在 VLDB 2019 提出的 Datadog `DDSketch` [[14]](https://www.vldb.org/pvldb/vol12/p2195-masson.pdf) [[15]](https://www.datadoghq.com/blog/engineering/computing-accurate-percentiles-with-ddsketch/) 给定目标相对误差 $`\alpha \in (0, 1)`$（默认 $`\alpha = 0.01`$ 即 1%），构造底数 $`\gamma`$ 与对数桶索引 $`i`$：
+Greenwald-Khanna [[12]](https://dl.acm.org/doi/10.1145/375663.375670) 等秩误差草图仅保证返回 `P98..P100` 区间内的值，重尾分布下幅度误差可差百倍。启发式聚类 `t-Digest` [[19]](https://arxiv.org/abs/1902.04023) 的合并结果依赖输入顺序，对双峰内部阶跃无最坏相对误差硬上界 [[8]](https://www.vldb.org/pvldb/vol12/p2195-masson.pdf)。Masson 等人在 VLDB 2019 提出的 Datadog `DDSketch` [[8]](https://www.vldb.org/pvldb/vol12/p2195-masson.pdf) [[20]](https://www.datadoghq.com/blog/engineering/computing-accurate-percentiles-with-ddsketch/) 给定目标相对误差 $`\alpha \in (0, 1)`$（默认 $`\alpha = 0.01`$ 即 1%），构造底数 $`\gamma`$ 与对数桶索引 $`i`$：
 
 $$
 \gamma = \frac{1 + \alpha}{1 - \alpha}, \qquad i = \lceil \log_\gamma(x) \rceil \iff x \in (\gamma^{i-1},\; \gamma^i]
@@ -213,7 +213,7 @@ $$
 \hat{x}_{i^*} = \frac{2 \gamma^{i^*}}{\gamma + 1} = \gamma^{i^*} (1 - \alpha) = \gamma^{i^*-1} (1 + \alpha)
 $$
 
-对任意真实值 $`x \in (\gamma^{i^*-1}, \gamma^{i^*}]`$，左界处相对误差 $`< \frac{\gamma^{i^*-1}(1+\alpha) - \gamma^{i^*-1}}{\gamma^{i^*-1}} = \alpha`$，右界处相对误差 $`= \frac{\gamma^{i^*} - \gamma^{i^*}(1-\alpha)}{\gamma^{i^*}} = \alpha`$。无论单峰、双峰还是重尾分布，任意分位数估值相对误差恒定 `≤ α` [[14]](https://www.vldb.org/pvldb/vol12/p2195-masson.pdf)。例如图 5 中真实 `P99 = 120 ms` 时，`DDSketch (α=1%)` 按毫秒映射的估值约 120.3 ms（误差上界 `±1%`，即 118.8–121.2 ms），消除了 955 ms 的宽桶误报。
+对任意真实值 $`x \in (\gamma^{i^*-1}, \gamma^{i^*}]`$，左界处相对误差 $`< \frac{\gamma^{i^*-1}(1+\alpha) - \gamma^{i^*-1}}{\gamma^{i^*-1}} = \alpha`$，右界处相对误差 $`= \frac{\gamma^{i^*} - \gamma^{i^*}(1-\alpha)}{\gamma^{i^*}} = \alpha`$。无论单峰、双峰还是重尾分布，任意分位数估值相对误差恒定 `≤ α` [[8]](https://www.vldb.org/pvldb/vol12/p2195-masson.pdf)。例如图 5 中真实 `P99 = 120 ms` 时，`DDSketch (α=1%)` 按毫秒映射的估值约 120.3 ms（误差上界 `±1%`，即 118.8–121.2 ms），消除了 955 ms 的宽桶误报。
 
 ![DDSketch 对数分桶用 552 桶锁死全量程 1% 相对误差](assets/01-telemetry-math-histograms/fig-06.svg)
 
@@ -245,7 +245,7 @@ $ python3 tools/arith.py ddsketch 0.005 0.001 60
 gamma 1.010050, buckets 1102, dense store 8816 B
 ```
 
-核对图 6 数字：`α = 1%`（`γ=(1+α)/(1-α)=1.020202`）下，覆盖 `1 ms – 10 ms` 快路径至 `100 ms – 60 s` 慢请求的 `[1 ms, 60 s]` 全区间仅需 552 个对数桶、稠密数组占 `4,416 B`；扩至 `[1 μs, 3600 s]`（跨 36 亿倍）也仅需 1,102 桶、`8,816 B`。工程实现 [[14]](https://www.vldb.org/pvldb/vol12/p2195-masson.pdf) [[15]](https://www.datadoghq.com/blog/engineering/computing-accurate-percentiles-with-ddsketch/) 可采用只保留非零桶的稀疏存储，并设桶上限（论文实验用 2048）；超限时合并最小值一端的低位桶以保住高分位精度，代价是低分位不再满足 `α` 保证。
+核对图 6 数字：`α = 1%`（`γ=(1+α)/(1-α)=1.020202`）下，覆盖 `1 ms – 10 ms` 快路径至 `100 ms – 60 s` 慢请求的 `[1 ms, 60 s]` 全区间仅需 552 个对数桶、稠密数组占 `4,416 B`；扩至 `[1 μs, 3600 s]`（跨 36 亿倍）也仅需 1,102 桶、`8,816 B`。工程实现 [[8]](https://www.vldb.org/pvldb/vol12/p2195-masson.pdf) [[20]](https://www.datadoghq.com/blog/engineering/computing-accurate-percentiles-with-ddsketch/) 可采用只保留非零桶的稀疏存储，并设桶上限（论文实验用 2048）；超限时合并最小值一端的低位桶以保住高分位精度，代价是低分位不再满足 `α` 保证。
 
 ![指数分桶全程守住 1% 误差，经典宽桶过冲达 855%](assets/01-telemetry-math-histograms/fig-07.svg)
 
@@ -253,19 +253,19 @@ gamma 1.010050, buckets 1102, dense store 8816 B
 
 ### 4.3 `HdrHistogram`：二进制科学计数法混合分桶与零分配压测记录
 
-单机微基准压测与低延迟网关常采用 `HdrHistogram` [[12]](https://github.com/HdrHistogram/HdrHistogram)：外层按 2 的幂次对数步进，内层用高位比特做线性子桶，保留 3 位有效数字时相对精度优于 0.1%。它依靠单条硬件前导零指令 `CLZ`/`LZCNT` 与位移寻址，记录单笔耗时仅需 3–6 ns 且零堆内存分配。不过预分配一维数组会占用数十 KiB，适合压测端与进程内高频汇总；百万序列级 TSDB 传输与存储仍优先选稀疏编码的指数直方图。
+单机微基准压测与低延迟网关常采用 `HdrHistogram` [[18]](https://github.com/HdrHistogram/HdrHistogram)：外层按 2 的幂次对数步进，内层用高位比特做线性子桶，保留 3 位有效数字时相对精度优于 0.1%。它依靠单条硬件前导零指令 `CLZ`/`LZCNT` 与位移寻址，记录单笔耗时仅需 3–6 ns 且零堆内存分配。不过预分配一维数组会占用数十 KiB，适合压测端与进程内高频汇总；百万序列级 TSDB 传输与存储仍优先选稀疏编码的指数直方图。
 
 ---
 
 ## 第 5 章 · 跨千实例无损合并：OTel Exponential 与 Prometheus Native Histograms
 
-既然 `DDSketch` 的任意实数底 $`\gamma = 1.020202`$ 已经解决了单序列精度问题，OpenTelemetry 与 Prometheus 在制定下一代开放标准时为何不直接照搬 $`\gamma = (1+\alpha)/(1-\alpha)`$，而共同选择了以 2 的分数次幂 $`2^{2^{-s}}`$ 为底数的二进制指数分桶方案 [[8]](https://prometheus.io/blog/2024/11/14/prometheus-3-0/) [[18]](https://opentelemetry.io/docs/specs/otel/metrics/data-model/#exponentialhistogram) [[19]](https://prometheus.io/docs/specs/native_histograms/)？关键在于异构精度合并。
+既然 `DDSketch` 的任意实数底 $`\gamma = 1.020202`$ 已经解决了单序列精度问题，OpenTelemetry 与 Prometheus 在制定下一代开放标准时为何不直接照搬 $`\gamma = (1+\alpha)/(1-\alpha)`$，而共同选择了以 2 的分数次幂 $`2^{2^{-s}}`$ 为底数的二进制指数分桶方案 [[9]](https://prometheus.io/blog/2024/11/14/prometheus-3-0/) [[21]](https://opentelemetry.io/docs/specs/otel/metrics/data-model/#exponentialhistogram) [[10]](https://prometheus.io/docs/specs/native_histograms/)？关键在于异构精度合并。
 
 ### 5.1 为什么底数 $`\text{base} = 2^{2^{-s}}`$ 能让不同精度的实例无损对齐
 
 设想一个真实微服务集群：`Pod-A` 配置了高精度直方图，`Pod-B` 因接口延迟方差很大触发了桶数量保护、自动降低分桶分辨率。如果底数是任意浮点数（如 1.020202 与 1.040816），两套桶边界在实数轴上交错、互不整除，合并时只能再做有损重插值。
 
-OpenTelemetry Exponential Histogram（`scale` 参数 $`s`$）[[18]](https://opentelemetry.io/docs/specs/otel/metrics/data-model/#exponentialhistogram) 与 Prometheus Native Histograms（`schema` 参数 $`s \in [-4, 8]`$）[[19]](https://prometheus.io/docs/specs/native_histograms/) 采用统一的底层数学公式，将指数底数定义为：
+OpenTelemetry Exponential Histogram（`scale` 参数 $`s`$）[[21]](https://opentelemetry.io/docs/specs/otel/metrics/data-model/#exponentialhistogram) 与 Prometheus Native Histograms（`schema` 参数 $`s \in [-4, 8]`$）[[10]](https://prometheus.io/docs/specs/native_histograms/) 采用统一的底层数学公式，将指数底数定义为：
 
 $$
 \text{base}(s) = 2^{2^{-s}}
@@ -283,11 +283,11 @@ $$
 \big(\text{base}(s)^{2k-2},\; \text{base}(s)^{2k-1}\big] \;\sqcup\; \big(\text{base}(s)^{2k-1},\; \text{base}(s)^{2k}\big] = \big(\text{base}(s-1)^{k-1},\; \text{base}(s-1)^k\big]
 $$
 
-这条恒等式带来三项核心收益 [[8]](https://prometheus.io/blog/2024/11/14/prometheus-3-0/) [[19]](https://prometheus.io/docs/specs/native_histograms/)：
+这条恒等式带来三项核心收益 [[9]](https://prometheus.io/blog/2024/11/14/prometheus-3-0/) [[10]](https://prometheus.io/docs/specs/native_histograms/)：
 
 1. **单实例超限成对无损降阶**：OTel SDK 默认 `MaxScale = 20`、`MaxSize = 160`，Prometheus 接收时将高于 8 的 scale 降至 `schema = 8`（每翻倍 256 桶，误差 0.135%），桶上限常设为 160。一旦跨度超限，相邻奇偶桶两两相加原地降为 `schema = 7`（每翻倍 128 桶，相对误差 0.27%），桶数折半且无丢数、无重插值。
 2. **跨 `1,000 Pod` 异构 schema 精确合并**：990 个 `s=7` 实例与 10 个 `s=5`（误差 1.08%）实例汇聚时，引擎自动将前者每 4 桶求和对齐到 `s=5` 后同桶相加，满足交换律与结合律。
-3. **单条复合序列省掉 `90%+` 基数**：整张直方图只占 1 条复合序列，省去 12–25 条 `le` 子序列，并以稀疏区间 `Span{offset, length}` 加二阶差分存储 [[19]](https://prometheus.io/docs/specs/native_histograms/) [[20]](https://grafana.com/docs/mimir/latest/configure/configure-native-histograms-ingestion/)。Grafana Mimir 也支持按租户限制单样本桶数，文档建议设为 160（与 OTel SDK 默认值一致）[[20]](https://grafana.com/docs/mimir/latest/configure/configure-native-histograms-ingestion/)。
+3. **单条复合序列省掉 `90%+` 基数**：整张直方图只占 1 条复合序列，省去 12–25 条 `le` 子序列，并以稀疏区间 `Span{offset, length}` 加二阶差分存储 [[10]](https://prometheus.io/docs/specs/native_histograms/) [[22]](https://grafana.com/docs/mimir/latest/configure/configure-native-histograms-ingestion/)。Grafana Mimir 也支持按租户限制单样本桶数，文档建议设为 160（与 OTel SDK 默认值一致）[[22]](https://grafana.com/docs/mimir/latest/configure/configure-native-histograms-ingestion/)。
 
 ![指数直方图兼顾 1% 精度与跨千实例无损合并](assets/01-telemetry-math-histograms/fig-08.svg)
 
@@ -295,7 +295,7 @@ $$
 
 ### 5.2 生产落地配置：OTel SDK 指数桶视图、Prometheus 抓取与新语法查询
 
-把数学原理落成可直接上线的三段生产配置。第一段是在业务应用的 OpenTelemetry SDK（或 Collector View） 中将默认显式线性桶 `ExplicitBucketHistogram` 切换为 `Base2ExponentialBucketHistogram` [[5]](https://opentelemetry.io/docs/specs/otel/metrics/data-model/) [[18]](https://opentelemetry.io/docs/specs/otel/metrics/data-model/#exponentialhistogram)：
+把数学原理落成可直接上线的三段生产配置。第一段是在业务应用的 OpenTelemetry SDK（或 Collector View） 中将默认显式线性桶 `ExplicitBucketHistogram` 切换为 `Base2ExponentialBucketHistogram` [[14]](https://opentelemetry.io/docs/specs/otel/metrics/data-model/) [[21]](https://opentelemetry.io/docs/specs/otel/metrics/data-model/#exponentialhistogram)：
 
 ```yaml
 # otel-sdk-views.yaml：将全量 HTTP/RPC 服务端耗时切换为二进制指数直方图
@@ -312,7 +312,7 @@ meter_provider:
             record_min_max: true
 ```
 
-第二段是在 Prometheus 与 Grafana Mimir 采集端开启 Native Histograms 协议协商与桶上限防护 [[8]](https://prometheus.io/blog/2024/11/14/prometheus-3-0/) [[19]](https://prometheus.io/docs/specs/native_histograms/) [[20]](https://grafana.com/docs/mimir/latest/configure/configure-native-histograms-ingestion/)。Prometheus `v2.40–v3.7` 需加启动标志 `--enable-feature=native-histograms`，`v3.8+` 改在配置中启用 `scrape_native_histograms: true`；迁移过渡期可短暂保留经典 `le` 桶双写验证，验收一致后关闭经典桶：
+第二段是在 Prometheus 与 Grafana Mimir 采集端开启 Native Histograms 协议协商与桶上限防护 [[9]](https://prometheus.io/blog/2024/11/14/prometheus-3-0/) [[10]](https://prometheus.io/docs/specs/native_histograms/) [[22]](https://grafana.com/docs/mimir/latest/configure/configure-native-histograms-ingestion/)。Prometheus `v2.40–v3.7` 需加启动标志 `--enable-feature=native-histograms`，`v3.8+` 改在配置中启用 `scrape_native_histograms: true`；迁移过渡期可短暂保留经典 `le` 桶双写验证，验收一致后关闭经典桶：
 
 ```yaml
 # prometheus.yml（v2.40–v3.7 启动需带 --enable-feature=native-histograms；v3.8+ 稳定版用 scrape_native_histograms: true）
@@ -331,7 +331,7 @@ scrape_configs:
     native_histogram_min_bucket_factor: 1.005    # 限制最小底数比例，防止异常指标占满高精度桶
 ```
 
-第三段是 PromQL Native Histogram 查询语法 [[7]](https://prometheus.io/docs/prometheus/latest/querying/functions/) [[19]](https://prometheus.io/docs/specs/native_histograms/)。查询不再需要 `_bucket` 后缀与 `by (le)` 分组，指数桶在求分位数时内部采用指数感知插值，取代粗糙的宽桶线性插值：
+第三段是 PromQL Native Histogram 查询语法 [[4]](https://prometheus.io/docs/prometheus/latest/querying/functions/) [[10]](https://prometheus.io/docs/specs/native_histograms/)。查询不再需要 `_bucket` 后缀与 `by (le)` 分组，指数桶在求分位数时内部采用指数感知插值，取代粗糙的宽桶线性插值：
 
 ```promql
 # 1. 计算跨 1,000 Pod 聚合后的全局 P99 时延（零 le 标签，同指标名直存复合直方图）
@@ -390,45 +390,45 @@ sum by (service) (rate(http_server_request_duration_seconds_sum[5m])) # 若为 N
 
 [2] Betsy Beyer, Chris Jones, Jennifer Petoff, Niall Richard Murphy. *Site Reliability Engineering: How Google Runs Production Systems — Chapter 4: Service Level Objectives* (2016) [https://sre.google/sre-book/service-level-objectives/](https://sre.google/sre-book/service-level-objectives/)
 
-[3] Heinrich Hartmann. *Quantiles* (2019) [https://www.heinrichhartmann.com/archive/quantiles.html](https://www.heinrichhartmann.com/archive/quantiles.html)
+[3] Prometheus Authors. *Histograms and Summaries: Practices for Instrumentation and Querying* (2024) [https://prometheus.io/docs/practices/histograms/](https://prometheus.io/docs/practices/histograms/)
 
-[4] Prometheus Authors. *Histograms and Summaries: Practices for Instrumentation and Querying* (2024) [https://prometheus.io/docs/practices/histograms/](https://prometheus.io/docs/practices/histograms/)
+[4] Prometheus Authors. *Querying Prometheus: PromQL Functions (`rate`, `increase`, `histogram_quantile`)* (2024) [https://prometheus.io/docs/prometheus/latest/querying/functions/](https://prometheus.io/docs/prometheus/latest/querying/functions/)
 
-[5] OpenTelemetry Authors. *OpenTelemetry Metrics Data Model Specification* (2024) [https://opentelemetry.io/docs/specs/otel/metrics/data-model/](https://opentelemetry.io/docs/specs/otel/metrics/data-model/)
+[5] Julius Volz. *How Exactly Does PromQL Calculate Rates?*, PromLabs Blog (2021) [https://promlabs.com/blog/2021/01/29/how-exactly-does-promql-calculate-rates/](https://promlabs.com/blog/2021/01/29/how-exactly-does-promql-calculate-rates/)
 
-[6] Richard Hartmann, Ben Kochie, Brian Brazil, Rob Skillington. *OpenMetrics Specification 1.0* (2022) [https://github.com/prometheus/OpenMetrics/blob/main/specification/OpenMetrics.md](https://github.com/prometheus/OpenMetrics/blob/main/specification/OpenMetrics.md)
+[6] Gil Tene. *HdrHistogram: A High Dynamic Range (HDR) Histogram*（项目主页） (2024) [https://hdrhistogram.github.io/HdrHistogram/](https://hdrhistogram.github.io/HdrHistogram/)
 
-[7] Prometheus Authors. *Querying Prometheus: PromQL Functions (`rate`, `increase`, `histogram_quantile`)* (2024) [https://prometheus.io/docs/prometheus/latest/querying/functions/](https://prometheus.io/docs/prometheus/latest/querying/functions/)
+[7] Gil Tene. *wrk2: A Constant Throughput, Correct Latency Recording Variant of wrk* (2019) [https://github.com/giltene/wrk2](https://github.com/giltene/wrk2)
 
-[8] Prometheus Authors. *Announcing Prometheus 3.0* (2024) [https://prometheus.io/blog/2024/11/14/prometheus-3-0/](https://prometheus.io/blog/2024/11/14/prometheus-3-0/)
+[8] Charles Masson, Jee E. Rim, Homin K. Lee. *DDSketch: A Fast and Fully-Mergeable Quantile Sketch with Relative-Error Guarantees*, Proceedings of the VLDB Endowment 12(12) (2019) [https://www.vldb.org/pvldb/vol12/p2195-masson.pdf](https://www.vldb.org/pvldb/vol12/p2195-masson.pdf)
 
-[9] Julius Volz. *How Exactly Does PromQL Calculate Rates?*, PromLabs Blog (2021) [https://promlabs.com/blog/2021/01/29/how-exactly-does-promql-calculate-rates/](https://promlabs.com/blog/2021/01/29/how-exactly-does-promql-calculate-rates/)
+[9] Prometheus Authors. *Announcing Prometheus 3.0* (2024) [https://prometheus.io/blog/2024/11/14/prometheus-3-0/](https://prometheus.io/blog/2024/11/14/prometheus-3-0/)
 
-[10] Claude E. Shannon. *Communication in the Presence of Noise*, Proceedings of the IRE 37(1) (1949) [https://ieeexplore.ieee.org/document/1697831](https://ieeexplore.ieee.org/document/1697831)
+[10] Prometheus Authors. *Prometheus Native Histograms Specification* (2024) [https://prometheus.io/docs/specs/native_histograms/](https://prometheus.io/docs/specs/native_histograms/)
 
-[11] Gil Tene. *HdrHistogram: A High Dynamic Range (HDR) Histogram*（项目主页） (2024) [https://hdrhistogram.github.io/HdrHistogram/](https://hdrhistogram.github.io/HdrHistogram/)
+[11] David Yanacek. *Instrumenting Distributed Systems for Operational Visibility*, Amazon Builders' Library (2019) [https://builder.aws.com/content/3EuxPBdIiiUhB5IK47p3O3fxhy7/instrumenting-distributed-systems-for-operational-visibility](https://builder.aws.com/content/3EuxPBdIiiUhB5IK47p3O3fxhy7/instrumenting-distributed-systems-for-operational-visibility)
 
-[12] Gil Tene. *HdrHistogram: A High Dynamic Range (HDR) Histogram* (2024) [https://github.com/HdrHistogram/HdrHistogram](https://github.com/HdrHistogram/HdrHistogram)
+[12] Michael Greenwald, Sanjeev Khanna. *Space-Efficient Online Computation of Quantile Summaries*, ACM SIGMOD (2001) [https://dl.acm.org/doi/10.1145/375663.375670](https://dl.acm.org/doi/10.1145/375663.375670)
 
-[13] Gil Tene. *wrk2: A Constant Throughput, Correct Latency Recording Variant of wrk* (2019) [https://github.com/giltene/wrk2](https://github.com/giltene/wrk2)
+[13] Heinrich Hartmann. *Quantiles* (2019) [https://www.heinrichhartmann.com/archive/quantiles.html](https://www.heinrichhartmann.com/archive/quantiles.html)
 
-[14] Charles Masson, Jee E. Rim, Homin K. Lee. *DDSketch: A Fast and Fully-Mergeable Quantile Sketch with Relative-Error Guarantees*, Proceedings of the VLDB Endowment 12(12) (2019) [https://www.vldb.org/pvldb/vol12/p2195-masson.pdf](https://www.vldb.org/pvldb/vol12/p2195-masson.pdf)
+[14] OpenTelemetry Authors. *OpenTelemetry Metrics Data Model Specification* (2024) [https://opentelemetry.io/docs/specs/otel/metrics/data-model/](https://opentelemetry.io/docs/specs/otel/metrics/data-model/)
 
-[15] Charles Masson, Cecilia Watt. *Computing Accurate Percentiles with DDSketch*, Datadog Engineering Blog (2019) [https://www.datadoghq.com/blog/engineering/computing-accurate-percentiles-with-ddsketch/](https://www.datadoghq.com/blog/engineering/computing-accurate-percentiles-with-ddsketch/)
+[15] Richard Hartmann, Ben Kochie, Brian Brazil, Rob Skillington. *OpenMetrics Specification 1.0* (2022) [https://github.com/prometheus/OpenMetrics/blob/main/specification/OpenMetrics.md](https://github.com/prometheus/OpenMetrics/blob/main/specification/OpenMetrics.md)
 
-[16] Ted Dunning, Otmar Ertl. *Computing Extremely Accurate Quantiles Using t-Digests* (2019) [https://arxiv.org/abs/1902.04023](https://arxiv.org/abs/1902.04023)
+[16] GitLab Inc. *Postmortem of Database Outage of January 31* (2017) [https://about.gitlab.com/blog/postmortem-of-database-outage-of-january-31/](https://about.gitlab.com/blog/postmortem-of-database-outage-of-january-31/)
 
-[17] Michael Greenwald, Sanjeev Khanna. *Space-Efficient Online Computation of Quantile Summaries*, ACM SIGMOD (2001) [https://dl.acm.org/doi/10.1145/375663.375670](https://dl.acm.org/doi/10.1145/375663.375670)
+[17] Claude E. Shannon. *Communication in the Presence of Noise*, Proceedings of the IRE 37(1) (1949) [https://ieeexplore.ieee.org/document/1697831](https://ieeexplore.ieee.org/document/1697831)
 
-[18] OpenTelemetry Authors. *Exponential Histogram Aggregation in OpenTelemetry Metrics* (2023) [https://opentelemetry.io/docs/specs/otel/metrics/data-model/#exponentialhistogram](https://opentelemetry.io/docs/specs/otel/metrics/data-model/#exponentialhistogram)
+[18] Gil Tene. *HdrHistogram: A High Dynamic Range (HDR) Histogram* (2024) [https://github.com/HdrHistogram/HdrHistogram](https://github.com/HdrHistogram/HdrHistogram)
 
-[19] Prometheus Authors. *Prometheus Native Histograms Specification* (2024) [https://prometheus.io/docs/specs/native_histograms/](https://prometheus.io/docs/specs/native_histograms/)
+[19] Ted Dunning, Otmar Ertl. *Computing Extremely Accurate Quantiles Using t-Digests* (2019) [https://arxiv.org/abs/1902.04023](https://arxiv.org/abs/1902.04023)
 
-[20] Grafana Labs. *Configure Native Histograms Ingestion in Grafana Mimir* (2024) [https://grafana.com/docs/mimir/latest/configure/configure-native-histograms-ingestion/](https://grafana.com/docs/mimir/latest/configure/configure-native-histograms-ingestion/)
+[20] Charles Masson, Cecilia Watt. *Computing Accurate Percentiles with DDSketch*, Datadog Engineering Blog (2019) [https://www.datadoghq.com/blog/engineering/computing-accurate-percentiles-with-ddsketch/](https://www.datadoghq.com/blog/engineering/computing-accurate-percentiles-with-ddsketch/)
 
-[21] David Yanacek. *Instrumenting Distributed Systems for Operational Visibility*, Amazon Builders' Library (2019) [https://builder.aws.com/content/3EuxPBdIiiUhB5IK47p3O3fxhy7/instrumenting-distributed-systems-for-operational-visibility](https://builder.aws.com/content/3EuxPBdIiiUhB5IK47p3O3fxhy7/instrumenting-distributed-systems-for-operational-visibility)
+[21] OpenTelemetry Authors. *Exponential Histogram Aggregation in OpenTelemetry Metrics* (2023) [https://opentelemetry.io/docs/specs/otel/metrics/data-model/#exponentialhistogram](https://opentelemetry.io/docs/specs/otel/metrics/data-model/#exponentialhistogram)
 
-[22] GitLab Inc. *Postmortem of Database Outage of January 31* (2017) [https://about.gitlab.com/blog/postmortem-of-database-outage-of-january-31/](https://about.gitlab.com/blog/postmortem-of-database-outage-of-january-31/)
+[22] Grafana Labs. *Configure Native Histograms Ingestion in Grafana Mimir* (2024) [https://grafana.com/docs/mimir/latest/configure/configure-native-histograms-ingestion/](https://grafana.com/docs/mimir/latest/configure/configure-native-histograms-ingestion/)
 
 ---
 

@@ -68,7 +68,6 @@ from opentelemetry.trace import Status, StatusCode
 
 tracer = trace.get_tracer("llm.gateway")
 
-
 async def traced_sse_stream(upstream_iter, model_name: str, prompt_tokens: int):
     start_ns, first_ns, last_ns = time.perf_counter_ns(), None, None
     out_tokens, max_itl_ms = 0, 0.0
@@ -254,7 +253,6 @@ from opentelemetry.trace import Status, StatusCode
 
 PRICING_PER_1M = {"frontier-pro": (10.0, 30.0, 2.5)}  # (in, out, cached_in) USD/1M
 
-
 class AgentLoopGuard:
     def __init__(self, max_steps: int = 8, max_dup_hash: int = 2):
         self.steps, self.max_steps, self.max_dup_hash = 0, max_steps, max_dup_hash
@@ -357,7 +355,6 @@ GROUP BY r.tenant_id, r.feature_id ORDER BY usd_per_1k_turns DESC LIMIT 20;
 - [OBS-07｜时序与高基数｜高基数内存爆炸与限流保护机制：动态标签乘法放大、Series Churn 序列抖动、Relabel 拦截与多租户配额](./07-cardinality-explosion.md)：拦截高基数会话标签进入 TSDB 倒排索引。
 - [OBS-12｜日志与链路｜分布式链路追踪与尾部采样：Head vs Tail Sampling 架构、按 TraceID 哈希汇聚与慢错请求 100% 留存算术](./12-distributed-tracing-sampling.md)：将触发熔断的异常 Agent 调用树 100% 汇聚落盘。
 - [OBS-20｜AI 遥测与成本｜可观测性 FinOps 与价值治理：采集/跨区流量/存储全链路单价、零查询僵尸指标清退、动态降采样与 ROI 核算](./20-observability-finops.md)：可观测平台自身的采集传输存储单价与 ROI 治理。
-- 兄弟系列外链：PagedAttention 页表细节见 [`从 0 开始 vLLM`](https://zyaochen.github.io/zero-to-vllm/)，RadixAttention 与约束解码见 [`从 0 开始 SGLang`](https://zyaochen.github.io/zero-to-sglang/)。
 
 ## 参考文献
 

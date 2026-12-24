@@ -382,7 +382,6 @@ sum by (service) (rate(http_server_request_duration_seconds_sum[5m])) # 若为 N
 1. **想打通进程内指标与分布式链路追踪上下文，解决异步线程池、协程与消息队列断链** → 紧接下一篇 `OBS-02`（OpenTelemetry 埋点与上下文传播：W3C TraceContext、异步跨线程断链、有界队列与零侵入自动注入）。
 2. **想算清经典直方图 `le` 标签乘上动态业务维度怎样爆掉 TSDB Head 内存，以及 Gorilla 引擎如何压缩复合直方图** → 跳读 `OBS-06`（时序引擎内部解剖）与 `OBS-07`（高基数内存爆炸与限流防护）。
 3. **想把本文校准后的计数器与指数直方图接入多窗口多燃烧率（Multi-window Multi-burn-rate）SLO 告警与分层预聚合** → 参看 `OBS-09`（时序查询算术与慢查询治理）以及 `OBS-15`（用 Exemplar 从直方图分位数毛刺一跳钻进慢 Trace）。
-4. **想一键复算全书七组可观测性工程算术公式并对照标准库源码** → 翻阅 `OBS-22`（可观测性算术速查：七组公式、适用条件与复算脚本）；关于 SLO 错误预算治理制度与事故分级响应流程，详见兄弟书 [`SRE-RunBook`](https://zyaochen.github.io/sre-runbook/)。
 
 ## 参考文献
 

@@ -28,7 +28,7 @@
 
 ### 1.1 64 KiB 内核管道与 `containerd-shim` 反压传导解剖
 
-物理机直写本地文件时，`write(2)` 拷入数 GiB 内核 Page Cache 仅需数微秒（脏页回收机制见 [`SRE-System`](https://zyaochen.github.io/sre-system/)）。而在 Kubernetes CRI 下，容器 `fd=1`（`stdout`）与 `fd=2`（`stderr`）连接的是宿主机 `containerd-shim-runc-v2` 持有的内核匿名管道写端 [[1]](https://man7.org/linux/man-pages/man7/pipe.7.html) [[2]](https://kubernetes.io/docs/concepts/cluster-administration/logging/)。
+物理机直写本地文件时，`write(2)` 拷入数 GiB 内核 Page Cache 仅需数微秒（脏页回收机制见 `SRE-System`）。而在 Kubernetes CRI 下，容器 `fd=1`（`stdout`）与 `fd=2`（`stderr`）连接的是宿主机 `containerd-shim-runc-v2` 持有的内核匿名管道写端 [[1]](https://man7.org/linux/man-pages/man7/pipe.7.html) [[2]](https://kubernetes.io/docs/concepts/cluster-administration/logging/)。
 
 ![容器同步写 stdout 经 64 KiB 管道传递磁盘反压](assets/10-log-collection-schema/fig-01.svg)
 
@@ -285,7 +285,7 @@ func NewProductionLogger() *slog.Logger {
 
 ### 5.1 四层边缘治理流水线与敏感凭据（JWT / 凭据头 / 支付卡号）强擦除
 
-调试开关误打全量请求头/体，是导致 `Authorization: Bearer ...`、`Cookie`、三段式 JWT（`eyJ...`） 与支付卡号（PAN）泄漏的首要源头 [[16]](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html) [[17]](https://www.pcisecuritystandards.org/document_library/)（密钥加固见 [`SRE-Security`](https://zyaochen.github.io/sre-security/)）。明文一旦写入不可变对象存储块，事后擦除需重写数 TB 分区。
+调试开关误打全量请求头/体，是导致 `Authorization: Bearer ...`、`Cookie`、三段式 JWT（`eyJ...`） 与支付卡号（PAN）泄漏的首要源头 [[16]](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html) [[17]](https://www.pcisecuritystandards.org/document_library/)（密钥加固见 `SRE-Security`）。明文一旦写入不可变对象存储块，事后擦除需重写数 TB 分区。
 
 ![四层边缘治理校验机制在落库前拦截脏字段与敏感凭据](assets/10-log-collection-schema/fig-07.svg)
 

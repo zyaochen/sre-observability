@@ -315,7 +315,6 @@ $$p_{i,1} = \frac{c_{i,1}}{N_1}, \qquad p_{i,2} = \frac{c_{i,2}}{N_2}, \qquad \D
 - [OBS-09｜时序与高基数｜时序查询算术与慢查询治理：rate/increase 窗口盲区、子查询扫描放大、Recording Rule 分层与规则评估延迟](./09-promql-recording-burnrate.md)：说明第 1 章的 15 s 指标抓取与规则评估窗口为何至少滞后 45 s，迫使短命毛刺排障依靠常驻剖析信号。
 - [OBS-15｜持续剖析与关联｜多维信号一跳完整链路：Exemplar 从分位数毛刺跳进慢 Trace、Span Profiles 绑定火焰图与 K8s 事件对齐](./15-exemplars-signal-correlation.md)：全集群火焰图看清宏观统计均值后，下一篇拆解如何将 `TraceID` / `SpanID` 写入线程局部标签，把单笔慢请求的火焰图挂载到慢 Span。
 - [OBS-16｜持续剖析与关联｜变更感知与自动定界工程：发布/配置/开关事件接入、对照窗口统计检验与依赖拓扑上游根因收敛](./16-change-aware-triage.md)：将第 4 章 `v1.4.1` vs `v1.4.2` 差分火焰图纳入自动化灰度校验与 Welch $`t`$ 统计定界流水线。
-- [OBS-05｜信号与采集｜观测系统自身的独立故障域：Dead Man's Switch 心跳、带外控制面解耦、断网逃生通道与公开监控失明复盘](./05-meta-monitoring-plane.md)：当短命进程风暴触发剖析 DaemonSet 资源越界时，通过独立监控面与 `cgroup` 硬限实施安全降级。采样开销公式速查见 [目录](./README.md) 与 `OBS-22`，调度器机制见 [`SRE-System`](https://zyaochen.github.io/sre-system/)。
 
 ## 参考文献
 

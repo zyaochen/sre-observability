@@ -266,7 +266,7 @@ alerting:
 
 ### 3.2 四层带外（OOB）逃生控制面与本机黑匣子 WAL 缓冲算术
 
-中心 Grafana、Kibana 与企业 VPN 全部失联时，要在 5 min 内登机定界，日常必须铺设图 6 所示的零交集四层带外（OOB）逃生平面 [[20]](https://www.dmtf.org/standards/redfish) [[21]](https://datatracker.ietf.org/doc/html/rfc6241)（硬件认证与物理组网详见 [`SRE-Security`](https://zyaochen.github.io/sre-security/) 与 [`SRE-Network`](https://zyaochen.github.io/sre-network/)）：
+中心 Grafana、Kibana 与企业 VPN 全部失联时，要在 5 min 内登机定界，日常必须铺设图 6 所示的零交集四层带外（OOB）逃生平面 [[20]](https://www.dmtf.org/standards/redfish) [[21]](https://datatracker.ietf.org/doc/html/rfc6241)（硬件认证与物理组网详见 `SRE-Security` 与 `SRE-Network`）：
 
 ![四层带外逃生平面剥离生产网络与身份认证耦合](assets/05-meta-monitoring-plane/fig-06.svg)
 
@@ -401,7 +401,6 @@ EOF
 1. **单机与网关层采集器有界内存校验机制与本地持久化队列** → 回读 `OBS-03`（采集网关流水线与背压控制）。
 2. **分布式时序引擎多可用区读写分片、块去重与扇出保护** → 跳读 `OBS-08`（分布式时序架构）。
 3. **全球边缘 DNS/TLS 分段计时与真实用户体验（RUM）多数派判据** → 参看 `OBS-13`（黑盒拨测与真实用户体验）。
-4. **全书排障清单总表与监控失明案例库** → 翻阅 `OBS-21`；物理带外 BGP 组网、FIDO2 硬件密钥与事故指挥机制分别见 [`SRE-Network`](https://zyaochen.github.io/sre-network/)、[`SRE-Security`](https://zyaochen.github.io/sre-security/) 与 [`SRE-RunBook`](https://zyaochen.github.io/sre-runbook/)。
 
 ## 参考文献
 

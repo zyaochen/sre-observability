@@ -325,9 +325,6 @@ class NonBlockingStepTimer:
 - [OBS-01｜信号与采集｜遥测数学基础设施：Counter 外推陷阱、均值失真、线性分桶误差与 Native Histogram / DDSketch 算术](./01-telemetry-math-histograms.md)：回溯第 2 章 `arith.py nyquist_scrape` 的点采样检测概率与计数器重置数学推导。
 - [OBS-06｜时序与高基数｜时序引擎内部解剖：Gorilla 双重增量与 XOR 压缩、倒排索引（Postings）、WAL 回放内存峰值与块合并](./06-tsdb-gorilla-internals.md) 与 [OBS-07｜时序与高基数｜高基数内存爆炸与限流保护机制：动态标签乘法放大、Series Churn 序列抖动、Relabel 拦截与多租户配额](./07-cardinality-explosion.md)：说明万卡 50 ms 原始序列为何不能直写中心 TSDB，以及 `qp_num` 标签如何迅速撑爆 216.0 GiB Head 内存。
 - [OBS-14｜持续剖析与关联｜全集群持续性能剖析：PMU 硬件采样、Frame Pointer vs DWARF/ORC/eBPF 栈回溯、JIT 符号化与低开销证明](./14-continuous-profiling-ebpf.md)：当第 4 章定位出某 Rank 属于宿主机 CPU 或 DataLoader 阻塞型慢节点时，衔接 eBPF On-CPU / Off-CPU 剖析抓取宿主机内核与 Python 调用栈。
-- [OBS-16｜持续剖析与关联｜变更感知与自动定界工程：发布/配置/开关事件接入、对照窗口统计检验与依赖拓扑上游根因收敛](./16-change-aware-triage.md)：将固件升级、NCCL 版本切换与交换机 QoS 水位调整纳入统一变更事件流，秒级关联训练吞吐退化。GPU 内核优化详见 [`从 0 开始 GPU 优化`](https://zyaochen.github.io/zero-to-gpu/)，无损网络架构详见 [`SRE-Network`](https://zyaochen.github.io/sre-network/)。
-- [CTL-18｜GPU 功耗墙与热降频](https://zyaochen.github.io/sre-control/18-gpu-power-thermal-throttling/)（SRE-Control）：降频原因字段背后的功率与时钟控制。
-- [FAC-18｜GPU 机群硬件故障统计](https://zyaochen.github.io/sre-facility/18-gpu-fleet-hardware-failures/)（SRE-Facility）：GPU 机群硬件故障的统计口径。
 
 ## 参考文献
 

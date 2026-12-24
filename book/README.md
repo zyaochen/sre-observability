@@ -68,26 +68,6 @@
 | 可观测平台账单涨到基础设施总成本的 15% 以上，要清退零查询僵尸指标并核算 ROI | OBS-20 | OBS-07、OBS-11 |
 | 排障 Agent 因标签改名/单位漂移静默查出零故障、原始日志塞爆上下文窗，或想给自动修复定精确率与离线评测红线 | OBS-23 | OBS-19、OBS-09、OBS-15 |
 
-## 与我其他系列的分工
-
-本书是十二卷 SRE 工程书系中的可观测性卷（`SRE-Observability`），与其他十一卷及大模型/GPU 系列严格错位、互为外链：
-
-| 主题 | 在这里（`SRE-Observability`） | 在别处 |
-|---|---|---|
-| SLO 错误预算制度、On-call 轮值、事故指挥、变更校验与混沌演练方法论 | 深挖底层分位数误差、多窗口燃烧率算术、元监控独立故障域与自动变更定界实现 | [SRE-RunBook](https://zyaochen.github.io/sre-runbook/) |
-| 网卡收发包协议栈、Clos/eBGP、跨洋骨干、CNI/Service Mesh 与 RoCEv2 无损网络 | 聚焦 Socket/TLS eBPF 零侵入遥测、全球拨测分段计时与毫秒级 PFC/RDMA 采集流水线 | [SRE-Network](https://zyaochen.github.io/sre-network/) |
-| 单机 Linux 调度/虚拟内存/块存储、KVM 虚拟化、容器运行时、K8s 混部与异构节点 | 聚焦 PMU 硬件采样、Frame Pointer/eBPF 栈回溯、容器日志反压与探针 CPU/内存硬性保护 | [SRE-System](https://zyaochen.github.io/sre-system/) |
-| Raft/Paxos 共识、事务隔离、LSM/B-Tree 数据库、分布式缓存、消息流与向量湖仓 | 专讲面向追加写（Append-only）的 Gorilla 时序引擎、倒排 Postings 与列式日志存储内核 | [SRE-Data](https://zyaochen.github.io/sre-data/) |
-| 零信任 mTLS/PKI、KMS 密钥体系、Linux/K8s 运行时防线、供应链 SLSA 与机密计算 | 只覆盖遥测敏感字段脱敏、TLS 明文 uprobe 采集边界与带外元监控最小权限通道 | [SRE-Security](https://zyaochen.github.io/sre-security/) |
-| 限流、弃载、重试、熔断、自动扩缩、配置推送、渐进发布、功率封顶与全局切流的运行时控制 | OBS-07、OBS-16 只讲采集侧限流保护机制与变更感知定界，弃载、金丝雀判定与自动回滚控制器外链 | [SRE-Control](https://zyaochen.github.io/sre-control/) |
-| 供电链、UPS 与柴发、制冷与热余量、物理故障域、硬件故障率与维修完整链路 | OBS-05、OBS-18 只讲监控自身的独立故障域与硬件遥测采集，机房供电、制冷与硬件故障率外链 | [SRE-Facility](https://zyaochen.github.io/sre-facility/) |
-| GPU 算力池化、万卡训练容错、在线推理显存与 PD 分离、模型网关与 Agent 防失控 | OBS-18、OBS-19 聚焦 DCGM 与 GenAI 遥测采集规范，训练调度、推理引擎运维与 FinOps 决策外链 | [SRE-AI Infra](https://zyaochen.github.io/sre-ai-infra/) |
-| JVM/Go/Python/Node.js 内存与 GC、进程内并发、客户端 SDK 与单进程在线真实取证 | OBS-03、OBS-14 聚焦集群级持续剖析平台与采集管线，单故障进程在线真实安全取证外链 | [SRE-Runtime](https://zyaochen.github.io/sre-runtime/) |
-| IaC 状态与漂移、CI/CD 交付流水线、多集群治理、混沌工程与区域级冷启动 | OBS-16 聚焦变更感知定界，交付平台、多集群控制面与全栈冷启动自举外链 | [SRE-Platform](https://zyaochen.github.io/sre-platform/) |
-| 全球 RUM/W3C NEL/住宅拨测四维观测、边缘日志采样降本、多 CDN 切换与端侧发版监控 | OBS-01..20 聚焦中心观测采集与存储基础设施，跨洲端到端 RUM 幸存者偏差与边缘日志管道外链 | [SRE-Edge](https://zyaochen.github.io/sre-edge/) |
-| GPU 体系结构、CUDA 算子优化、vLLM/SGLang 推理引擎内部页表与 AIOps Agent 架构 | OBS-18、OBS-19 专讲 DCGM 硬件/通信遥测、慢卡定位、流式 TTFT/TPOT 与 GenAI 追踪规范 | [从 0 开始 GPU 优化](https://zyaochen.github.io/zero-to-gpu/)、[从 0 开始 vLLM](https://zyaochen.github.io/zero-to-vllm/)、[从 0 开始 SGLang](https://zyaochen.github.io/zero-to-sglang/)、[LLM 系列](https://zyaochen.github.io/llm-atlas/) |
-| 分布式算法演进史、22 起跨层大停机逐分钟解剖、50 道开放架构推演题与 TLA+/DES 形式化仿真 | 本书聚焦一线值班排障、定量算术与 Runbook，协议理论、跨层全栈事故、评审推演与形式化仿真外链五卷编外体系 | [分布式算法演进录](https://zyaochen.github.io/distributed-algorithms/)、[世界级生产事故解剖录](https://zyaochen.github.io/outage-anatomy/)、[SRE 架构评审与故障推演](https://zyaochen.github.io/sre-review-drills/)、[可靠性形式化验证与故障仿真](https://zyaochen.github.io/reliability-verification/)、[生产故障现场取证与排障实录](https://zyaochen.github.io/sre-debugging-labs/) |
-
 ## 限制
 
 - **事实与数字全部来自公开资料**：W3C / OpenTelemetry / Prometheus / OpenMetrics 规范、VLDB / SIGMOD / OSDI / SOSP / NSDI 论文、Linux 内核 / ClickHouse / VictoriaMetrics / NVIDIA DCGM 官方文档，以及公开发布的监控失明与观测故障复盘报告；每处事实带内联引用，可直接核查。各篇案例章节多数按公开文档描述的机制构造，场景与数字为示意，章首注明哪些是公开事故。

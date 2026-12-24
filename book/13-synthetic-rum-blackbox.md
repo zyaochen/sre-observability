@@ -441,7 +441,6 @@ and
 1. **进程内 W3C `traceparent` / `baggage` 上下文异步跨线程传播与零侵入注入** → 回读 `OBS-02`（OpenTelemetry 埋点与上下文传播）。
 2. **元监控平面的共因失效 $`\beta`$ 模型、常亮 `Watchdog` 反转心跳与异构静态状态页** → 回读 `OBS-05`（观测系统自身的独立故障域）。
 3. **基于尾部采样的慢错 Trace 100% 留存算术与前端 Exemplar 一跳下钻** → 衔接 `OBS-12`（分布式链路追踪与尾部采样）与 `OBS-15`（多维信号关联与一跳下钻）。
-4. **全书排障检查单汇总与算术复算公式集** → 翻阅 `OBS-21` 与 `OBS-22`；BGP 路由安全（RPKI）、Anycast 流量工程、mTLS/PKI 证书生命周期与事故升级指挥流程，分别参阅 [`SRE-Network`](https://zyaochen.github.io/sre-network/)、[`SRE-Security`](https://zyaochen.github.io/sre-security/) 与 [`SRE-RunBook`](https://zyaochen.github.io/sre-runbook/)。
 
 ## 参考文献
 

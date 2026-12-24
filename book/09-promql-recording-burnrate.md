@@ -206,7 +206,7 @@ $$N_{\text{raw}} = S_{\text{raw}} \times \frac{3600 H}{\Delta t_{\text{scrape}}}
 
 ## 第 4 章 · 多窗口多燃烧率（Multi-Burn-Rate）告警算术：兼顾快速呼起与 4.28 min 止血复位
 
-SLO 签约治理详见 [`SRE-RunBook`](https://zyaochen.github.io/sre-runbook/)；本章聚焦《The Site Reliability Workbook》第 5 章的多窗口多燃烧率算术 [[11]](https://sre.google/workbook/alerting-on-slos/)，根治阈值告警「毛刺误报」与「恢复后挂死一小时」的两难。
+SLO 签约治理详见 `SRE-RunBook`；本章聚焦《The Site Reliability Workbook》第 5 章的多窗口多燃烧率算术 [[11]](https://sre.google/workbook/alerting-on-slos/)，根治阈值告警「毛刺误报」与「恢复后挂死一小时」的两难。
 
 ### 4.1 燃烧率（Burn Rate）定义与三档预算参数表
 

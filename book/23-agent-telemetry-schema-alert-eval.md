@@ -397,7 +397,7 @@ est 85.00%, Wilson 95% CI [81.17%, 88.17%] (width 7.00 pp), Wald min n=196
 
 ---
 
-## 第 5 章 · 跨书架构衔接：观测语义契约与防欺骗、多方仲裁及安全壳的四层分工
+## 第 5 章 · 架构衔接：观测语义契约与防欺骗、多方仲裁及安全壳的四层分工
 
 可观测层做得再扎实，也只回答了一个前提：送进 Agent 大脑的信号是否语义规范、低噪保真且经过统计评测。在生产自主运维闭环中，单靠 `OBS-23` 挡不住恶意请求在日志里夹带提示注入、单模型概率幻觉或推理网关故障期超时，因此本系列将「感知 → 验真 → 决策 → 执行」切分为四层正交防线。
 
@@ -416,9 +416,9 @@ est 85.00%, Wilson 95% CI [81.17%, 88.17%] (width 7.00 pp), Wald min n=196
 | 层级与对应篇目 | 核心职责与防线 | 消费的上游输入 | 向下游交付的硬契约 |
 |---|---|---|---|
 | 观测语义与评测层（本篇 `OBS-23`） | SemConv/Weaver 校验、Collector 死信隔离、摘要 SNR、告警降噪与置信下界评测 | 业务 SDK/eBPF OTLP 流量、历史事故快照 | 合规语义字典、定额高 SNR 摘要包、带契约健康态的聚合事件、离线评测下界报告 |
-| 证据签名与防污点层（[`SEC-24`](https://zyaochen.github.io/sre-security/24-multi-agent-zero-trust-provenance/)） | 遥测密码学签名凭证、来源验真、跨 Agent 污点隔离与抗注入降权 | `OBS-23` 输出的合规遥测与摘要包 | 附带完整性签名与信任等级标签（Trusted Telemetry vs Untrusted Payload）的证据链 |
-| 多方仲裁与主权交接层（[`SRE-32`](https://zyaochen.github.io/sre-runbook/32-multi-agent-arbitration-autonomy/)） | 多 Agent 独立推理、拜占庭投票、分歧升级与人机主权一键交接 | `SEC-24` 验真证据包与 `OBS-23` 精度基线 | 经多数派共识或人工签字确认的候选变更意图（Action Proposal） |
-| 确定性安全壳执行层（[`CTL-23`](https://zyaochen.github.io/sre-control/23-probabilistic-agent-simplex-control/)） | Simplex 安全壳、离散控制障碍函数（DCBF）截断与零 LLM 确定性接管 | `SRE-32` 候选动作与实时物理遥测 | 受爆炸半径与速率硬约束的执行指令，或超时/越界时的零模型静态回退 |
+| 证据签名与防污点层（`SEC-24`） | 遥测密码学签名凭证、来源验真、跨 Agent 污点隔离与抗注入降权 | `OBS-23` 输出的合规遥测与摘要包 | 附带完整性签名与信任等级标签（Trusted Telemetry vs Untrusted Payload）的证据链 |
+| 多方仲裁与主权交接层（`SRE-32`） | 多 Agent 独立推理、拜占庭投票、分歧升级与人机主权一键交接 | `SEC-24` 验真证据包与 `OBS-23` 精度基线 | 经多数派共识或人工签字确认的候选变更意图（Action Proposal） |
+| 确定性安全壳执行层（`CTL-23`） | Simplex 安全壳、离散控制障碍函数（DCBF）截断与零 LLM 确定性接管 | `SRE-32` 候选动作与实时物理遥测 | 受爆炸半径与速率硬约束的执行指令，或超时/越界时的零模型静态回退 |
 
 本卷内部的边界同样明确：
 
@@ -455,7 +455,6 @@ est 85.00%, Wilson 95% CI [81.17%, 88.17%] (width 7.00 pp), Wald min n=196
 - [OBS-16｜持续剖析与关联｜变更感知与自动定界工程](./16-change-aware-triage.md)：利用变更事件与拓扑依赖收敛级联告警。
 - [OBS-19｜AI 遥测与成本｜大模型推理与 Agent 链路可观测](./19-llm-inference-agent-tracing.md)：观测大模型与 Agent 自身推理时延与调用树，与本篇互为镜像。
 - [OBS-20｜AI 遥测与成本｜可观测性 FinOps 与价值治理](./20-observability-finops.md)：观测平台存储与跨区成本治理，衔接本篇 Agent Token 预算。
-- 跨书 Agent 运维四层防线：遥测签名与抗注入见 [`SEC-24`](https://zyaochen.github.io/sre-security/24-multi-agent-zero-trust-provenance/)，多 Agent 仲裁与人机主权交接见 [`SRE-32`](https://zyaochen.github.io/sre-runbook/32-multi-agent-arbitration-autonomy/)，确定性边界截断与零模型接管见 [`CTL-23`](https://zyaochen.github.io/sre-control/23-probabilistic-agent-simplex-control/)。
 
 ## 参考文献
 

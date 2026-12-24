@@ -266,7 +266,7 @@ alerting:
 
 ### 3.2 四层带外（OOB）逃生控制面与本机黑匣子 WAL 缓冲算术
 
-中心 Grafana、Kibana 与企业 VPN 全部失联时，要在 5 min 内登机定界，日常必须铺设图 6 所示的零交集四层带外（OOB）逃生平面 [[20]](https://www.dmtf.org/standards/redfish) [[21]](https://datatracker.ietf.org/doc/html/rfc6241)（硬件认证与物理组网详见 `SRE-Security` 与 `SRE-Network`）：
+中心 Grafana、Kibana 与企业 VPN 全部失联时，要在 5 min 内登机定界，日常必须铺设图 6 所示的零交集四层带外（OOB）逃生平面 [[20]](https://www.dmtf.org/standards/redfish) [[21]](https://datatracker.ietf.org/doc/html/rfc6241)：
 
 ![四层带外逃生平面剥离生产网络与身份认证耦合](assets/05-meta-monitoring-plane/fig-06.svg)
 

@@ -39,7 +39,7 @@
 
 - **连接建档**：在 `connect`/`accept4` 处以 `{tgid, fd}`（`64 bit` 复合键）写入 `BPF_MAP_TYPE_HASH` 记录五元组与角色，并在 `close` 时删键防复用串线。
 - **首部嗅探**：在 `write` 入口或 `read` 返回（`ret > 0`）时，仅用 `bpf_probe_read_user` 截取前 `256 B`（或首段 `iovec` 前 `256 B`）做常数时间特征匹配。
-- **时延闭合**：用请求首包 $`t_{\text{req}}`$ 与响应末包 $`t_{\text{resp}}`$ 闭合耗时 $`\Delta t = t_{\text{resp}} - t_{\text{req}}`$（协议栈重传分段耗时见 `SRE-Network`）。
+- **时延闭合**：用请求首包 $`t_{\text{req}}`$ 与响应末包 $`t_{\text{resp}}`$ 闭合耗时 $`\Delta t = t_{\text{resp}} - t_{\text{req}}`$。
 - **状态归类**：提取 HTTP `5xx`、gRPC `grpc-status != 0`、MySQL `0xff` ERR 或 PG `'E'` 错误帧，聚合成原生指数直方图（见 [OBS-01](./01-telemetry-math-histograms.md)）[[1]](https://opentelemetry.io/docs/zero-code/obi/)。
 
 ```c
@@ -288,7 +288,7 @@ Ring 0 零崩溃底线由 BPF Verifier 在加载期静态证明 [[31]](https://d
 
 ## 第 5 章 · 探针生产开销校验机制、分级熔断树与典型故障复盘
 
-零侵入绝不等于零成本（cgroup 限流机制见 `SRE-System`）。按 5.1 节算例，缺乏预算上限的 TLS 探针在 `400k RPS` 的 8 vCPU 节点上可占用 10%～28% 整机算力。
+零侵入绝不等于零成本。按 5.1 节算例，缺乏预算上限的 TLS 探针在 `400k RPS` 的 8 vCPU 节点上可占用 10%～28% 整机算力。
 
 ### 5.1 8 vCPU 节点 CPU 预算算术：为什么 `80k RPS` 是 TLS `uprobe` 的生死线
 

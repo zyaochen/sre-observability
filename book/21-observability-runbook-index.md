@@ -290,8 +290,6 @@ $ curl -sG "$PROM_URL/api/v1/query_exemplars" --data-urlencode 'query=http_reque
 
 - [OBS-00｜索引｜SRE-Observability：地图、篇目与阅读路径](./README.md)：查看全书五个技术世代演进总图与按线上症状定制的跳读路线。
 - [OBS-22｜索引｜可观测性算术速查：七组公式、适用条件与复算脚本](./22-observability-arithmetic.md)：用 `tools/arith.py` 逐条复算排障与治理用到的 20 个定量算子，涵盖 `DDSketch` 桶数、RingBuf 幂次水位、Series Churn 内存、多窗燃烧率、尾采状态池、`Cohen's d` 与 FinOps ROI。
-- 兄弟卷 [`SRE-System` SYS-21｜系统排障 Runbook 总表与系统级故障案例库](https://zyaochen.github.io/sre-system/21-system-runbook-index/) 与 [`SRE-Network` NET-21｜网络排障 Runbook 总表与公开网络事故案例库](https://zyaochen.github.io/sre-network/21-runbook-outage-index/)：当可观测信号完成定界并指向底层 Linux 调度/虚拟内存/NVMe 或 BGP/RoCEv2 转发丢包时无缝下钻。
-- 兄弟卷 [`SRE-RunBook`](https://zyaochen.github.io/sre-runbook/)：查阅 On-call 轮值升级、事故指挥官（IC）协同机制、无指责复盘文化与混沌工程组织规范。
 
 ## 参考文献
 

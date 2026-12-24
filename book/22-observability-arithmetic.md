@@ -476,8 +476,6 @@ obs tax 15.00%, zombie waste $108,000/mo, saved $109,800/mo -> new share 5.85%
 
 - [OBS-00｜索引｜SRE-Observability：地图、篇目与阅读路径](./README.md)：按四个工程维度与五阶段检索全书底层机制。
 - [OBS-21｜索引｜可观测性排障 Runbook 总表与监控故障案例库](./21-observability-runbook-index.md)：黄金十分钟故障分流与监控故障案例复盘。
-- [`SRE-System`](https://zyaochen.github.io/sre-system/)：CPU 流水线、M/M/1 排队、CFS 配额节流、NVMe 写放大与千卡训练 Young-Daly 存盘算术。
-- [`从 0 开始 vLLM`](https://zyaochen.github.io/zero-to-vllm/)：PagedAttention 显存页表、Continuous Batching 调度与推理吞吐边界核算。
 
 ## 参考文献
 

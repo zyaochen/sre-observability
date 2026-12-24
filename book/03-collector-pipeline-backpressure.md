@@ -32,9 +32,9 @@
 
 节点规模突破百台后，「业务直写后端」或「单层 DaemonSet 直写后端」会撞上三堵硬墙 [[2]](https://opentelemetry.io/docs/collector/deploy/) [[3]](https://opentelemetry.io/docs/collector/scaling/)：
 
-1. **宿主机资源争抢**：在 DaemonSet 上跑多行正则清洗或大内存排队，故障期日志上涨 5 倍会吃光宿主机 CPU 与页缓存，拖慢同机业务容器（见 [`SRE-System`](https://zyaochen.github.io/sre-system/)）。
+1. **宿主机资源争抢**：在 DaemonSet 上跑多行正则清洗或大内存排队，故障期日志上涨 5 倍会吃光宿主机 CPU 与页缓存，拖慢同机业务容器。
 2. **跨节点状态无法收敛**：同一 `TraceID` 的数十个 Span 分散在不同宿主机生成，单机 DaemonSet 只见局部切片，无法执行跨节点尾部采样或服务级聚合。
-3. **存储连接爆炸与密钥泛滥**：800 台宿主机各开 8 条连接即产生 6,400 条长连接高频小包冲击存储；且数据库写密钥下发至全部边缘节点会急剧扩大安全暴露面（见 [`SRE-Security`](https://zyaochen.github.io/sre-security/)）。
+3. **存储连接爆炸与密钥泛滥**：800 台宿主机各开 8 条连接即产生 6,400 条长连接高频小包冲击存储；且数据库写密钥下发至全部边缘节点会急剧扩大安全暴露面。
 
 对照导读中的 `fig-01`，生产环境统一采用「① DaemonSet 节点代理 + ② Deployment 中心网关」双层拓扑 [[2]](https://opentelemetry.io/docs/collector/deploy/)：
 
@@ -214,7 +214,7 @@ exporters:
 
 ### 4.1 为什么 K8s `ClusterIP` 对 gRPC HTTP/2 长连接失灵
 
-OTLP/gRPC 基于 HTTP/2 单 TCP 连接多路复用，节点代理建好 1 条长连接后可连续数周复用传输成千上万次批次。而标准 Kubernetes `ClusterIP` Service 在 L4 传输层仅于 TCP `SYN` 握手时选一次后端 [[9]](https://kubernetes.io/blog/2018/11/07/grpc-load-balancing-on-kubernetes-without-tears/)（见 [`SRE-Network`](https://zyaochen.github.io/sre-network/)）。连接打入 `conntrack` 后即被永久钉死在旧 Gateway Pod 上，扩容新实例无法分担存量长连接流量。
+OTLP/gRPC 基于 HTTP/2 单 TCP 连接多路复用，节点代理建好 1 条长连接后可连续数周复用传输成千上万次批次。而标准 Kubernetes `ClusterIP` Service 在 L4 传输层仅于 TCP `SYN` 握手时选一次后端 [[9]](https://kubernetes.io/blog/2018/11/07/grpc-load-balancing-on-kubernetes-without-tears/)。连接打入 `conntrack` 后即被永久钉死在旧 Gateway Pod 上，扩容新实例无法分担存量长连接流量。
 
 ![K8s ClusterIP 钉死长连接，一致性哈希恢复均衡与汇聚](assets/03-collector-pipeline-backpressure/fig-07.svg)
 

@@ -265,6 +265,10 @@ $ curl -sG "$PROM_URL/api/v1/query_exemplars" --data-urlencode 'query=http_reque
 
 ---
 
+### 5.3 增补篇清单索引：`OBS-23`
+
+- [OBS-23](./23-agent-telemetry-schema-alert-eval.md)（12 项检查）：面向 AI 与 Agent 消费的观测语义契约治理，覆盖版本化 SemConv Registry PR 门禁、`weaver registry live-check` 预发验真、只读语义字典同步、Collector 网关版本归一与死信隔离路由，以及契约漂移触发的只读降级联动。
+
 ## 第 6 章 · Runbook：可观测系统季度红蓝演练与全局健康度审计清单
 
 每季度按以下五步流程执行故障注入与账单对账，将可观测总支出稳压在基础设施成本 < 8%：

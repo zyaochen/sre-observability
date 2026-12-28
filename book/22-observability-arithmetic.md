@@ -451,6 +451,10 @@ obs tax 15.00%, zombie waste $108,000/mo, saved $109,800/mo -> new share 5.85%
 
 ---
 
+### 8.2 增补篇算术入口：`OBS-23`
+
+- [OBS-23](./23-agent-telemetry-schema-alert-eval.md)（`python3 calc/23.py`、`python3 tools/arith.py alert_breakeven 56 10 4 800 4000`、`python3 tools/arith.py eval_ci 17 20 0.05`）：量化多属性 Schema 漂移静默失败率（无护栏 $`p=5\%`$ 时 12 个属性联合失败率达 45.96%，静默假绿率 32.17%）、告警信噪比盈亏精确度下限与评测集 Wilson 95% 置信区间样本量。
+
 ## 第 9 章 · Runbook：可观测性容量评审与价值治理 12 条核对清单
 
 扩容签字与季度 FinOps 审计前，按下方四维分流树调用 `tools/arith.py` 逐项核验：
